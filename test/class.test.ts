@@ -10,6 +10,7 @@ import {
   cardById,
   cards,
   distanceToShape,
+  lineParts,
   lines,
   outlineBox,
   overlaps,
@@ -111,6 +112,56 @@ describe("class layout", () => {
       expect(distanceToShape(points[0]!, cardById(doc, example.edges[i]!.from)), `edges[${i}] start`).toBeLessThanOrEqual(1);
       expect(distanceToShape(points.at(-1)!, cardById(doc, example.edges[i]!.to)), `edges[${i}] end`).toBeLessThanOrEqual(1);
     });
+  });
+
+  /** Classes with plain associations between them, written from `from` to `to`, `directed` where given. */
+  function associated(ids: readonly string[], edges: readonly [string, string, boolean?][]) {
+    return {
+      type: "class",
+      nodes: ids.map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1) })),
+      edges: edges.map(([from, to, directed]) => ({ from, to, kind: "association", ...(directed ? { directed } : {}) })),
+    };
+  }
+
+  it("puts a class as few rows down as the fewest lines from the first class, whichever way the lines are written", async () => {
+    // Written as one chain, rider → trip → bike → dock, with a short cut from rider to dock.
+    const doc = await svgDoc(
+      associated(
+        ["rider", "trip", "bike", "dock"],
+        [
+          ["rider", "trip"],
+          ["trip", "bike"],
+          ["bike", "dock", true],
+          ["rider", "dock"],
+        ],
+      ),
+    );
+
+    const [rider, trip, bike, dock] = ["rider", "trip", "bike", "dock"].map((id) => outlineBox(cardById(doc, id)));
+    // The dock is one line from the rider, as the trip is, so it sits level with the trip rather than under the bike.
+    expect(dock!.y).toBe(trip!.y);
+    expect(trip!.y).toBeGreaterThan(rider!.y + rider!.height);
+    expect(bike!.y).toBeGreaterThan(dock!.y + dock!.height);
+    // The arrow still points from the bike to the dock, as written.
+    const { end } = lineParts(lines(doc)[2]!);
+    expect(end?.shape).toBe("open-arrow");
+    expect(distanceToShape(end!.tip, cardById(doc, "dock"))).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps a class with only one line on the side its line is written from", async () => {
+    const doc = await svgDoc(
+      associated(
+        ["member", "loan", "reminder"],
+        [
+          ["member", "loan"],
+          ["reminder", "loan"],
+        ],
+      ),
+    );
+
+    const [member, loan, reminder] = ["member", "loan", "reminder"].map((id) => outlineBox(cardById(doc, id)));
+    expect(reminder!.y).toBe(member!.y);
+    expect(loan!.y).toBeGreaterThan(reminder!.y + reminder!.height);
   });
 
   it("runs top to bottom by default, and left to right with direction right", async () => {

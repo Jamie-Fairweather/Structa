@@ -97,6 +97,14 @@ export interface LayoutLine {
    */
   readonly toFirst?: boolean;
   /**
+   * Its direction says nothing about where its cards go, as an association's
+   * doesn't: layout chooses which way ELK gets it, so that each card sits
+   * about as many layers from the first card as there are lines between
+   * them, and a run of such lines folds back and forth rather than
+   * stepping on one layer each. The route still goes from `from` to `to`.
+   */
+  readonly free?: boolean;
+  /**
    * The key each of its ends shares by, for ends that may be shared. Two or
    * more lines whose ends meet one card with the same key meet it at one
    * point, and ELK routes them into it as one tree, as UML draws lines into
@@ -380,7 +388,8 @@ async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutA
   { sides = [], earlier, beside }: Pass<C>,
 ): Promise<Scene<C, L, A>> {
   const ports = placePorts(graph, sides, earlier);
-  const against = againstFlow(graph.lines, graph.cards.length);
+  // Inside area boxes ELK keeps each box's cards together, and free lines choosing their way only spread the boxes out.
+  const against = againstFlow(graph.lines, graph.cards.length, graph.areas.length === 0);
   const shared = sharedPorts(graph.lines, against);
   const ends = graph.lines.map((line, i): Ends => {
     const own = ports.byLine.get(i);
@@ -536,8 +545,9 @@ const TO_FIRST = { "elk.layered.priority.direction": "100" };
  * box before the other and after it too: then ELK still turns one of their
  * lines round.
  */
-function againstFlow(lines: readonly LayoutLine[], cardCount: number): boolean[] {
-  const against = lines.map((line) => !line.ports && line.toFirst === true);
+function againstFlow(lines: readonly LayoutLine[], cardCount: number, freeAllowed: boolean): boolean[] {
+  const free = freeAllowed ? freeLines(lines, cardCount) : new Map<number, boolean>();
+  const against = lines.map((line, i) => !line.ports && (free.get(i) ?? line.toFirst === true));
   // Each card's part of the graph, named by one card in it.
   const part = Array.from({ length: cardCount }, (_, i) => i);
   const root = (i: number): number => (part[i] === i ? i : (part[i] = root(part[i]!)));
@@ -563,13 +573,72 @@ function againstFlow(lines: readonly LayoutLine[], cardCount: number): boolean[]
   };
   lines.forEach((line, i) => {
     if (against[i]) next[line.to]!.push(line.from);
+    else if (free.has(i)) next[line.from]!.push(line.to);
   });
   lines.forEach((line, i) => {
-    if (against[i] || line.ports || line.from === line.to || !ordered.has(root(line.from))) return;
+    if (against[i] || free.has(i) || line.ports || line.from === line.to || !ordered.has(root(line.from))) return;
     against[i] = reaches(line.to, line.from);
     next[against[i] ? line.to : line.from]!.push(against[i] ? line.from : line.to);
   });
   return against;
+}
+
+/**
+ * Which way ELK gets each free line, by its index: true for the other way
+ * round. Each card gets a rank: how many lines it is from the first card
+ * listed in its part of the graph, following lines either way, and then at
+ * least one more than the card each of its other lines (such as a parent
+ * class's) must come after. A free line runs from the card of lower rank to
+ * the higher, or the one listed first when they're level. Every line ELK
+ * gets then runs forward in that order, so it gets no loops. A free line to
+ * a card with no other lines keeps the way it's given: either way it's one
+ * layer long, and a line to a card with one line can't make a loop.
+ */
+function freeLines(lines: readonly LayoutLine[], cardCount: number): Map<number, boolean> {
+  const chosen = new Map<number, boolean>();
+  const isFree = (line: LayoutLine) => line.free === true && !line.ports && line.from !== line.to;
+  if (!lines.some(isFree)) return chosen;
+  const near = Array.from({ length: cardCount }, () => [] as number[]);
+  for (const line of lines) {
+    if (line.ports || line.from === line.to) continue;
+    near[line.from]!.push(line.to);
+    near[line.to]!.push(line.from);
+  }
+  const rank: number[] = Array.from({ length: cardCount }, () => -1);
+  for (let start = 0; start < cardCount; start++) {
+    if (rank[start] !== -1) continue;
+    rank[start] = 0;
+    const queue = [start];
+    for (let card = queue.shift(); card !== undefined; card = queue.shift()) {
+      for (const n of near[card]!) {
+        if (rank[n] !== -1) continue;
+        rank[n] = rank[card]! + 1;
+        queue.push(n);
+      }
+    }
+  }
+  // Lines that aren't free keep their way: the card ELK gets first comes before the other.
+  const fixed = lines.flatMap((line): [number, number][] =>
+    isFree(line) || line.ports || line.from === line.to ? [] : [line.toFirst ? [line.to, line.from] : [line.from, line.to]],
+  );
+  // Each round moves at least one card on, and none needs moving more than once per card, unless the fixed lines loop.
+  for (let round = 0; round <= cardCount; round++) {
+    let moved = false;
+    for (const [before, after] of fixed) {
+      if (rank[after]! > rank[before]!) continue;
+      rank[after] = rank[before]! + 1;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  const first = (a: number, b: number) => rank[a]! < rank[b]! || (rank[a] === rank[b] && a < b);
+  lines.forEach((line, i) => {
+    if (!isFree(line)) return;
+    // A card with only this line sits one layer from the other whichever way the line goes, so it keeps the way it's given.
+    const leaf = near[line.from]!.length === 1 || near[line.to]!.length === 1;
+    chosen.set(i, leaf ? false : !first(line.from, line.to));
+  });
+  return chosen;
 }
 
 /** How one line goes into the ports it shares with others: each shared end's port id, and the counts ELK isn't given. */
