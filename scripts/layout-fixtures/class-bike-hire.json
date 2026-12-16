@@ -1,0 +1,222 @@
+{
+  "type": "class",
+  "title": "City bike hire: domain model",
+  "description": "Riders hire bikes from docking stations, pay per trip or by plan, and report faults that mechanics repair.",
+  "areas": [
+    { "id": "riders", "label": "Riders" },
+    { "id": "fleet", "label": "Fleet" },
+    { "id": "stations", "label": "Stations" },
+    { "id": "billing", "label": "Billing" },
+    { "id": "upkeep", "label": "Maintenance" },
+    { "id": "alerts", "label": "Notifications" }
+  ],
+  "nodes": [
+    {
+      "id": "rider", "label": "Rider", "area": "riders",
+      "properties": [
+        { "text": "name: string", "visibility": "public" },
+        { "text": "email: Email", "visibility": "public" },
+        { "text": "phone: Phone?", "visibility": "private" }
+      ],
+      "methods": [
+        { "text": "startTrip", "params": ["bike: Bike", "from: Dock", "plan: Membership"], "returns": "Trip", "visibility": "public" },
+        { "text": "reportFault", "params": ["bike: Bike", "kind: FaultKind", "notes: string?", "photo: Image?"], "returns": "FaultReport", "visibility": "public" },
+        { "text": "history(): Trip[]", "visibility": "public" }
+      ]
+    },
+    {
+      "id": "account", "label": "Account", "area": "riders",
+      "properties": [
+        { "text": "balance: Money", "visibility": "private" },
+        { "text": "openedOn: Date", "visibility": "public" }
+      ],
+      "methods": [
+        { "text": "charge", "params": ["amount: Money", "reason: string"], "returns": "Payment", "visibility": "public" },
+        { "text": "topUp", "params": ["amount: Money", "card: PaymentCard"], "returns": "void", "visibility": "public" }
+      ]
+    },
+    {
+      "id": "membership", "label": "Membership", "area": "riders", "stereotype": "abstract",
+      "properties": [
+        { "text": "startsOn: Date", "visibility": "protected" },
+        { "text": "endsOn: Date?", "visibility": "protected" }
+      ],
+      "methods": [
+        { "text": "priceFor", "params": ["trip: Trip"], "returns": "Money", "visibility": "public", "abstract": true },
+        { "text": "isActive", "params": ["on: Date"], "returns": "bool", "visibility": "public" }
+      ]
+    },
+    {
+      "id": "monthly", "label": "MonthlyPlan", "area": "riders",
+      "properties": [{ "text": "freeMinutes: int", "visibility": "public" }],
+      "methods": [{ "text": "priceFor", "params": ["trip: Trip"], "returns": "Money", "visibility": "public" }]
+    },
+    {
+      "id": "payg", "label": "PayAsYouGo", "area": "riders",
+      "methods": [{ "text": "priceFor", "params": ["trip: Trip"], "returns": "Money", "visibility": "public" }]
+    },
+    {
+      "id": "student", "label": "StudentPlan", "area": "riders", "description": "A monthly plan at half price for anyone with a student card.",
+      "properties": [{ "text": "studentId: string", "visibility": "private" }]
+    },
+    {
+      "id": "bike", "label": "Bike", "area": "fleet", "stereotype": "abstract",
+      "properties": [
+        { "text": "frameNumber: string", "visibility": "public" },
+        { "text": "status: BikeStatus", "visibility": "public" },
+        { "text": "odometer: Km", "visibility": "private" }
+      ],
+      "methods": [
+        { "text": "unlock", "params": ["code: UnlockCode"], "returns": "bool", "visibility": "public" },
+        { "text": "lock(): void", "visibility": "public" },
+        { "text": "maxSpeed(): KmPerHour", "visibility": "public", "abstract": true }
+      ]
+    },
+    { "id": "pedal", "label": "PedalBike", "area": "fleet", "properties": [{ "text": "gears: int", "visibility": "public" }] },
+    {
+      "id": "ebike", "label": "EBike", "area": "fleet",
+      "properties": [{ "text": "assistLevel: int", "visibility": "public" }],
+      "methods": [{ "text": "rangeLeft(): Km", "visibility": "public" }]
+    },
+    { "id": "cargo", "label": "CargoBike", "area": "fleet", "properties": [{ "text": "loadLimit: Kg", "visibility": "public" }] },
+    {
+      "id": "battery", "label": "Battery", "area": "fleet",
+      "properties": [
+        { "text": "charge: Percent", "visibility": "public" },
+        { "text": "cycles: int", "visibility": "private" }
+      ],
+      "methods": [{ "text": "needsSwap(): bool", "visibility": "public" }]
+    },
+    {
+      "id": "bikestatus", "label": "BikeStatus", "area": "fleet", "stereotype": "enum",
+      "values": [{ "text": "AVAILABLE" }, { "text": "IN_USE" }, { "text": "FAULTY" }, { "text": "IN_REPAIR" }, { "text": "RETIRED" }]
+    },
+    {
+      "id": "station", "label": "Station", "area": "stations",
+      "properties": [
+        { "text": "name: string", "visibility": "public" },
+        { "text": "location: GeoPoint", "visibility": "public" }
+      ],
+      "methods": [
+        { "text": "freeDocks(): Dock[]", "visibility": "public" },
+        { "text": "nearest", "params": ["to: GeoPoint", "within: Metres", "kind: BikeKind?"], "returns": "Station[]", "visibility": "public", "static": true }
+      ]
+    },
+    {
+      "id": "dock", "label": "Dock", "area": "stations",
+      "properties": [{ "text": "number: int", "visibility": "public" }],
+      "methods": [
+        { "text": "release", "params": ["bike: Bike", "to: Rider"], "returns": "UnlockCode", "visibility": "public" },
+        { "text": "accept", "params": ["bike: Bike"], "returns": "void", "visibility": "public" }
+      ]
+    },
+    {
+      "id": "charger", "label": "ChargingDock", "area": "stations",
+      "properties": [{ "text": "outputWatts: int", "visibility": "public" }]
+    },
+    {
+      "id": "trip", "label": "Trip", "area": "stations", "description": "One hire, from unlocking a bike to docking it again.",
+      "properties": [
+        { "text": "startedAt: DateTime", "visibility": "public" },
+        { "text": "endedAt: DateTime?", "visibility": "public" },
+        { "text": "distance: Km", "visibility": "public" }
+      ],
+      "methods": [
+        { "text": "end", "params": ["at: Dock", "time: DateTime"], "returns": "Receipt", "visibility": "public" },
+        { "text": "duration(): Minutes", "visibility": "public" }
+      ]
+    },
+    {
+      "id": "pricing", "label": "PricingRule", "area": "billing", "stereotype": "interface",
+      "methods": [{ "text": "apply", "params": ["trip: Trip", "plan: Membership", "base: Money"], "returns": "Money", "visibility": "public", "abstract": true }]
+    },
+    {
+      "id": "peak", "label": "PeakTimeRule", "area": "billing",
+      "properties": [{ "text": "hours: TimeRange[]", "visibility": "private" }]
+    },
+    {
+      "id": "overtime", "label": "OvertimeRule", "area": "billing",
+      "properties": [{ "text": "after: Minutes", "visibility": "private" }]
+    },
+    {
+      "id": "payment", "label": "Payment", "area": "billing",
+      "properties": [
+        { "text": "amount: Money", "visibility": "public" },
+        { "text": "takenAt: DateTime", "visibility": "public" }
+      ],
+      "methods": [{ "text": "refund", "params": ["amount: Money", "reason: RefundReason"], "returns": "Refund", "visibility": "public" }]
+    },
+    { "id": "card", "label": "PaymentCard", "area": "billing", "properties": [{ "text": "last4: string", "visibility": "public" }, { "text": "expires: YearMonth", "visibility": "public" }] },
+    { "id": "refund", "label": "Refund", "area": "billing", "properties": [{ "text": "amount: Money", "visibility": "public" }] },
+    { "id": "receipt", "label": "Receipt", "area": "billing", "stereotype": "record", "properties": [{ "text": "lines: ReceiptLine[]", "visibility": "public" }, { "text": "total: Money", "visibility": "public" }] },
+    {
+      "id": "fault", "label": "FaultReport", "area": "upkeep",
+      "properties": [
+        { "text": "kind: FaultKind", "visibility": "public" },
+        { "text": "reportedAt: DateTime", "visibility": "public" }
+      ],
+      "methods": [{ "text": "assign", "params": ["to: Mechanic", "by: DateTime"], "returns": "RepairJob", "visibility": "public" }]
+    },
+    {
+      "id": "faultkind", "label": "FaultKind", "area": "upkeep", "stereotype": "enum",
+      "values": [{ "text": "FLAT_TYRE" }, { "text": "BRAKES" }, { "text": "CHAIN" }, { "text": "BATTERY" }, { "text": "OTHER" }]
+    },
+    {
+      "id": "job", "label": "RepairJob", "area": "upkeep",
+      "properties": [{ "text": "dueBy: DateTime", "visibility": "public" }, { "text": "done: bool", "visibility": "public" }],
+      "methods": [{ "text": "complete", "params": ["notes: string", "partsUsed: Part[]", "minutes: int"], "returns": "void", "visibility": "public" }]
+    },
+    { "id": "mechanic", "label": "Mechanic", "area": "upkeep", "properties": [{ "text": "name: string", "visibility": "public" }, { "text": "skills: FaultKind[]", "visibility": "public" }] },
+    {
+      "id": "van", "label": "ServiceVan", "area": "upkeep",
+      "properties": [{ "text": "registration: string", "visibility": "public" }],
+      "methods": [{ "text": "planRoute", "params": ["jobs: RepairJob[]", "rebalance: Station[]", "startAt: DateTime"], "returns": "Route", "visibility": "public" }]
+    },
+    {
+      "id": "notifier", "label": "Notifier", "area": "alerts", "stereotype": "interface",
+      "methods": [{ "text": "send", "params": ["to: Rider", "message: string"], "returns": "void", "visibility": "public", "abstract": true }]
+    },
+    { "id": "sms", "label": "SmsNotifier", "area": "alerts", "properties": [{ "text": "senderId: string", "visibility": "private" }] },
+    { "id": "email", "label": "EmailNotifier", "area": "alerts", "properties": [{ "text": "fromAddress: Email", "visibility": "private" }] },
+    { "id": "push", "label": "PushNotifier", "area": "alerts", "properties": [{ "text": "appKey: string", "visibility": "private" }] }
+  ],
+  "edges": [
+    { "from": "rider", "to": "account", "kind": "composition", "fromLabel": "1", "toLabel": "1" },
+    { "from": "rider", "to": "membership", "kind": "association", "label": "holds", "fromLabel": "1", "toLabel": "0..*" },
+    { "from": "monthly", "to": "membership", "kind": "inherits" },
+    { "from": "payg", "to": "membership", "kind": "inherits" },
+    { "from": "student", "to": "monthly", "kind": "inherits" },
+    { "from": "pedal", "to": "bike", "kind": "inherits" },
+    { "from": "ebike", "to": "bike", "kind": "inherits" },
+    { "from": "cargo", "to": "ebike", "kind": "inherits" },
+    { "from": "ebike", "to": "battery", "kind": "composition", "fromLabel": "1", "toLabel": "1" },
+    { "from": "bike", "to": "bikestatus", "kind": "dependency" },
+    { "from": "station", "to": "dock", "kind": "composition", "fromLabel": "1", "toLabel": "1..*" },
+    { "from": "charger", "to": "dock", "kind": "inherits" },
+    { "from": "charger", "to": "battery", "kind": "dependency", "label": "charges" },
+    { "from": "dock", "to": "bike", "kind": "aggregation", "label": "holds", "fromLabel": "1", "toLabel": "0..1" },
+    { "from": "rider", "to": "trip", "kind": "association", "label": "takes", "fromLabel": "1", "toLabel": "0..*" },
+    { "from": "trip", "to": "bike", "kind": "association", "directed": true, "fromLabel": "0..*", "toLabel": "1" },
+    { "from": "trip", "to": "dock", "kind": "association", "label": "starts at", "directed": true, "toLabel": "1" },
+    { "from": "trip", "to": "receipt", "kind": "dependency", "label": "issues" },
+    { "from": "peak", "to": "pricing", "kind": "implements" },
+    { "from": "overtime", "to": "pricing", "kind": "implements" },
+    { "from": "membership", "to": "pricing", "kind": "dependency", "label": "applies" },
+    { "from": "account", "to": "payment", "kind": "composition", "fromLabel": "1", "toLabel": "0..*" },
+    { "from": "account", "to": "card", "kind": "aggregation", "fromLabel": "1", "toLabel": "0..3" },
+    { "from": "payment", "to": "refund", "kind": "composition", "fromLabel": "1", "toLabel": "0..*" },
+    { "from": "payment", "to": "trip", "kind": "association", "label": "pays for", "directed": true, "toLabel": "1" },
+    { "from": "rider", "to": "fault", "kind": "association", "label": "reports", "fromLabel": "1", "toLabel": "0..*" },
+    { "from": "fault", "to": "bike", "kind": "association", "directed": true, "fromLabel": "0..*", "toLabel": "1" },
+    { "from": "fault", "to": "faultkind", "kind": "dependency" },
+    { "from": "fault", "to": "job", "kind": "association", "label": "becomes", "fromLabel": "1", "toLabel": "0..1" },
+    { "from": "job", "to": "mechanic", "kind": "association", "label": "done by", "directed": true, "toLabel": "1" },
+    { "from": "mechanic", "to": "van", "kind": "association", "label": "drives", "fromLabel": "1", "toLabel": "0..1" },
+    { "from": "van", "to": "station", "kind": "dependency", "label": "rebalances" },
+    { "from": "sms", "to": "notifier", "kind": "implements" },
+    { "from": "email", "to": "notifier", "kind": "implements" },
+    { "from": "push", "to": "notifier", "kind": "implements" },
+    { "from": "trip", "to": "notifier", "kind": "dependency", "label": "ends with" },
+    { "from": "job", "to": "notifier", "kind": "dependency", "label": "on fix" }
+  ]
+}

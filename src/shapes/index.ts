@@ -115,7 +115,7 @@ export type EndMark = keyof typeof LINE_ENDS;
  * `to` end where it reaches the card its `to` names; which cards those are
  * is given alongside, by their indexes.
  */
-export interface Line extends Pick<LayoutLine, "toFirst" | "shareKeys"> {
+export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys"> {
   readonly id: string;
   /** A flowchart's line, the relationship a class line shows, how one part of a system talks to another, or a relationship between tables. */
   readonly kind: LineKind;
@@ -381,6 +381,7 @@ export function classLine(edge: ClassEdge, from: ClassNode, to: ClassNode, sizes
   return buildLine(edge, edge.kind, look, `${named(from, edge.fromLabel)} ${says} ${named(to, edge.toLabel)}`, sizes, {
     counts: { from: edge.fromLabel, to: edge.toLabel },
     toFirst: PARENT_KINDS.has(edge.kind),
+    free: !PARENT_KINDS.has(edge.kind),
   });
 }
 
@@ -399,7 +400,7 @@ export function relationshipLine(edge: ErEdge, from: TableNode, to: TableNode, s
 }
 
 /** What only some lines have: counts beside their ends, crow's feet, the columns their ends attach at, and their `to` card first. */
-interface LineExtras extends Pick<Line, "ends" | "columns" | "toFirst"> {
+interface LineExtras extends Pick<Line, "ends" | "columns" | "toFirst" | "free"> {
   readonly counts?: { readonly from?: string; readonly to?: string };
 }
 
@@ -411,7 +412,7 @@ interface LineExtras extends Pick<Line, "ends" | "columns" | "toFirst"> {
  * or none.
  */
 function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern" | "marks">, between: string, sizes: Sizes, extras: LineExtras = {}): Line {
-  const { counts = {}, ends, columns, toFirst } = extras;
+  const { counts = {}, ends, columns, toFirst, free } = extras;
   const removed = edge.status === "removed";
   const share = (end: "from" | "to") => {
     const mark = look.marks[end];
@@ -433,6 +434,7 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
     tooltip: described(between, edge.label),
     ...(columns ? { columns } : {}),
     ...(toFirst ? { toFirst } : {}),
+    ...(free ? { free } : {}),
     ...(Object.keys(shareKeys).length > 0 ? { shareKeys } : {}),
   };
 }
