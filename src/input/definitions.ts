@@ -24,11 +24,13 @@ const LINE_LABEL: TextKind = { name: "lineLabel", maxLength: 60, description: "a
 /** Short, as it's drawn on one line beside a line's end. */
 const END_LABEL: TextKind = { name: "endLabel", maxLength: 20, description: "a count at one end of a line, such as 1 or 0..*" };
 const ROW_TEXT: TextKind = { name: "rowText", maxLength: 200, description: "one row of a card, such as a class member" };
+const PARAM: TextKind = { name: "param", maxLength: 100, description: "one parameter of a method, such as packet: SeedPacket" };
+const RETURN_TYPE: TextKind = { name: "returnType", maxLength: 100, description: "what a method returns, such as Loan[]" };
 /** Short, as it's drawn on one line in a tag on a card's border. */
 const AREA_LABEL: TextKind = { name: "areaLabel", maxLength: 40, description: "an area's name, on its cards' tags or its box" };
 const COLUMN_NAME: TextKind = { name: "columnName", maxLength: 100, description: "the name of a table's column" };
 const COLUMN_TYPE: TextKind = { name: "columnType", maxLength: 100, description: "the type of a table's column, such as uuid or varchar(200)" };
-export const TEXT_KINDS: readonly TextKind[] = [TITLE, LABEL, DESCRIPTION, LINE_LABEL, END_LABEL, ROW_TEXT, AREA_LABEL, COLUMN_NAME, COLUMN_TYPE];
+export const TEXT_KINDS: readonly TextKind[] = [TITLE, LABEL, DESCRIPTION, LINE_LABEL, END_LABEL, ROW_TEXT, PARAM, RETURN_TYPE, AREA_LABEL, COLUMN_NAME, COLUMN_TYPE];
 
 /** What a change does to a card, row or line: the same words the badges show. */
 export const STATUSES = ["new", "changed", "removed", "unchanged"] as const;
@@ -630,26 +632,69 @@ const rowLimitRule: Rule = (checked, _given, path) => {
 };
 
 const MEMBER_TEXT = "the member as you'd write it, such as a name and type or a signature";
+const METHOD_TEXT = 'the method as you\'d write it, such as a signature, or its name alone when it has "params" or "returns"';
 const VALUE_TEXT = "the value as you'd write it, such as a constant's name";
+
+/** The most params one method may list. */
+const PARAMS_PER_METHOD = 20;
 
 /** One row of a class: a property, a method or an enum value, called `noun` in messages, its text described by `text`. */
 function classRow(section: ClassSection, noun: string, text: string) {
+  const rowFace = { faces: [ROW_TEXT_FACE, ABSTRACT_ROW_TEXT_FACE] } as const;
+  const shared = [
+    required("text", { kind: "text", text: ROW_TEXT, ...rowFace }, text),
+    optional("id", { kind: "id", of: "row" }, `an id unique within the card; without one the row is known as ${section}[N]`),
+    optional("visibility", { kind: "choice", values: VISIBILITIES, later: false }, "drawn before the text: + public, - private, # protected, ~ package"),
+    optional("static", BOOLEAN, "true underlines the row's text", false),
+    optional("abstract", BOOLEAN, "true draws the row's text in italics", false),
+    optional("status", STATUS, "what the change does to this row; leave it out for no status"),
+  ] as const;
   return object({
     noun,
+    ...(section === "methods" ? { rules: [signatureRule] } : {}),
     fields: [
-      required("text", { kind: "text", text: ROW_TEXT, faces: [ROW_TEXT_FACE, ABSTRACT_ROW_TEXT_FACE] }, text),
-      optional("id", { kind: "id", of: "row" }, `an id unique within the card; without one the row is known as ${section}[N]`),
-      optional(
-        "visibility",
-        { kind: "choice", values: VISIBILITIES, later: false },
-        "drawn before the text: + public, - private, # protected, ~ package",
-      ),
-      optional("static", BOOLEAN, "true underlines the row's text", false),
-      optional("abstract", BOOLEAN, "true draws the row's text in italics", false),
-      optional("status", STATUS, "what the change does to this row; leave it out for no status"),
+      ...shared,
+      // Only a method has params and a return type; the rule above keeps its text to the name then.
+      ...(section === "methods"
+        ? ([
+            optional(
+              "params",
+              {
+                kind: "list",
+                noun: "params",
+                items: { kind: "text", text: PARAM, ...rowFace },
+                maxItems: PARAMS_PER_METHOD,
+                limitHint: "group some into one param, such as an options object",
+              },
+              'the method\'s params, in order, each as you\'d write it, such as "packet: SeedPacket". With params, "text" is the name alone; ' +
+                "the signature is drawn on one line when it fits, otherwise one param per line, as code is. [] draws name()",
+            ),
+            optional(
+              "returns",
+              { kind: "text", text: RETURN_TYPE, ...rowFace },
+              'what the method returns, drawn after its params as ": Loan". With it, "text" is the name alone',
+            ),
+          ] as const)
+        : []),
     ],
   });
 }
+
+/**
+ * A method written with params or a return type has its name alone as its
+ * text: Structa draws the brackets, so text that has its own would draw them twice.
+ */
+const signatureRule: Rule = (checked, given, path) => {
+  if (given.params === undefined && given.returns === undefined) return [];
+  if (typeof checked.text !== "string" || !checked.text.includes("(")) return [];
+  return [
+    {
+      path: `${path}.text`,
+      message: 'is the method\'s name alone when it has "params" or "returns", so it can\'t have "("',
+      hint: 'write just the name, such as "borrow", and list what goes in the brackets in "params"',
+    },
+  ];
+};
 
 /** What a class must follow, which a schema can't say: how its rows' statuses agree with its own, and how many rows it may have. */
 const CLASS_RULES =
@@ -696,7 +741,7 @@ function classCardFields(onlyClasses: boolean) {
     field("properties", rows("properties", "property", MEMBER_TEXT), "the class's properties, in order; leave it out for none. Not for an enum", [NOT_ENUM]),
     field(
       "methods",
-      rows("methods", "method", MEMBER_TEXT),
+      rows("methods", "method", METHOD_TEXT),
       "the class's methods, in order, drawn under the properties; leave it out for none. Not for an enum",
       [NOT_ENUM],
     ),

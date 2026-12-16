@@ -9,7 +9,13 @@
         { "text": "joinedOn: Date", "visibility": "public" }
       ],
       "methods": [
-        { "id": "borrow", "text": "borrow(packet: SeedPacket): Loan", "visibility": "public" },
+        {
+          "id": "borrow",
+          "text": "borrow",
+          "params": ["packet: SeedPacket", "until: Date", "remindBy: Channel"],
+          "returns": "Loan",
+          "visibility": "public"
+        },
         { "text": "loans(): Loan[]", "visibility": "public" }
       ],
       "more": 4

@@ -226,7 +226,7 @@
                     "type": "object",
                     "properties": {
                       "text": {
-                        "description": "the member as you'd write it, such as a name and type or a signature",
+                        "description": "the method as you'd write it, such as a signature, or its name alone when it has \"params\" or \"returns\"",
                         "$ref": "#/$defs/rowText",
                         "type": "string",
                         "pattern": "^[\\u0020-\\u007E\\u00A0-\\u0131\\u0134-\\u017F\\u2010\\u2013-\\u2014\\u2018-\\u2022\\u2026\\u2030\\u2032-\\u2033\\u2039-\\u203A\\u20AC\\u2122\\u2190-\\u2195\\u21D0-\\u21D4\\u2212\\u221E\\u2248\\u2260\\u2264-\\u2265]*$"
@@ -262,6 +262,22 @@
                           "removed",
                           "unchanged"
                         ]
+                      },
+                      "params": {
+                        "description": "the method's params, in order, each as you'd write it, such as \"packet: SeedPacket\". With params, \"text\" is the name alone; the signature is drawn on one line when it fits, otherwise one param per line, as code is. [] draws name()",
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                          "$ref": "#/$defs/param",
+                          "type": "string",
+                          "pattern": "^[\\u0020-\\u007E\\u00A0-\\u0131\\u0134-\\u017F\\u2010\\u2013-\\u2014\\u2018-\\u2022\\u2026\\u2030\\u2032-\\u2033\\u2039-\\u203A\\u20AC\\u2122\\u2190-\\u2195\\u21D0-\\u21D4\\u2212\\u221E\\u2248\\u2260\\u2264-\\u2265]*$"
+                        }
+                      },
+                      "returns": {
+                        "description": "what the method returns, drawn after its params as \": Loan\". With it, \"text\" is the name alone",
+                        "$ref": "#/$defs/returnType",
+                        "type": "string",
+                        "pattern": "^[\\u0020-\\u007E\\u00A0-\\u0131\\u0134-\\u017F\\u2010\\u2013-\\u2014\\u2018-\\u2022\\u2026\\u2030\\u2032-\\u2033\\u2039-\\u203A\\u20AC\\u2122\\u2190-\\u2195\\u21D0-\\u21D4\\u2212\\u221E\\u2248\\u2260\\u2264-\\u2265]*$"
                       }
                     },
                     "required": [
@@ -939,7 +955,7 @@
                     "type": "object",
                     "properties": {
                       "text": {
-                        "description": "the member as you'd write it, such as a name and type or a signature",
+                        "description": "the method as you'd write it, such as a signature, or its name alone when it has \"params\" or \"returns\"",
                         "$ref": "#/$defs/rowText",
                         "type": "string",
                         "pattern": "^[\\u0020-\\u007E\\u00A0-\\u0131\\u0134-\\u017F\\u2010\\u2013-\\u2014\\u2018-\\u2022\\u2026\\u2030\\u2032-\\u2033\\u2039-\\u203A\\u20AC\\u2122\\u2190-\\u2195\\u21D0-\\u21D4\\u2212\\u221E\\u2248\\u2260\\u2264-\\u2265]*$"
@@ -975,6 +991,22 @@
                           "removed",
                           "unchanged"
                         ]
+                      },
+                      "params": {
+                        "description": "the method's params, in order, each as you'd write it, such as \"packet: SeedPacket\". With params, \"text\" is the name alone; the signature is drawn on one line when it fits, otherwise one param per line, as code is. [] draws name()",
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                          "$ref": "#/$defs/param",
+                          "type": "string",
+                          "pattern": "^[\\u0020-\\u007E\\u00A0-\\u0131\\u0134-\\u017F\\u2010\\u2013-\\u2014\\u2018-\\u2022\\u2026\\u2030\\u2032-\\u2033\\u2039-\\u203A\\u20AC\\u2122\\u2190-\\u2195\\u21D0-\\u21D4\\u2212\\u221E\\u2248\\u2260\\u2264-\\u2265]*$"
+                        }
+                      },
+                      "returns": {
+                        "description": "what the method returns, drawn after its params as \": Loan\". With it, \"text\" is the name alone",
+                        "$ref": "#/$defs/returnType",
+                        "type": "string",
+                        "pattern": "^[\\u0020-\\u007E\\u00A0-\\u0131\\u0134-\\u017F\\u2010\\u2013-\\u2014\\u2018-\\u2022\\u2026\\u2030\\u2032-\\u2033\\u2039-\\u203A\\u20AC\\u2122\\u2190-\\u2195\\u21D0-\\u21D4\\u2212\\u221E\\u2248\\u2260\\u2264-\\u2265]*$"
                       }
                     },
                     "required": [
@@ -1261,6 +1293,20 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 200,
+      "pattern": "[^ ]"
+    },
+    "param": {
+      "description": "one parameter of a method, such as packet: SeedPacket: plain text",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "[^ ]"
+    },
+    "returnType": {
+      "description": "what a method returns, such as Loan[]: plain text",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
       "pattern": "[^ ]"
     },
     "areaLabel": {

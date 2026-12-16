@@ -765,6 +765,126 @@ describe("class card rows", () => {
   });
 });
 
+describe("method params", () => {
+  const params = ["into: Pot", "compost: CompostMix", "water: Litres", "feed: LiquidFeed", "label: string"];
+  const repot = { text: "repot", params, returns: "Plant", visibility: "public" };
+
+  it("draws a signature that fits on one line, as it would be written", async () => {
+    const doc = await svgDoc(
+      packet({
+        methods: [
+          { text: "split", params: ["into: int"], returns: "SeedPacket[]", visibility: "public" },
+          { text: "count", params: [], returns: "int" },
+          { text: "sow", params: ["bed: Bed"] },
+          { text: "harvest", returns: "Crop" },
+        ],
+      }),
+    );
+
+    const drawn = rows(cardById(doc, "packet")).map((row) => memberTexts(row).map((t) => t.textContent));
+    expect(drawn).toEqual([["split(into: int): SeedPacket[]"], ["count(): int"], ["sow(bed: Bed)"], ["harvest(): Crop"]]);
+  });
+
+  it("puts each param of a signature too long for one line on its own line, indented, as code is", async () => {
+    const doc = await svgDoc(packet({ methods: [repot, { text: "water(): void", visibility: "public" }] }));
+
+    const [long, short] = rows(cardById(doc, "packet"));
+    const lines = memberTexts(long!);
+    expect(lines.map((t) => t.textContent)).toEqual([
+      "repot(",
+      "into: Pot,",
+      "compost: CompostMix,",
+      "water: Litres,",
+      "feed: LiquidFeed,",
+      "label: string",
+      "): Plant",
+    ]);
+    // The name and the closing bracket start where row text does, level with the symbol; the params two spaces in.
+    const symbol = symbolOf(long!)!;
+    const size = numberAttr(symbol, "font-size");
+    const textX = numberAttr(symbol, "x") + 2 * MONO_ADVANCE * size;
+    const xs = lines.map((t) => numberAttr(t, "x") - textX);
+    expect(xs[0]).toBeCloseTo(0, 5);
+    expect(xs.at(-1)).toBeCloseTo(0, 5);
+    for (const x of xs.slice(1, -1)) expect(x).toBeCloseTo(2 * MONO_ADVANCE * size, 5);
+    expect(numberAttr(lines[0]!, "y")).toBe(numberAttr(symbol, "y"));
+    lines.forEach((t, i) => {
+      if (i > 0) expect(numberAttr(t, "y")).toBeGreaterThan(numberAttr(lines[i - 1]!, "y"));
+    });
+    expect(numberAttr(texts(short!)[0]!, "y")).toBeGreaterThan(numberAttr(lines.at(-1)!, "y"));
+  });
+
+  it("gives a method with params a tooltip with its whole signature on one line", async () => {
+    const doc = await svgDoc(packet({ methods: [repot] }));
+
+    expect(titleOf(rows(cardById(doc, "packet"))[0]!)).toBe(`+ repot(${params.join(", ")}): Plant`);
+  });
+
+  it("wraps a param too long for its line in its place, and keeps every line inside the card", async () => {
+    const long = "instructions: Map<GrowingStage, List<CareInstruction>>";
+    const doc = await svgDoc(packet({ methods: [{ ...repot, params: ["into: Pot", long] }] }));
+
+    const lines = memberTexts(rows(cardById(doc, "packet"))[0]!);
+    const text = lines.map((t) => t.textContent);
+    expect(text[0]).toBe("repot(");
+    expect(text.at(-1)).toBe("): Plant");
+    // A line breaks at a space, which it drops.
+    expect(text.slice(2, -1).join(" ")).toBe(long);
+    const size = numberAttr(lines[0]!, "font-size");
+    const box = outlineBox(cardById(doc, "packet"));
+    for (const t of lines.slice(1, -1)) expect(numberAttr(t, "x")).toBe(numberAttr(lines[1]!, "x"));
+    for (const t of lines) expect(numberAttr(t, "x") + MONO_ADVANCE * size * t.textContent!.length).toBeLessThanOrEqual(box.x + box.width);
+  });
+
+  it("underlines and italicises every line of a static, abstract method with params", async () => {
+    const doc = await svgDoc(packet({ methods: [{ ...repot, static: true, abstract: true }] }));
+
+    const row = rows(cardById(doc, "packet"))[0]!;
+    const lines = memberTexts(row);
+    expect(lines).toHaveLength(params.length + 2);
+    expect(lines.map(faceOf)).toEqual(lines.map(() => "Structa JetBrains Mono 400 italic"));
+    expect(byClassIn(row, "underline")).toHaveLength(lines.length);
+  });
+
+  it("rejects params and returns on a property or a value", async () => {
+    const allowed = "allowed fields: text, id, visibility, static, abstract, status";
+    expect(await problems(packet({ properties: [{ text: "variety", returns: "string" }] }))).toEqual([
+      { path: "nodes[0].properties[0].returns", message: 'unknown field "returns"', hint: allowed },
+    ]);
+    expect(await problems(packet({ stereotype: "enum", values: [{ text: "SPRING", params: [] }] }))).toEqual([
+      { path: "nodes[0].values[0].params", message: 'unknown field "params"', hint: allowed },
+    ]);
+  });
+
+  it.each([
+    ["params", { params: ["into: int"] }],
+    ["returns", { returns: "void" }],
+  ])("rejects brackets in the text of a method with %s", async (_name, fields) => {
+    expect(await problems(packet({ methods: [{ text: "split(into: int)", ...fields }] }))).toEqual([
+      {
+        path: "nodes[0].methods[0].text",
+        message: 'is the method\'s name alone when it has "params" or "returns", so it can\'t have "("',
+        hint: 'write just the name, such as "borrow", and list what goes in the brackets in "params"',
+      },
+    ]);
+  });
+
+  it("allows 20 params and rejects 21", async () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `p${i}: int`);
+
+    await expect(render(packet({ methods: [{ text: "sow", params: many(20) }] }), { embedFonts: false })).resolves.toHaveProperty("svg");
+    expect(await problems(packet({ methods: [{ text: "sow", params: many(21) }] }))).toEqual([
+      { path: "nodes[0].methods[0].params", message: "has 21 params; the limit is 20", hint: "group some into one param, such as an options object" },
+    ]);
+  });
+
+  it("rejects an empty param and one that isn't text", async () => {
+    const found = await problems(packet({ methods: [{ text: "sow", params: ["  ", 3] }] }));
+
+    expect(found.map((p) => p.path)).toEqual(["nodes[0].methods[0].params[0]", "nodes[0].methods[0].params[1]"]);
+  });
+});
+
 describe("row status", () => {
   /** A changed seed packet whose four methods have these statuses. */
   function statuses(...given: (string | undefined)[]) {
@@ -1163,7 +1283,7 @@ describe("class input", () => {
       {
         path: "nodes[1].methods[0].text",
         message: 'missing required field "text"',
-        hint: `add "text": the member as you'd write it, such as a name and type or a signature`,
+        hint: `add "text": the method as you'd write it, such as a signature, or its name alone when it has "params" or "returns"`,
       },
     ]);
   });
@@ -1173,7 +1293,11 @@ describe("class input", () => {
     input.nodes[0]![section][0]!.colour = "green";
 
     expect(await problems(input)).toEqual([
-      { path: `nodes[0].${section}[0].colour`, message: 'unknown field "colour"', hint: "allowed fields: text, id, visibility, static, abstract, status" },
+      {
+        path: `nodes[0].${section}[0].colour`,
+        message: 'unknown field "colour"',
+        hint: `allowed fields: text, id, visibility, static, abstract, status${section === "methods" ? ", params, returns" : ""}`,
+      },
     ]);
   });
 
