@@ -17,7 +17,8 @@
     "build": "bun run generate && bun scripts/build.ts",
     "gallery": "bun run build && bun scripts/gallery.ts",
     "release": "bun run generate && bun scripts/release.ts",
-    "docs-images": "bun run build && bun scripts/docs-images.ts"
+    "docs-images": "bun run build && bun scripts/docs-images.ts",
+    "layout-score": "bun run build && bun scripts/layout-score.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
