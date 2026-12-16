@@ -33,10 +33,26 @@ const LAYERED: LayoutOptions = {
   "elk.padding": "[top=0,left=0,bottom=0,right=0]",
 };
 
+/**
+ * What class and architecture diagrams share beyond LAYERED, chosen by
+ * scoring large diagrams with `bun run layout-score`: each card is placed
+ * across the flow where its lines are shortest, rather than in tidy
+ * columns, and then pulled along the flow toward the cards it joins. That
+ * pull fails inside area boxes, so GROUPED turns it off. A line that spans
+ * several layers has its label in the first of them, near where it starts,
+ * rather than halfway along, where it's far from both its cards.
+ */
+const SHORT_LINES: LayoutOptions = {
+  "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+  "elk.layered.compaction.postCompaction.strategy": "EDGE_LENGTH",
+  "elk.layered.edgeLabels.centerLabelPlacementStrategy": "TAIL_LAYER",
+};
+
 export const CLASS_PROFILE: LayoutProfile = {
-  version: 1,
+  version: 2,
   options: {
     ...LAYERED,
+    ...SHORT_LINES,
     "elk.spacing.nodeNode": "48",
     "elk.layered.spacing.nodeNodeBetweenLayers": "64",
   },
@@ -78,9 +94,10 @@ export const FLOW_PROFILE: LayoutProfile = {
 };
 
 export const ARCHITECTURE_PROFILE: LayoutProfile = {
-  version: 1,
+  version: 2,
   options: {
     ...LAYERED,
+    ...SHORT_LINES,
     "elk.spacing.nodeNode": "48",
     "elk.layered.spacing.nodeNodeBetweenLayers": "64",
   },
@@ -90,11 +107,15 @@ export const ARCHITECTURE_PROFILE: LayoutProfile = {
  * Added to every profile when area boxes are drawn: areas are compound nodes,
  * laid out with their cards as one graph, so lines can cross from one area
  * into another. Lines of different statuses never share a segment, and every
- * position comes back relative to the root.
+ * position comes back relative to the root. Compaction along the flow stays
+ * off: ELK fails on it with area boxes.
  */
 export const GROUPED: LayoutOptions = {
   "elk.hierarchyHandling": "INCLUDE_CHILDREN",
+  "elk.layered.compaction.postCompaction.strategy": "NONE",
   "elk.layered.mergeHierarchyEdges": "false",
   "elk.json.shapeCoords": "ROOT",
   "elk.json.edgeCoords": "ROOT",
 };
+
+

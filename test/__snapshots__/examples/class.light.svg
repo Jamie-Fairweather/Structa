@@ -154,8 +154,8 @@
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Member (1) – Loan (0..*): borrows</title>
-<rect x="180.5" y="384" width="63" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="212" y="398.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">borrows</text>
+<rect x="180" y="384" width="63" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="211.5" y="398.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">borrows</text>
 </g>
 </g>
 </svg>

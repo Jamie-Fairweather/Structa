@@ -13,77 +13,77 @@
 </g>
 <g class="card" data-id="source" data-kind="class">
 <title>«interface» WaterSource</title>
-<rect class="outline" x="32" y="508" width="360" height="136" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="32.5" y1="568" x2="391.5" y2="568" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="32.5" y1="580" x2="391.5" y2="580" stroke="#30363d" stroke-width="1"/>
-<text x="212" y="532.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«interface»</text>
-<text x="212" y="551.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">WaterSource</text>
+<rect class="outline" x="32" y="492" width="360" height="136" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="32.5" y1="552" x2="391.5" y2="552" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="32.5" y1="564" x2="391.5" y2="564" stroke="#30363d" stroke-width="1"/>
+<text x="212" y="516.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«interface»</text>
+<text x="212" y="535.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">WaterSource</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ litresLeft(): float</title>
 <g class="symbol">
-<text x="46" y="603.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="587.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="60.4" y="603.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#e6edf3">litresLeft(): float</text>
+<text x="60.4" y="587.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#e6edf3">litresLeft(): float</text>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method">
 <title>+ draw(litres: float): Water</title>
 <g class="symbol">
-<text x="46" y="629.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="613.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="60.4" y="629.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#e6edf3">draw(litres: float): Water</text>
+<text x="60.4" y="613.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#e6edf3">draw(litres: float): Water</text>
 </g>
 </g>
 <g class="card" data-id="sprinkler" data-kind="class">
 <title>«abstract» Sprinkler: Any sprinkler on the plot, whatever its spray pattern.</title>
-<rect class="outline" x="122" y="102" width="360" height="258" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="122.5" y1="180" x2="481.5" y2="180" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="122.5" y1="270" x2="481.5" y2="270" stroke="#30363d" stroke-width="1"/>
-<text x="302" y="126.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«abstract»</text>
-<text x="302" y="145.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" font-style="italic" fill="#e6edf3" text-anchor="middle">Sprinkler</text>
-<text x="302" y="164.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Any sprinkler on the plot, whatever its spray pattern.</text>
+<rect class="outline" x="440" y="102" width="360" height="258" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="440.5" y1="180" x2="799.5" y2="180" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="440.5" y1="270" x2="799.5" y2="270" stroke="#30363d" stroke-width="1"/>
+<text x="620" y="126.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«abstract»</text>
+<text x="620" y="145.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" font-style="italic" fill="#e6edf3" text-anchor="middle">Sprinkler</text>
+<text x="620" y="164.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Any sprinkler on the plot, whatever its spray pattern.</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title># flowRate: LitresPerMinute</title>
 <g class="symbol">
-<text x="136" y="203.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">#</text>
+<text x="454" y="203.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">#</text>
 </g>
-<text x="150.4" y="203.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">flowRate: LitresPerMinute</text>
+<text x="468.4" y="203.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">flowRate: LitresPerMinute</text>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property">
 <title>+ zone: Zone</title>
 <g class="symbol">
-<text x="136" y="229.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="454" y="229.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="150.4" y="229.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">zone: Zone</text>
+<text x="468.4" y="229.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">zone: Zone</text>
 </g>
 <g class="row" data-id="properties[2]" data-kind="property">
 <title>- fitted: int</title>
 <g class="symbol">
-<text x="136" y="255.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="454" y="255.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="150.4" y="255.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">fitted: int</text>
-<line class="underline" x1="150.4" y1="257.12" x2="229.6" y2="257.12" stroke="#e6edf3" stroke-width="1"/>
+<text x="468.4" y="255.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">fitted: int</text>
+<line class="underline" x1="468.4" y1="257.12" x2="547.6" y2="257.12" stroke="#e6edf3" stroke-width="1"/>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ run(minutes: int): WateringLog</title>
 <g class="symbol">
-<text x="136" y="293.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="454" y="293.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="150.4" y="293.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">run(minutes: int): WateringLog</text>
+<text x="468.4" y="293.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">run(minutes: int): WateringLog</text>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method">
 <title># pattern(): SprayPattern</title>
 <g class="symbol">
-<text x="136" y="319.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">#</text>
+<text x="454" y="319.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">#</text>
 </g>
-<text x="150.4" y="319.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#e6edf3">pattern(): SprayPattern</text>
+<text x="468.4" y="319.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#e6edf3">pattern(): SprayPattern</text>
 </g>
 <g class="row" data-id="methods[2]" data-kind="method">
 <title>+ fromCatalogue(code: string): Sprinkler</title>
 <g class="symbol">
-<text x="136" y="345.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="454" y="345.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="150.4" y="345.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">fromCatalogue(code: string): Sprinkler</text>
-<line class="underline" x1="150.4" y1="347.12" x2="424" y2="347.12" stroke="#e6edf3" stroke-width="1"/>
+<text x="468.4" y="345.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">fromCatalogue(code: string): Sprinkler</text>
+<line class="underline" x1="468.4" y1="347.12" x2="742" y2="347.12" stroke="#e6edf3" stroke-width="1"/>
 </g>
 </g>
 <g class="card" data-id="zone" data-kind="class">
@@ -111,52 +111,52 @@
 </g>
 <g class="card" data-id="log" data-kind="class">
 <title>«record» WateringLog</title>
-<rect class="outline" x="848" y="508" width="360" height="124" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="848.5" y1="568" x2="1207.5" y2="568" stroke="#30363d" stroke-width="1"/>
-<text x="1028" y="532.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«record»</text>
-<text x="1028" y="551.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">WateringLog</text>
+<rect class="outline" x="848" y="492" width="360" height="124" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="848.5" y1="552" x2="1207.5" y2="552" stroke="#30363d" stroke-width="1"/>
+<text x="1028" y="516.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«record»</text>
+<text x="1028" y="535.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">WateringLog</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ startedAt: DateTime</title>
 <g class="symbol">
-<text x="862" y="591.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="862" y="575.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="876.4" y="591.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">startedAt: DateTime</text>
+<text x="876.4" y="575.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">startedAt: DateTime</text>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property">
 <title>+ litres: float</title>
 <g class="symbol">
-<text x="862" y="617.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="862" y="601.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="876.4" y="617.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">litres: float</text>
+<text x="876.4" y="601.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">litres: float</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="sprinkler" data-to="source">
 <title>Sprinkler – WaterSource: draws from</title>
-<path d="M212 360 L212 508" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M530 360 L530 376 Q530 384 522 384 L220 384 Q212 384 212 392 L212 492" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="association" data-from="sprinkler" data-to="zone">
 <title>Sprinkler – Zone: waters</title>
-<path d="M302 360 L302 392 Q302 400 310 400 L612 400 Q620 400 620 408 L620 508" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M620 360 L620 508" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="association" data-from="sprinkler" data-to="log">
 <title>Sprinkler – WateringLog: writes</title>
-<path d="M392 360 L392 376 Q392 384 400 384 L1020 384 Q1028 384 1028 392 L1028 508" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M710 360 L710 460 Q710 468 718 468 L1020 468 Q1028 468 1028 476 L1028 492" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Sprinkler – WaterSource: draws from</title>
-<rect x="171.5" y="424" width="81" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="212" y="438.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">draws from</text>
+<rect x="171" y="408" width="81" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="211.5" y="422.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">draws from</text>
 </g>
 <g class="line-label" data-line="edges[1]">
 <title>Sprinkler – Zone: waters</title>
-<rect x="592.5" y="424" width="55" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="620" y="438.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">waters</text>
+<rect x="592" y="424" width="55" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="619.5" y="438.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">waters</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Sprinkler – WateringLog: writes</title>
-<rect x="1002.5" y="424" width="51" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="1028" y="438.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">writes</text>
+<rect x="684" y="424" width="51" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="709.5" y="438.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">writes</text>
 </g>
 </g>
 </svg>
