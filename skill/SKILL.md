@@ -120,6 +120,23 @@ Short labels keep cards small and the layout tidy.
 - A card's `label` is a name of a few words. Put the detail in its `description`, one sentence drawn under the label.
 - A line's `label` is a few words, such as "renew a loan" or "POST /renewals".
 - A row's `text` can be a real signature, such as "renew(id: LoanId, days: int): void". Long rows wrap, and nothing is ever cut off.
+- For a method with more than a couple of params, give `text` the name alone, list each param in `params` and put the return type in `returns`. Structa adds the brackets, commas and colon, keeps a short signature on one line, and puts each param of a long one on its own line, as code is:
+
+```json
+{
+  "type": "class",
+  "nodes": [
+    {
+      "id": "desk",
+      "label": "LoanDesk",
+      "methods": [
+        { "text": "lend", "params": ["member: Member", "packet: SeedPacket", "until: Date"], "returns": "Loan", "visibility": "public" },
+        { "text": "count", "params": [], "returns": "int", "visibility": "public" }
+      ]
+    }
+  ]
+}
+```
 
 ## Limits
 
@@ -136,6 +153,8 @@ Short labels keep cards small and the layout tidy.
 | a line's `label` | 60 characters |
 | a class line's end counts, `fromLabel` and `toLabel` | 20 characters |
 | a row's `text` | 200 characters |
+| params in one method, `params` | 20, each at most 100 characters |
+| a method's `returns` | 100 characters |
 | a column's `name` or `type`, or the `fromColumn` and `toColumn` that name one | 100 characters |
 
 A diagram that hits a limit is too big to read. Split it: draw an overview of the whole, then one diagram for each part that needs detail, such as one per area. Leave dull rows out and count them with `more`. If a PNG would be too large to draw, Structa says so: lower `--scale`, draw an SVG, or split the diagram.

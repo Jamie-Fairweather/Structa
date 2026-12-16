@@ -66,8 +66,10 @@ export function classBody(node: ClassNode, sizes: Sizes, minWidth: number): Card
 /**
  * One row, a member or an enum value, from `top` down: its text wrapped after
  * its visibility symbol and, when it has a status, clear of the badge at its
- * right-hand end. An abstract row's text is italic and a static row's is
- * underlined; its symbol, a mark in its own column, stays upright and plain.
+ * right-hand end. A method written with params is drawn as code is: on one
+ * line when it fits, otherwise one param per line, indented. An abstract
+ * row's text is italic and a static row's is underlined; its symbol, a mark
+ * in its own column, stays upright and plain.
  */
 function classRow(
   member: ClassRow,
@@ -84,25 +86,63 @@ function classRow(
   const badgeWidth = status === undefined ? 0 : measureBadge(status, sizes);
   const room = width - left - textX - (status === undefined ? 0 : badgeWidth + r.badgeGap);
   const face = member.abstract ? ABSTRACT_ROW_TEXT_FACE : ROW_TEXT_FACE;
-  const lines = wrap(member.text, face, r.fontSize, room);
+  const text = rowSignature(member);
+  const lines = rowLines(member, text, face, r.fontSize, room);
   const offset = baseline(face, r.fontSize, r.lineHeight);
   const height = 2 * r.paddingY + lines.length * r.lineHeight;
   const row: Row = {
     id: member.id,
     kind,
     ...(status === undefined ? {} : { status, badge: rowBadge(status, width - left, top, sizes) }),
-    tooltip: symbol === undefined ? member.text : `${symbol} ${member.text}`,
+    tooltip: symbol === undefined ? text : `${symbol} ${text}`,
     box: rowBand(top, height, width, sizes),
     // The symbol sits in its own column, level with the first line, so a removed row's strike starts after it.
     ...(symbol === undefined
       ? {}
       : { symbol: rowText(symbol, left, top + r.paddingY + baseline(ROW_TEXT_FACE, r.fontSize, r.lineHeight), sizes) }),
     texts: lines.map((line, i) => {
-      const t = rowText(line, textX, top + r.paddingY + i * r.lineHeight + offset, sizes, face);
+      const t = rowText(line.text, textX + line.indent, top + r.paddingY + i * r.lineHeight + offset, sizes, face);
       return member.static ? { ...t, underline: underline(t, sizes) } : t;
     }),
   };
   return { row, height };
+}
+
+/** A row's whole text on one line: its own text, or, for a method written with params or a return type, its signature. */
+function rowSignature(member: ClassRow): string {
+  if (member.params === undefined && member.returns === undefined) return member.text;
+  return `${member.text}(${(member.params ?? []).join(", ")})${returnPart(member)}`;
+}
+
+/** What a method returns, as it follows its closing bracket. */
+function returnPart(member: ClassRow): string {
+  return member.returns === undefined ? "" : `: ${member.returns}`;
+}
+
+/** One drawn line of a row's text, `indent` px in from where its text starts. */
+interface RowLine {
+  readonly text: string;
+  readonly indent: number;
+}
+
+/**
+ * A row's lines in `room` px. Its whole text wraps where it can; but a
+ * method with params that won't fit on one line opens its bracket after its
+ * name, takes one line for each param, indented two spaces as code is, and
+ * closes it, with what it returns, on a line of its own. A line still too
+ * long wraps in its place.
+ */
+function rowLines(member: ClassRow, text: string, face: FaceId, size: number, room: number): RowLine[] {
+  const at = (indent: number) => (line: string) => ({ text: line, indent });
+  const whole = wrap(text, face, size, room);
+  const params = member.params ?? [];
+  if (whole.length === 1 || params.length === 0) return whole.map(at(0));
+  const indent = measure("  ", face, size);
+  return [
+    ...wrap(`${member.text}(`, face, size, room).map(at(0)),
+    ...params.flatMap((param, i) => wrap(i < params.length - 1 ? `${param},` : param, face, size, room - indent).map(at(indent))),
+    ...wrap(`)${returnPart(member)}`, face, size, room).map(at(0)),
+  ];
 }
 
 /** A line of row text with its baseline at `y`. */
