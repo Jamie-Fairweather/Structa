@@ -27,6 +27,7 @@ const SKILL_FILE = "SKILL.md";
 const MODULE_FILE = "structa.mjs";
 const ELK_FILE = "elk.bundled.js";
 const SCHEMA_FILE = "structa.schema.json";
+const THEME_SCHEMA_FILE = "theme.schema.json";
 const EXAMPLES_DIR = "examples";
 const LICENSES_DIR = "licenses";
 const PACKAGE_JSON = '{"type":"commonjs"}\n';
@@ -100,16 +101,21 @@ export async function buildSkill(outDir: string, project: string = repository): 
   const problems = [...checkSkill(outDir, project, elkPackage), ...checkLicences(outDir, project, notices, bundled)];
   if (problems.length > 0) throw new Error(`the skill folder failed its checks:\n${problems.join("\n")}`);
 
-  // The shipped schema is exactly what the shipped tool prints when Node runs
-  // it: this Node when the build runs under Node (as in the tests), otherwise
-  // the node on PATH.
+  // The shipped schemas are exactly what the shipped tool prints when Node
+  // runs it: this Node when the build runs under Node (as in the tests),
+  // otherwise the node on PATH.
   const node = process.versions.bun === undefined ? process.execPath : "node";
-  const schema = spawnSync(node, [join(outDir, MODULE_FILE), "schema"], { encoding: "utf8" });
-  if (schema.error) {
-    throw new Error(`can't run node to write ${SCHEMA_FILE}: ${schema.error.message} (the build needs Node 20 or later on PATH)`);
+  for (const [file, args] of [
+    [SCHEMA_FILE, ["schema"]],
+    [THEME_SCHEMA_FILE, ["schema", "theme"]],
+  ] as const) {
+    const schema = spawnSync(node, [join(outDir, MODULE_FILE), ...args], { encoding: "utf8" });
+    if (schema.error) {
+      throw new Error(`can't run node to write ${file}: ${schema.error.message} (the build needs Node 20 or later on PATH)`);
+    }
+    if (schema.status !== 0) throw new Error(`node ${MODULE_FILE} ${args.join(" ")} failed: ${schema.stderr}`);
+    writeFileSync(join(outDir, file), schema.stdout);
   }
-  if (schema.status !== 0) throw new Error(`node ${MODULE_FILE} schema failed: ${schema.stderr}`);
-  writeFileSync(join(outDir, SCHEMA_FILE), schema.stdout);
 }
 
 /** The licence of the release zip as a whole: Structa's own, and those of the parts it ships. */

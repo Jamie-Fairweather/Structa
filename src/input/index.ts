@@ -7,6 +7,7 @@ import {
   ER_DIAGRAM,
   FLOW_DIAGRAM,
   sharedDefinition,
+  THEME_FILE,
   unknownTypeDefinition,
   type CARDINALITIES,
   type Checked,
@@ -56,7 +57,22 @@ export {
   type Status,
 } from "./definitions";
 export { fieldPath, type Result } from "./check";
-export { schemaOf } from "./schema";
+export { schemaOf, themeSchemaOf } from "./schema";
+export { THEME_FILE } from "./definitions";
+
+/** A theme file, as checked: every colour it gives as #rrggbb, and the built-in theme it extends, light when left out. */
+export type ThemeFile = Checked<typeof THEME_FILE>;
+
+/** Reads a theme file's JSON text, or takes an already-parsed value, and checks it. */
+export function parseTheme(input: unknown): Result<ThemeFile> {
+  let value = input;
+  if (typeof input === "string") {
+    const parsed = parseJson(input);
+    if (!parsed.ok) return { ok: false, problems: [parsed.problem] };
+    value = parsed.value;
+  }
+  return check(THEME_FILE, value);
+}
 
 /*
  * Every type below is derived from the shared input definitions, through

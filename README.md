@@ -14,7 +14,7 @@ It is built for AI agents. The whole tool is one JavaScript file that runs on pl
 - **Automatic layout:** cards are placed and lines are routed for you, using the [Eclipse Layout Kernel](https://github.com/kieler/elkjs). You never give coordinates.
 - **Change at a glance:** every card, row and line can be marked `new`, `changed`, `removed` or `unchanged`. Each gets its own colour and a badge, and removed parts stay in the picture, faded and struck through.
 - **Areas:** group cards into areas such as "Admin portal", "API" and "Database". They show as a tag on each card, or as nested boxes.
-- **Light and dark themes**, with the fonts embedded, so diagrams look the same everywhere.
+- **Light and dark themes**, or **your own colours** in a theme file, with the fonts embedded, so diagrams look the same everywhere.
 - **SVG or PNG:** PNG export is built in, with no browser or native libraries needed.
 - **Strict, helpful errors:** a mistake in the JSON is reported with its exact location and a hint, all problems at once.
 - **The same output every time:** with the same version of Structa, the same JSON always gives byte-for-byte the same image, so diagrams diff cleanly.
@@ -118,11 +118,13 @@ All you need is **Node 20 or newer**. There is nothing to install, and nothing i
 node structa.mjs diagram.json -o diagram.png                   # draw a PNG
 node structa.mjs diagram.json -o diagram.svg -o diagram.png    # both, from one layout
 node structa.mjs diagram.json --theme dark -o diagram.png      # dark theme
+node structa.mjs diagram.json --theme ours.json -o diagram.png # your own theme
 node structa.mjs diagram.json --scale 4 -o diagram.png         # a larger PNG (default 2)
 node structa.mjs diagram.json --no-embed-fonts -o diagram.svg  # a smaller SVG
 node structa.mjs diagram.json > diagram.svg                    # no -o: SVG to stdout
 node structa.mjs example architecture                          # print a working example
 node structa.mjs schema                                        # print the JSON Schema
+node structa.mjs theme dark > ours.json                        # a theme to make your own
 ```
 
 Exit codes: `0` success, `1` bad input or a failed render (each problem on its own line on stderr), `2` bad usage. Run `node structa.mjs --help` for the full list.
@@ -144,11 +146,27 @@ try {
 `render()` takes a JSON string or an object. Its options are:
 
 - `formats`: `["svg"]` (default) and/or `"png"`;
-- `theme`: `light` (default) or `dark`;
+- `theme`: `light` (default), `dark`, or a theme of your own as an object, written as a theme file is;
 - `scale`: a PNG scale from 1 to 4 (default 2);
 - `embedFonts`: `true` (default) or `false`.
 
 It returns only the outputs you asked for: `svg` as a string and `png` as a `Uint8Array`. On failure it throws a `StructaError`, whose `code` is `INVALID_INPUT`, `INVALID_OPTIONS`, `TOO_LARGE` or `LAYOUT_FAILED` and whose `problems` list says what went wrong and where.
+
+### Themes of your own
+
+A theme file starts from `light` or `dark` and changes only the colours you give, grouped by what they colour:
+
+```json
+{
+  "extends": "dark",
+  "background": { "color": "#0f1b2a" },
+  "card": { "fill": "#16263a", "border": "#2b4563" },
+  "text": { "normal": "#e4eef7", "muted": "#8fb3d1" },
+  "status": { "new": { "color": "#2ec4a6", "badgeFill": "#2ec4a6", "badgeText": "#5fe0c4" } }
+}
+```
+
+`node structa.mjs theme dark` prints every colour of the dark theme to start from, and `node structa.mjs schema theme` prints the schema that describes each one. [`examples/themes/harbour.json`](examples/themes/harbour.json) is a complete example.
 
 ### From an agent
 

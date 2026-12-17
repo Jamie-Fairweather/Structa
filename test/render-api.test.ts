@@ -58,15 +58,16 @@ describe("render()", () => {
     ["sepia", '"sepia" is not a valid theme'],
     ["Dark", '"Dark" is not a valid theme'],
     ["", '"" is not a valid theme'],
-    [null, "must be a string"],
-    [true, "must be a string"],
-    [["dark"], "must be a string"],
+    [null, "must be a theme's name or a theme of your own"],
+    [true, "must be a theme's name or a theme of your own"],
+    [["dark"], "must be a theme's name or a theme of your own"],
   ])("rejects the theme option %j with INVALID_OPTIONS", async (theme, message) => {
     const error = await rejection(render(tidyShed, { theme } as never));
+    const hint = 'use "light" or "dark", or an object written as a theme file is';
 
     expect(error.code).toBe("INVALID_OPTIONS");
-    expect(error.problems).toEqual([{ path: "options.theme", message, hint: 'use "light" or "dark"' }]);
-    expect(error.message).toBe(`options.theme: ${message} (use "light" or "dark")`);
+    expect(error.problems).toEqual([{ path: "options.theme", message, hint }]);
+    expect(error.message).toBe(`options.theme: ${message} (${hint})`);
   });
 
   it.each([["dark"], [null], [["svg"]], [2], [true]])("rejects options of %j, which aren't an object, with INVALID_OPTIONS", async (options) => {
@@ -125,7 +126,7 @@ describe("render()", () => {
     expect(error.problems).toEqual([
       { path: "options.formats[0]", message: '"pdf" is not a valid format', hint: 'use "svg", "png" or both' },
       { path: "options.formats[2]", message: '"gif" is not a valid format', hint: 'use "svg", "png" or both' },
-      { path: "options.theme", message: '"sepia" is not a valid theme', hint: 'use "light" or "dark"' },
+      { path: "options.theme", message: '"sepia" is not a valid theme', hint: 'use "light" or "dark", or an object written as a theme file is' },
       { path: "options.scale", message: "must be a whole number from 1 to 4", hint: "leave it out for 2" },
     ]);
   });

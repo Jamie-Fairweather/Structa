@@ -112,9 +112,30 @@ function defSchema(def: Def): JsonSchema {
       return { type: "integer", minimum: def.min, maximum: def.max };
     case "const":
       return { const: def.value };
+    case "color":
+      return { type: "string", pattern: COLOR_PATTERN };
+    case "fraction":
+      return { type: "number", minimum: 0, maximum: 1 };
     case "any":
       return {};
   }
+}
+
+/** A colour as #rrggbb or #rgb, as the validator takes it. */
+const COLOR_PATTERN = "^#([0-9a-fA-F]{3}){1,2}$";
+
+/**
+ * The JSON Schema (draft 2020-12) for a theme file, generated from the same
+ * definition as the validator.
+ */
+export function themeSchemaOf(def: ObjectDef): JsonSchema {
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    title: "Structa theme",
+    description:
+      'A theme of your own for Structa to draw in. It starts from the built-in theme in "extends" and changes only the colours it gives, each written as "#rrggbb". Everything is optional.',
+    ...objectSchema(def),
+  };
 }
 
 /** Only the characters every one of `faces` can draw, read from the width tables the validator uses. */

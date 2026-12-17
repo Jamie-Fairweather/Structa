@@ -16,13 +16,15 @@ node structa.mjs example architecture > diagram.json   # a working example to st
 node structa.mjs diagram.json -o diagram.png           # draw it
 ```
 
-In PowerShell, don't use >, < or a pipe with Structa: > saves text as UTF-16, which Structa refuses, < doesn't work there, and a pipe can mangle characters such as →. Copy the example file from the `examples/` folder beside `structa.mjs`, such as `examples/architecture.json`, rather than printing it. Write every image with `-o`, and name the JSON file rather than `-`.
+In PowerShell, don't use >, < or a pipe with Structa: > saves text as UTF-16, which Structa refuses, < doesn't work there, and a pipe can mangle characters such as →. Copy the example file from the `examples/` folder beside `structa.mjs`, such as `examples/architecture.json`, or `examples/themes/harbour.json` for a theme, rather than printing it. Write every image with `-o`, and name the JSON file rather than `-`.
 
 More ways to run it:
 
 ```sh
 node structa.mjs diagram.json -o diagram.svg -o diagram.png   # both, from one layout
 node structa.mjs diagram.json --theme dark -o diagram-dark.png
+node structa.mjs theme dark > our-theme.json                  # a theme to make your own
+node structa.mjs diagram.json --theme our-theme.json -o diagram-ours.png
 node structa.mjs diagram.json --scale 4 -o diagram-large.png
 node structa.mjs diagram.json --no-embed-fonts -o diagram-plain.svg
 node structa.mjs diagram.json > diagram.svg                   # no -o: the SVG goes to stdout
@@ -32,7 +34,7 @@ node structa.mjs --help
 ```
 
 - `-o` picks the format from the file's extension, `.svg` or `.png` in any letter case. Repeat it for more files.
-- `--theme` is `light` (the default) or `dark`, and wins over the JSON's `theme`.
+- `--theme` is `light` (the default), `dark`, or a theme file of your own ending in `.json`, and wins over the JSON's `theme`. See "Themes of your own" below.
 - `--scale` sets a PNG's pixels per SVG pixel: a whole number from 1 to 4, 2 by default.
 - `--no-embed-fonts` makes a smaller SVG that relies on the viewer having the fonts. PNGs always have them.
 - Write the JSON file as UTF-8. A byte-order mark is fine, and UTF-16 is refused with a hint.
@@ -160,3 +162,22 @@ Short labels keep cards small and the layout tidy.
 | a column's `name` or `type`, or the `fromColumn` and `toColumn` that name one | 100 characters |
 
 A diagram that hits a limit is too big to read. Split it: draw an overview of the whole, then one diagram for each part that needs detail, such as one per area. Leave dull rows out and count them with `more`. If a PNG would be too large to draw, Structa says so: lower `--scale`, draw an SVG, or split the diagram.
+
+## Themes of your own
+
+A theme file changes Structa's colours. It starts from a built-in theme, named in `extends` (`light` when left out), and changes only the colours it gives, each written as "#rrggbb", such as "#1f883d". See-through amounts, such as `dotsOpacity`, are numbers from 0 to 1.
+
+```json
+{
+  "extends": "dark",
+  "background": { "color": "#0f1b2a" },
+  "card": { "fill": "#16263a", "border": "#2b4563" },
+  "text": { "normal": "#e4eef7", "muted": "#8fb3d1" },
+  "status": { "new": { "color": "#2ec4a6", "badgeFill": "#2ec4a6", "badgeText": "#5fe0c4" } }
+}
+```
+
+- `node structa.mjs theme dark` prints the whole dark theme, every colour named, to copy and change. `node structa.mjs theme light` prints the light one.
+- `node structa.mjs schema theme` prints the theme file's schema, also saved as `theme.schema.json`, which describes every colour.
+- `examples/themes/harbour.json` is a complete theme of its own.
+- A mistake in a theme file is reported as a diagram's is, each problem on its own line after the file's name.

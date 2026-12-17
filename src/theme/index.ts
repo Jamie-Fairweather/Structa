@@ -1,4 +1,4 @@
-import type { Status } from "../input";
+import type { Status, ThemeFile } from "../input";
 
 /**
  * Every theme, light (the default) first. The JSON, render() and the CLI all
@@ -285,11 +285,96 @@ export const SIZES = {
 export type Sizes = typeof SIZES;
 
 export interface Theme {
-  readonly name: ThemeName;
+  /** A built-in theme's name, or for a theme file "custom-" and a short hash of its colours. It names the SVG's ids. */
+  readonly name: string;
   readonly colors: ThemeColors;
   readonly sizes: Sizes;
 }
 
 export function getTheme(name: ThemeName): Theme {
   return { name, colors: COLORS[name], sizes: SIZES };
+}
+
+/** A theme file's theme: the built-in theme it extends, with the colours it gives in place of that theme's. */
+export function customTheme(file: ThemeFile): Theme {
+  const base = COLORS[file.extends];
+  const { background = {}, card = {}, note = {}, text = {}, line = {}, row = {}, areaBox = {}, areaTag = {}, status = {} } = file;
+  const statusOf = (name: Status) => {
+    const given = status[name] ?? {};
+    const was = base.status[name];
+    return {
+      stroke: given.color ?? was.stroke,
+      badgeFill: given.badgeFill ?? was.badgeFill,
+      badgeFillOpacity: given.badgeFillOpacity ?? was.badgeFillOpacity,
+      badgeText: given.badgeText ?? was.badgeText,
+    };
+  };
+  const colors: ThemeColors = {
+    background: background.color ?? base.background,
+    gridDot: background.dots ?? base.gridDot,
+    gridDotOpacity: background.dotsOpacity ?? base.gridDotOpacity,
+    cardFill: card.fill ?? base.cardFill,
+    noteFill: note.fill ?? base.noteFill,
+    cardBorder: card.border ?? base.cardBorder,
+    cardShadow: card.shadow ?? base.cardShadow,
+    cardShadowOpacity: card.shadowOpacity ?? base.cardShadowOpacity,
+    divider: card.divider ?? base.divider,
+    text: text.normal ?? base.text,
+    mutedText: text.muted ?? base.mutedText,
+    icon: card.icon ?? base.icon,
+    line: line.color ?? base.line,
+    lineEndFill: line.hollowEndFill ?? base.lineEndFill,
+    connector: note.connector ?? base.connector,
+    fadedOpacity: status.removed?.fadeOpacity ?? base.fadedOpacity,
+    rowTintOpacity: row.tintOpacity ?? base.rowTintOpacity,
+    tagFill: areaTag.fill ?? base.tagFill,
+    tagBorder: areaTag.border ?? base.tagBorder,
+    tagText: areaTag.text ?? base.tagText,
+    areaFill: areaBox.fill ?? base.areaFill,
+    areaFillOpacity: areaBox.fillOpacity ?? base.areaFillOpacity,
+    areaBorder: areaBox.border ?? base.areaBorder,
+    areaName: areaBox.name ?? base.areaName,
+    status: { new: statusOf("new"), changed: statusOf("changed"), removed: statusOf("removed"), unchanged: statusOf("unchanged") },
+  };
+  return { name: `custom-${shortHash(JSON.stringify(colors))}`, colors, sizes: SIZES };
+}
+
+/**
+ * A built-in theme written out as a theme file, every colour given: a
+ * starting point for a theme of your own. Read back, it draws exactly as the
+ * built-in theme does.
+ */
+export function themeFile(name: ThemeName): ThemeFile {
+  const c = COLORS[name];
+  const statusOf = (status: Status) => {
+    const { stroke, badgeFill, badgeFillOpacity, badgeText } = c.status[status];
+    return { color: stroke, badgeFill, badgeFillOpacity, badgeText };
+  };
+  return {
+    extends: name,
+    background: { color: c.background, dots: c.gridDot, dotsOpacity: c.gridDotOpacity },
+    card: { fill: c.cardFill, border: c.cardBorder, divider: c.divider, shadow: c.cardShadow, shadowOpacity: c.cardShadowOpacity, icon: c.icon },
+    note: { fill: c.noteFill, connector: c.connector },
+    text: { normal: c.text, muted: c.mutedText },
+    line: { color: c.line, hollowEndFill: c.lineEndFill },
+    row: { tintOpacity: c.rowTintOpacity },
+    areaBox: { fill: c.areaFill, fillOpacity: c.areaFillOpacity, border: c.areaBorder, name: c.areaName },
+    areaTag: { fill: c.tagFill, border: c.tagBorder, text: c.tagText },
+    status: {
+      new: statusOf("new"),
+      changed: statusOf("changed"),
+      removed: { ...statusOf("removed"), fadeOpacity: c.fadedOpacity },
+      unchanged: statusOf("unchanged"),
+    },
+  };
+}
+
+/** Eight hex digits from `text` (32-bit FNV-1a): enough to keep two themes' ids apart on one page. */
+function shortHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
 }

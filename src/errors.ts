@@ -20,6 +20,7 @@ export class StructaError extends Error {
   }
 }
 
-function formatProblem({ path, message, hint }: Problem): string {
+/** One problem on one line: where it is, what's wrong and, in brackets, what to do. */
+export function formatProblem({ path, message, hint }: Problem): string {
   return hint ? `${path}: ${message} (${hint})` : `${path}: ${message}`;
 }

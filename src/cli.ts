@@ -3,9 +3,11 @@ import { access, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import { basename, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DIAGRAM_TYPES, jsonSchema, type Diagram } from "./diagrams";
+import { formatProblem } from "./errors";
+import { parseTheme, THEME_FILE, themeSchemaOf } from "./input";
 import { DEFAULT_SCALE, SCALES, type Scale } from "./raster";
 import { render, type Format } from "./render";
-import { THEME_NAMES, type ThemeName } from "./theme";
+import { THEME_NAMES, themeFile, type ThemeName } from "./theme";
 
 interface Output {
   readonly file: string;
@@ -20,23 +22,24 @@ type Command =
       readonly input: string;
       /** The files to write. None: the SVG goes to standard output. */
       readonly outputs: readonly Output[];
-      /** Wins over the JSON's theme when given. */
-      readonly theme?: ThemeName;
+      /** A built-in theme's name, or a theme file's path. Wins over the JSON's theme when given. */
+      readonly theme?: ThemeName | { readonly file: string };
       /** False with --no-embed-fonts. Only SVGs embed fonts. */
       readonly embedFonts: boolean;
       /** Only PNGs have a scale. */
       readonly scale?: Scale;
     }
-  | { readonly kind: "schema" }
+  | { readonly kind: "schema"; readonly of: "diagram" | "theme" }
   | { readonly kind: "example"; readonly type: Diagram["type"] }
+  | { readonly kind: "theme"; readonly name: ThemeName }
   | { readonly kind: "help" };
 
-const THEMES = THEME_NAMES.join(" or ");
+const THEMES = `${THEME_NAMES.join(", ")} or a .json theme file`;
 const SCALE_RANGE = `${SCALES[0]}-${SCALES.at(-1)}`;
 const SCALE_WORDS = `a whole number from ${SCALES[0]} to ${SCALES.at(-1)}`;
 const USAGE =
-  `usage: node structa.mjs <diagram.json | -> [-o <file.svg | file.png>]... [--theme ${THEME_NAMES.join("|")}] ` +
-  `[--scale ${SCALE_RANGE}] [--no-embed-fonts] | schema | example <type> | --help`;
+  `usage: node structa.mjs <diagram.json | -> [-o <file.svg | file.png>]... [--theme ${THEME_NAMES.join("|")}|<theme.json>] ` +
+  `[--scale ${SCALE_RANGE}] [--no-embed-fonts] | schema [theme] | example <type> | theme ${THEME_NAMES.join("|")} | --help`;
 
 /** The format each output file extension names, matched in any letter case. */
 const EXTENSIONS = new Map<string, Format>([
@@ -50,14 +53,15 @@ const HELP = `Structa draws one diagram, described in JSON, as an SVG or PNG ima
 Usage:
   node structa.mjs <diagram.json> [options]  draw the diagram
   node structa.mjs - [options]               read the JSON from stdin
-  node structa.mjs schema                    print the input's JSON Schema
+  node structa.mjs schema [theme]            print a diagram's or theme's schema
   node structa.mjs example <type>            print a working example
+  node structa.mjs theme ${THEME_NAMES.join("|")}          print a theme to make your own from
 
 Diagram types: ${DIAGRAM_TYPES.join(", ")}
 
 Options:
   -o <file>           write a .svg or .png file, not stdout; repeat for more
-  --theme ${THEME_NAMES.join("|")}  draw in this theme; wins over the JSON's "theme"
+  --theme <theme>     ${THEME_NAMES.join(", ")} or a .json theme file; wins over "theme"
   --scale ${SCALE_RANGE}         PNG pixels per SVG pixel (default ${DEFAULT_SCALE})
   --no-embed-fonts    leave the fonts out of the SVG, for a smaller file
   -h, --help          print this help
@@ -96,7 +100,10 @@ export async function runCli(args: readonly string[]): Promise<number> {
       process.stdout.write(HELP);
       return 0;
     case "schema":
-      process.stdout.write(`${JSON.stringify(jsonSchema(), null, 2)}\n`);
+      process.stdout.write(`${JSON.stringify(command.of === "theme" ? themeSchemaOf(THEME_FILE) : jsonSchema(), null, 2)}\n`);
+      return 0;
+    case "theme":
+      process.stdout.write(`${JSON.stringify(themeFile(command.name), null, 2)}\n`);
       return 0;
     case "example":
       return printExample(command.type);
@@ -131,7 +138,13 @@ async function renderDiagram(command: Extract<Command, { kind: "render" }>): Pro
     const what = hasUtf16Mark(bytes) ? "it is UTF-16 text" : "it isn't UTF-8 text";
     return fail(`can't read ${name}: ${what} (save it as UTF-8; in PowerShell, use -Encoding utf8)`);
   }
-  const { outputs, theme, embedFonts, scale } = command;
+  const { outputs, embedFonts, scale } = command;
+  let theme: ThemeName | object | undefined;
+  if (typeof command.theme === "object") {
+    const read = await readTheme(command.theme.file);
+    if (typeof read === "number") return read;
+    theme = read;
+  } else theme = command.theme;
   const formats: Format[] = outputs.length === 0 ? ["svg"] : [...new Set(outputs.map((output) => output.format))];
   let result: { svg?: string; png?: Uint8Array };
   try {
@@ -145,6 +158,27 @@ async function renderDiagram(command: Extract<Command, { kind: "render" }>): Pro
     return 0;
   }
   return writeAll(outputs.map(({ file, format }) => ({ file, data: result[format]! })));
+}
+
+/**
+ * A theme file, checked, or the exit code once what's wrong with it is
+ * written: each problem on a line of its own, after the file's name.
+ */
+async function readTheme(file: string): Promise<object | number> {
+  let bytes: Buffer;
+  try {
+    bytes = await readFile(file);
+  } catch (error) {
+    return fail(`can't read the theme ${file}: ${(error as Error).message}`);
+  }
+  const json = decodeUtf8(bytes);
+  if (json === undefined) {
+    const what = hasUtf16Mark(bytes) ? "it is UTF-16 text" : "it isn't UTF-8 text";
+    return fail(`can't read the theme ${file}: ${what} (save it as UTF-8; in PowerShell, use -Encoding utf8)`);
+  }
+  const checked = parseTheme(json);
+  if (!checked.ok) return fail(checked.problems.map((problem) => `${file}: ${formatProblem(problem)}`).join("\n"));
+  return checked.value;
 }
 
 /**
@@ -224,7 +258,7 @@ function reason(error: unknown): string {
 function parseArgs(args: readonly string[]): Command | string {
   if (args.some((arg, i) => (arg === "--help" || arg === "-h") && args[i - 1] !== "-o")) return { kind: "help" };
   const outputs: Output[] = [];
-  let theme: ThemeName | undefined;
+  let theme: ThemeName | { readonly file: string } | undefined;
   let embedFonts = true;
   let scale: Scale | undefined;
   const words: string[] = [];
@@ -242,8 +276,9 @@ function parseArgs(args: readonly string[]): Command | string {
       const name = args[++i];
       if (name === undefined) return `--theme needs ${THEMES}`;
       if (theme !== undefined) return "give --theme only once";
-      if (!THEME_NAMES.includes(name as ThemeName)) return `--theme ${JSON.stringify(name)}: the theme must be ${THEMES}`;
-      theme = name as ThemeName;
+      if (THEME_NAMES.includes(name as ThemeName)) theme = name as ThemeName;
+      else if (extname(name).toLowerCase() === ".json") theme = { file: name };
+      else return `--theme ${JSON.stringify(name)}: the theme must be ${THEMES}`;
     } else if (arg === "--scale") {
       const value = args[++i];
       if (value === undefined) return `--scale needs ${SCALE_WORDS}`;
@@ -261,7 +296,18 @@ function parseArgs(args: readonly string[]): Command | string {
   // The flags that only drawing takes.
   const drawFlags = outputs.length > 0 || theme !== undefined || scale !== undefined || !embedFonts;
   if (input === "schema") {
-    return !drawFlags && rest.length === 0 ? { kind: "schema" } : "schema takes no other arguments";
+    if (drawFlags || rest.length > 1 || (rest.length === 1 && rest[0] !== "theme")) return 'schema takes no other arguments, or "theme" alone';
+    return { kind: "schema", of: rest.length === 0 ? "diagram" : "theme" };
+  }
+  if (input === "theme") {
+    const [name, ...more] = rest;
+    const names = `built-in themes: ${THEME_NAMES.join(", ")}`;
+    if (drawFlags) return "theme takes no other arguments";
+    if (name === undefined) return `theme needs a built-in theme's name (${names})`;
+    if (more.length > 0) return `give one theme, not two (${JSON.stringify(name)} and ${JSON.stringify(more[0])})`;
+    const known = THEME_NAMES.find((theme) => theme === name);
+    if (known === undefined) return `unknown theme ${JSON.stringify(name)} (${names})`;
+    return { kind: "theme", name: known };
   }
   if (input === "example") {
     const [type, ...more] = rest;

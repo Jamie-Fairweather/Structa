@@ -235,11 +235,18 @@ describe("node structa.mjs example <type>", () => {
   /** The diagram types, as the schema lists them. */
   const types = (): string[] => JSON.parse(skill.run(["schema"]).stdout).properties.type.enum;
 
-  it("ships the examples folder, file for file", () => {
+  it("ships the examples folder, file for file, its themes too", () => {
     const shipped = join(skill.dir, "examples");
-    const files = readdirSync(examplesDir).sort();
+    const files = readdirSync(examplesDir, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".json"))
+      .sort();
 
-    expect(readdirSync(shipped).sort()).toEqual(files);
+    expect(files).toContain(join("themes", "harbour.json"));
+    expect(
+      readdirSync(shipped, { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".json"))
+        .sort(),
+    ).toEqual(files);
     for (const file of files) {
       expect([file, readFileSync(join(shipped, file), "utf8")]).toEqual([file, readFileSync(join(examplesDir, file), "utf8")]);
     }
@@ -279,14 +286,15 @@ describe("node structa.mjs --help", () => {
     "Usage:",
     "  node structa.mjs <diagram.json> [options]  draw the diagram",
     "  node structa.mjs - [options]               read the JSON from stdin",
-    "  node structa.mjs schema                    print the input's JSON Schema",
+    "  node structa.mjs schema [theme]            print a diagram's or theme's schema",
     "  node structa.mjs example <type>            print a working example",
+    "  node structa.mjs theme light|dark          print a theme to make your own from",
     "",
     "Diagram types: class, er, flow, architecture",
     "",
     "Options:",
     "  -o <file>           write a .svg or .png file, not stdout; repeat for more",
-    '  --theme light|dark  draw in this theme; wins over the JSON\'s "theme"',
+    '  --theme <theme>     light, dark or a .json theme file; wins over "theme"',
     "  --scale 1-4         PNG pixels per SVG pixel (default 2)",
     "  --no-embed-fonts    leave the fonts out of the SVG, for a smaller file",
     "  -h, --help          print this help",
@@ -320,11 +328,88 @@ describe("node structa.mjs --help", () => {
     },
   );
 
-  it("stays short: at most 25 lines, none wider than 80 columns", () => {
+  it("stays short: at most 26 lines, none wider than 80 columns", () => {
     const lines = skill.run(["--help"]).stdout.trimEnd().split("\n");
 
-    expect(lines.length).toBeLessThanOrEqual(25);
+    expect(lines.length).toBeLessThanOrEqual(26);
     expect(lines.filter((line) => line.length > 80)).toEqual([]);
+  });
+});
+
+describe("themes of your own", () => {
+  const harbour = join(examplesDir, "themes", "harbour.json");
+
+  it("draws in a theme file given to --theme, as render() does with the same theme", async () => {
+    const theme = JSON.parse(readFileSync(harbour, "utf8")) as object;
+    const { svg } = await render(diagramJson, { theme });
+
+    expect(skill.run([diagramPath, "--theme", harbour])).toEqual({ status: 0, stdout: svg, stderr: "" });
+    expect(svg).toContain("#0f1b2a");
+  });
+
+  it("reads a theme file's path from the working folder, in any letter case of .json, and wins over the JSON's theme", async () => {
+    writeFileSync(join(skill.elsewhere, "teal.JSON"), '{ "extends": "dark", "line": { "color": "#00ffcc" } }');
+    const { svg } = await render(diagramJson, { theme: { extends: "dark", line: { color: "#00ffcc" } } });
+
+    const result = skill.run(["-", "--theme", "teal.JSON"], { stdin: JSON.stringify({ ...JSON.parse(diagramJson), theme: "light" }) });
+
+    expect(result).toEqual({ status: 0, stdout: svg, stderr: "" });
+  });
+
+  it("prints every problem with a theme file on a line of its own, after the file's name, and draws nothing", () => {
+    const file = join(skill.elsewhere, "broken-theme.json");
+    writeFileSync(file, '{ "extends": "sepia", "card": { "fill": "#12345", "glow": "#ffffff" }, "row": { "tintOpacity": 2 } }');
+
+    const result = skill.run([diagramPath, "--theme", file, "-o", join(skill.elsewhere, "broken.svg")]);
+
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr.split("\n")).toEqual([
+      `${file}: extends: "sepia" is not a valid extends (use "light" or "dark")`,
+      `${file}: card.glow: unknown field "glow" (allowed fields: fill, border, divider, shadow, shadowOpacity, icon)`,
+      `${file}: card.fill: "#12345" is not a colour (write it as "#rrggbb", such as "#1f883d")`,
+      `${file}: row.tintOpacity: 2 is not a number from 0 to 1 (write a number such as 0.5, without quotes)`,
+      "",
+    ]);
+    expect(existsSync(join(skill.elsewhere, "broken.svg"))).toBe(false);
+  });
+
+  it("says so when a theme file is missing or isn't JSON", () => {
+    const missing = join(skill.elsewhere, "no-such-theme.json");
+    const notJson = join(skill.elsewhere, "not-json-theme.json");
+    writeFileSync(notJson, "{ extends: dark }");
+
+    const gone = skill.run([diagramPath, "--theme", missing]);
+    const bad = skill.run([diagramPath, "--theme", notJson]);
+
+    expect(gone.status).toBe(1);
+    expect(gone.stderr).toMatch(new RegExp(`^can't read the theme ${missing.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}: ENOENT`));
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toMatch(/^.*not-json-theme\.json: \$: invalid JSON at line 1, column 3: /);
+  });
+
+  it.each(["light", "dark"] as const)("prints the %s theme as a whole theme file that draws just as the built-in theme does", async (name) => {
+    const printed = skill.run(["theme", name]);
+
+    expect(printed.status).toBe(0);
+    const file = JSON.parse(printed.stdout) as { extends: string };
+    expect(file.extends).toBe(name);
+    // Every colour is given, so it draws the same whichever theme it extends.
+    const other = name === "light" ? "dark" : "light";
+    const builtIn = (await render(diagramJson, { theme: name })).svg;
+    const own = (await render(diagramJson, { theme: { ...file, extends: other } })).svg;
+    expect(own.replace(/structa-(grid|shadow)-[\w-]+/g, "$1")).toBe(builtIn.replace(/structa-(grid|shadow)-[\w-]+/g, "$1"));
+  });
+
+  it("prints the theme file's JSON Schema for schema theme, and ships it as theme.schema.json", () => {
+    const printed = skill.run(["schema", "theme"]);
+
+    expect(printed.status).toBe(0);
+    expect(readFileSync(join(skill.dir, "theme.schema.json"), "utf8")).toBe(printed.stdout);
+    const schema = JSON.parse(printed.stdout) as { title: string; properties: Record<string, unknown>; additionalProperties: boolean };
+    expect(schema.title).toBe("Structa theme");
+    expect(Object.keys(schema.properties)).toEqual(["extends", "background", "card", "note", "text", "line", "row", "areaBox", "areaTag", "status"]);
+    expect(schema.additionalProperties).toBe(false);
   });
 });
 
@@ -1036,9 +1121,10 @@ describe("exit code 2: bad usage", () => {
     ["--help as the file after -o", ["IN", "-o", "--help"], '-o "--help": the output file must end in .svg or .png'],
     ["-h as the file after -o", ["IN", "-o", "-h"], '-o "-h": the output file must end in .svg or .png'],
     ["an unknown option", ["IN", "--sparkle"], 'unknown option "--sparkle"'],
-    ["--theme with no value", ["IN", "--theme"], "--theme needs light or dark"],
-    ["an unknown theme", ["IN", "--theme", "sepia"], '--theme "sepia": the theme must be light or dark'],
-    ["a theme in the wrong case", ["IN", "--theme", "Dark"], '--theme "Dark": the theme must be light or dark'],
+    ["--theme with no value", ["IN", "--theme"], "--theme needs light, dark or a .json theme file"],
+    ["an unknown theme", ["IN", "--theme", "sepia"], '--theme "sepia": the theme must be light, dark or a .json theme file'],
+    ["a theme in the wrong case", ["IN", "--theme", "Dark"], '--theme "Dark": the theme must be light, dark or a .json theme file'],
+    ["a theme file that isn't .json", ["IN", "--theme", "sepia.yaml"], '--theme "sepia.yaml": the theme must be light, dark or a .json theme file'],
     ["two --theme", ["IN", "--theme", "dark", "--theme", "light"], "give --theme only once"],
     ["--scale with no value", ["IN", "-o", "a.png", "--scale"], "--scale needs a whole number from 1 to 4"],
     ["a scale of 0", ["IN", "-o", "a.png", "--scale", "0"], '--scale "0": the scale must be a whole number from 1 to 4'],
@@ -1048,11 +1134,11 @@ describe("exit code 2: bad usage", () => {
     ["a scale in words", ["IN", "-o", "a.png", "--scale", "two"], '--scale "two": the scale must be a whole number from 1 to 4'],
     ["a bad scale with no PNG output", ["IN", "--scale", "8"], '--scale "8": the scale must be a whole number from 1 to 4'],
     ["two --scale", ["IN", "-o", "a.png", "--scale", "2", "--scale", "3"], "give --scale only once"],
-    ["schema with an argument", ["schema", "IN"], "schema takes no other arguments"],
-    ["schema with -o", ["schema", "-o", "a.svg"], "schema takes no other arguments"],
-    ["schema with --theme", ["schema", "--theme", "dark"], "schema takes no other arguments"],
-    ["schema with --scale", ["schema", "--scale", "2"], "schema takes no other arguments"],
-    ["schema with --no-embed-fonts", ["schema", "--no-embed-fonts"], "schema takes no other arguments"],
+    ["schema with an argument", ["schema", "IN"], 'schema takes no other arguments, or "theme" alone'],
+    ["schema with -o", ["schema", "-o", "a.svg"], 'schema takes no other arguments, or "theme" alone'],
+    ["schema with --theme", ["schema", "--theme", "dark"], 'schema takes no other arguments, or "theme" alone'],
+    ["schema with --scale", ["schema", "--scale", "2"], 'schema takes no other arguments, or "theme" alone'],
+    ["schema with --no-embed-fonts", ["schema", "--no-embed-fonts"], 'schema takes no other arguments, or "theme" alone'],
     ["example with no type", ["example"], "example needs a diagram type (valid types: class, er, flow, architecture)"],
     ["an unknown example type", ["example", "pie"], 'unknown diagram type "pie" (valid types: class, er, flow, architecture)'],
     ["example with two types", ["example", "flow", "flow"], 'give one diagram type, not two ("flow" and "flow")'],
@@ -1060,6 +1146,13 @@ describe("exit code 2: bad usage", () => {
     ["example with --theme", ["example", "flow", "--theme", "dark"], "example takes no other arguments"],
     ["example with --scale", ["example", "flow", "--scale", "2"], "example takes no other arguments"],
     ["example with --no-embed-fonts", ["example", "flow", "--no-embed-fonts"], "example takes no other arguments"],
+    ["schema theme with another argument", ["schema", "theme", "dark"], 'schema takes no other arguments, or "theme" alone'],
+    ["schema theme with --theme", ["schema", "theme", "--theme", "dark"], 'schema takes no other arguments, or "theme" alone'],
+    ["theme with no name", ["theme"], "theme needs a built-in theme's name (built-in themes: light, dark)"],
+    ["an unknown built-in theme", ["theme", "sepia"], 'unknown theme "sepia" (built-in themes: light, dark)'],
+    ["theme with two names", ["theme", "light", "dark"], 'give one theme, not two ("light" and "dark")'],
+    ["theme with -o", ["theme", "dark", "-o", "a.svg"], "theme takes no other arguments"],
+    ["theme with --theme", ["theme", "dark", "--theme", "light"], "theme takes no other arguments"],
   ])("rejects %s, prints the usage line and writes nothing", (_name, args, message) => {
     const input = join(skill.elsewhere, "usage-input.json");
     writeFileSync(input, diagramJson);
@@ -1082,8 +1175,8 @@ describe("exit code 2: bad usage", () => {
     const [, usage] = skill.run([]).stderr.split("\n");
 
     expect(usage).toBe(
-      "usage: node structa.mjs <diagram.json | -> [-o <file.svg | file.png>]... [--theme light|dark] [--scale 1-4] [--no-embed-fonts]" +
-        " | schema | example <type> | --help",
+      "usage: node structa.mjs <diagram.json | -> [-o <file.svg | file.png>]... [--theme light|dark|<theme.json>] [--scale 1-4]" +
+        " [--no-embed-fonts] | schema [theme] | example <type> | theme light|dark | --help",
     );
   });
 });
