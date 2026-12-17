@@ -1,11 +1,11 @@
 import { parseDiagram, type DiagramType } from "./diagrams";
 import { StructaError, type Problem } from "./errors";
-import { fieldPath, type DiagramEdge, type DiagramModel, type DiagramNode } from "./input";
+import { fieldPath, parseTheme, type DiagramEdge, type DiagramModel, type DiagramNode } from "./input";
 import { layout } from "./layout";
 import { paint, type Drawing } from "./painter";
 import { DEFAULT_SCALE, rasterise, SCALES, type Scale } from "./raster";
 import { buildAreaBoxes, buildCards, buildConnector, buildHeader, buildLegend, linePorts } from "./shapes";
-import { getTheme, THEME_NAMES, type Theme, type ThemeName } from "./theme";
+import { customTheme, getTheme, THEME_NAMES, type Theme, type ThemeName } from "./theme";
 
 interface Outputs {
   svg: string;
@@ -17,8 +17,11 @@ export type Format = keyof Outputs;
 export interface RenderOptions<F extends Format = Format> {
   /** Which outputs to make, from one layout pass. Default: svg only. */
   readonly formats?: readonly F[];
-  /** The colour theme. Wins over the diagram's own `theme`. Default: light. */
-  readonly theme?: ThemeName;
+  /**
+   * The colour theme: a built-in theme's name, or a theme of your own, written
+   * as a theme file is. Wins over the diagram's own `theme`. Default: light.
+   */
+  readonly theme?: ThemeName | object;
   /** Embed the font faces the SVG's text is drawn in. Default: true. SVG only. */
   readonly embedFonts?: boolean;
   /** How many PNG pixels to draw per SVG pixel: a whole number from 1 to 4. Default: 2. PNG only. */
@@ -32,10 +35,10 @@ export async function render<F extends Format = "svg">(
   input: string | object,
   options: RenderOptions<F> = {},
 ): Promise<RenderResult<F>> {
-  const { formats, theme: themeName, embedFonts, scale } = readOptions(options);
+  const { formats, theme: chosen, embedFonts, scale } = readOptions(options);
   const parsed = parseDiagram(input);
   if (!parsed.ok) throw new StructaError("INVALID_INPUT", parsed.problems);
-  const { drawing, theme } = await parsed.use((diagram, type) => draw(diagram, type, themeName));
+  const { drawing, theme } = await parsed.use((diagram, type) => draw(diagram, type, chosen));
 
   const result: Partial<Outputs> = {};
   if (formats.includes("svg")) result.svg = paint(drawing, theme, { embedFonts });
@@ -49,15 +52,15 @@ export async function render<F extends Format = "svg">(
 
 /**
  * Lays a diagram out and gets everything around it ready to paint, in the
- * theme named, or the diagram's own: its cards and lines are built the way
+ * theme chosen, or the diagram's own: its cards and lines are built the way
  * its type builds them, and laid out with its type's profile.
  */
 async function draw<N extends DiagramNode, E extends DiagramEdge>(
   diagram: DiagramModel<string, N, E>,
   type: DiagramType<N, E>,
-  themeName: ThemeName | undefined,
+  chosen: Theme | undefined,
 ): Promise<{ drawing: Drawing; theme: Theme }> {
-  const theme = getTheme(themeName ?? diagram.theme);
+  const theme = chosen ?? getTheme(diagram.theme);
   const { nodes } = diagram;
   const index = new Map(nodes.map((node, i) => [node.id, i]));
   const unplaced = diagram.edges.map((edge, i) => {
@@ -103,7 +106,7 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
 
 interface CheckedOptions {
   formats: readonly Format[];
-  theme: ThemeName | undefined;
+  theme: Theme | undefined;
   embedFonts: boolean;
   scale: Scale;
 }
@@ -155,12 +158,29 @@ function readFormats(formats: unknown, problems: Problem[]): readonly Format[] {
   return Array.isArray(formats) ? FORMATS.filter((format) => formats.includes(format)) : [];
 }
 
-/** The theme asked for, or undefined to use the diagram's own. */
-function readTheme(theme: unknown, problems: Problem[]): ThemeName | undefined {
-  if (theme === undefined || THEME_NAMES.includes(theme as ThemeName)) return theme as ThemeName | undefined;
-  const message = typeof theme === "string" ? `${JSON.stringify(theme)} is not a valid theme` : "must be a string";
-  problems.push({ path: "options.theme", message, hint: `use ${THEME_NAMES.map((name) => JSON.stringify(name)).join(" or ")}` });
+/**
+ * The theme asked for, or undefined to use the diagram's own. A theme of your
+ * own is checked as a theme file is, its problems found under options.theme.
+ */
+function readTheme(theme: unknown, problems: Problem[]): Theme | undefined {
+  if (theme === undefined) return undefined;
+  if (THEME_NAMES.includes(theme as ThemeName)) return getTheme(theme as ThemeName);
+  if (typeof theme === "object" && theme !== null && !Array.isArray(theme)) {
+    const checked = parseTheme(theme);
+    if (checked.ok) return customTheme(checked.value);
+    for (const problem of checked.problems) problems.push({ ...problem, path: themePath(problem.path) });
+    return undefined;
+  }
+  const message = typeof theme === "string" ? `${JSON.stringify(theme)} is not a valid theme` : "must be a theme's name or a theme of your own";
+  const names = THEME_NAMES.map((name) => JSON.stringify(name)).join(" or ");
+  problems.push({ path: "options.theme", message, hint: `use ${names}, or an object written as a theme file is` });
   return undefined;
+}
+
+/** Where a problem in a theme given to render() is: `card.fill` is `options.theme.card.fill`. */
+function themePath(path: string): string {
+  if (path === "$") return "options.theme";
+  return path.startsWith("[") ? `options.theme${path}` : `options.theme.${path}`;
 }
 
 /** Whether to embed the fonts: true when left out. */

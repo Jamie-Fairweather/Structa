@@ -1,0 +1,16 @@
+{
+  "extends": "dark",
+  "background": { "color": "#0f1b2a", "dots": "#3b5470", "dotsOpacity": 0.5 },
+  "card": { "fill": "#16263a", "border": "#2b4563", "divider": "#2b4563", "icon": "#8fb3d1" },
+  "note": { "fill": "#122133", "connector": "#5d7c9c" },
+  "text": { "normal": "#e4eef7", "muted": "#8fb3d1" },
+  "line": { "color": "#5d7c9c", "hollowEndFill": "#16263a" },
+  "areaBox": { "fill": "#8fb3d1", "fillOpacity": 0.06, "border": "#2b4563", "name": "#8fb3d1" },
+  "areaTag": { "fill": "#1d3149", "border": "#335272", "text": "#8fb3d1" },
+  "status": {
+    "new": { "color": "#2ec4a6", "badgeFill": "#2ec4a6", "badgeText": "#5fe0c4" },
+    "changed": { "color": "#f2a541", "badgeFill": "#f2a541", "badgeText": "#f7c27a" },
+    "removed": { "color": "#ef6f6c", "badgeFill": "#ef6f6c", "badgeText": "#f59a98" },
+    "unchanged": { "color": "#5d7c9c", "badgeFill": "#5d7c9c", "badgeText": "#8fb3d1" }
+  }
+}

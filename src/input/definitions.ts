@@ -53,7 +53,7 @@ export const ID_PATTERN = "^[A-Za-z0-9_.:-]+$";
 /** How deep areas may nest: an area with no parent is 1 level deep. */
 export const MAX_AREA_DEPTH = 4;
 
-export type Def = ObjectDef | ListDef | TextDef | IdDef | RefDef | ChoiceDef | BooleanDef | CountDef | ConstDef | AnyDef;
+export type Def = ObjectDef | ListDef | TextDef | IdDef | RefDef | ChoiceDef | BooleanDef | CountDef | ConstDef | ColorDef | FractionDef | AnyDef;
 
 /** Node and edge ids are unique across the diagram; a row's id only within its card, and an area's among the areas. */
 export interface IdDef {
@@ -75,6 +75,16 @@ export interface CountDef {
 export interface ConstDef<V extends number = number> {
   readonly kind: "const";
   readonly value: V;
+}
+
+/** A colour written as #rrggbb, or #rgb for short. It's read as #rrggbb, in lower case. */
+export interface ColorDef {
+  readonly kind: "color";
+}
+
+/** A number from 0 to 1, such as how strongly something is drawn. */
+export interface FractionDef {
+  readonly kind: "fraction";
 }
 
 /** Anything at all, unchecked: the nodes and edges of a diagram whose type isn't known. */
@@ -231,9 +241,9 @@ export type Checked<D extends Def> =
           ? V
           : D extends BooleanDef
             ? boolean
-            : D extends CountDef
+            : D extends CountDef | FractionDef
               ? number
-              : D extends TextDef | IdDef | RefDef
+              : D extends TextDef | IdDef | RefDef | ColorDef
                 ? string
                 : unknown;
 
@@ -1092,3 +1102,121 @@ export const ARCHITECTURE_DIAGRAM = diagram("architecture", ARCHITECTURE_NODE, A
 export function unknownTypeDefinition(types: readonly string[]): ObjectDef {
   return { ...sharedDefinition(types), otherFields: "allowed" };
 }
+
+/*
+ * Theme files: a theme of the user's own, given to the CLI's --theme or to
+ * render()'s theme option. It starts from a built-in theme and changes only
+ * the colours it gives, grouped by what they colour.
+ */
+
+const COLOR: ColorDef = { kind: "color" };
+const FRACTION: FractionDef = { kind: "fraction" };
+
+/** A group of a theme's colours: every one optional, as what's left out keeps its built-in colour. */
+function themeGroup<const F extends readonly Field[]>(noun: string, ...fields: F): ObjectDef<F[number]> {
+  return object({ noun, fields });
+}
+
+/** How one status is drawn. Only removed parts fade, so only `removed` says how much. */
+function statusColors(status: Status) {
+  return themeGroup(
+    `${status} status`,
+    optional("color", COLOR, `${status} cards' outlines, ${status} lines and their labels' pills`),
+    optional("badgeFill", COLOR, `the fill of the ${status.toUpperCase()} badge, and the tint of ${status} rows`),
+    optional("badgeFillOpacity", FRACTION, "how strongly the badge's fill is drawn over the card: 1 is solid"),
+    optional("badgeText", COLOR, `the word in the ${status.toUpperCase()} badge`),
+  );
+}
+
+const REMOVED_COLORS = object({
+  noun: "removed status",
+  fields: [
+    ...statusColors("removed").fields,
+    optional("fadeOpacity", FRACTION, "how strongly removed cards, rows and lines are drawn: 1 is not faded at all"),
+  ],
+});
+
+/** A theme file. Its groups and their colours are all optional: each one left out keeps the colour of the theme it extends. */
+export const THEME_FILE = object({
+  noun: "theme",
+  fields: [
+    optional("extends", { kind: "choice", values: THEME_NAMES, later: false }, "the built-in theme to start from", "light"),
+    optional(
+      "background",
+      themeGroup(
+        "background",
+        optional("color", COLOR, "behind everything"),
+        optional("dots", COLOR, "the grid of dots on the background"),
+        optional("dotsOpacity", FRACTION, "how strongly the dots are drawn"),
+      ),
+      "the background and its grid of dots",
+    ),
+    optional(
+      "card",
+      themeGroup(
+        "card",
+        optional("fill", COLOR, "inside every card"),
+        optional("border", COLOR, "the outline of a card with no status, or an unchanged one"),
+        optional("divider", COLOR, "the thin lines between a card's sections"),
+        optional("shadow", COLOR, "the shadow under each card"),
+        optional("shadowOpacity", FRACTION, "how strongly the shadow is drawn"),
+        optional("icon", COLOR, "an architecture card's icon"),
+      ),
+      "the cards",
+    ),
+    optional(
+      "note",
+      themeGroup("note", optional("fill", COLOR, "inside a flowchart's notes"), optional("connector", COLOR, "a note's dotted line to the shape it's about")),
+      "flowchart notes",
+    ),
+    optional(
+      "text",
+      themeGroup("text", optional("normal", COLOR, "names, rows and labels"), optional("muted", COLOR, "descriptions, types and other quieter text")),
+      "the text",
+    ),
+    optional(
+      "line",
+      themeGroup(
+        "line",
+        optional("color", COLOR, "lines with no status, or unchanged ones"),
+        optional("hollowEndFill", COLOR, "inside the hollow triangles and diamonds at the ends of class lines"),
+      ),
+      "the lines between cards",
+    ),
+    optional("row", themeGroup("row", optional("tintOpacity", FRACTION, "how strongly a row with a status is tinted with its badge's fill")), "rows with a status"),
+    optional(
+      "areaBox",
+      themeGroup(
+        "area box",
+        optional("fill", COLOR, "inside an area's box"),
+        optional("fillOpacity", FRACTION, "how strongly the fill is drawn: boxes inside boxes add up"),
+        optional("border", COLOR, "the outline of an area's box"),
+        optional("name", COLOR, "the area's name at the top-left of its box"),
+      ),
+      'the boxes round areas, with "groupAreas": true',
+    ),
+    optional(
+      "areaTag",
+      themeGroup(
+        "area tag",
+        optional("fill", COLOR, "inside the tag"),
+        optional("border", COLOR, "the tag's outline"),
+        optional("text", COLOR, "the area's name in the tag"),
+      ),
+      "the tags naming a card's area, and the legend's area chips",
+    ),
+    optional(
+      "status",
+      object({
+        noun: "status colours",
+        fields: [
+          optional("new", statusColors("new"), "how new parts are drawn"),
+          optional("changed", statusColors("changed"), "how changed parts are drawn"),
+          optional("removed", REMOVED_COLORS, "how removed parts are drawn"),
+          optional("unchanged", statusColors("unchanged"), "how unchanged parts are drawn"),
+        ],
+      }),
+      "the colours of each status, which the legend explains",
+    ),
+  ],
+});

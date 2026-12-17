@@ -13,10 +13,13 @@ let skill: BuiltSkill;
 let skillMd: string;
 /** What `node structa.mjs schema` prints. */
 let schema: unknown;
+/** What `node structa.mjs schema theme` prints. */
+let themeSchema: unknown;
 beforeAll(async () => {
   skill = await buildSkillForTest();
   skillMd = readFileSync(join(skill.dir, "SKILL.md"), "utf8");
   schema = JSON.parse(skill.run(["schema"]).stdout);
+  themeSchema = JSON.parse(skill.run(["schema", "theme"]).stdout);
 }, 60_000);
 afterAll(() => skill?.remove());
 
@@ -60,18 +63,28 @@ describe("SKILL.md in the skill folder", () => {
     }
   }, 60_000);
 
-  it("has only sh code blocks, which hold commands, and json ones, which hold diagrams that render", () => {
+  it("has only sh code blocks, which hold commands, and json ones, which hold diagrams that render or themes that draw one", () => {
     const blocks = codeBlocks(skillMd);
+    const theme = join(skill.elsewhere, "shown-theme.json");
 
     expect(blocks.map((block) => block.language).filter((language) => language !== "sh" && language !== "json")).toEqual([]);
     for (const { body } of blocks.filter((block) => block.language === "json")) {
-      const result = skill.run(["-", "--no-embed-fonts"], { stdin: body });
+      // A theme has no type: it draws the flowchart example.
+      const isTheme = !("type" in (JSON.parse(body) as object));
+      if (isTheme) writeFileSync(theme, body);
+      const result = isTheme
+        ? skill.run(["-", "--no-embed-fonts", "--theme", theme], { stdin: skill.run(["example", "flow"]).stdout })
+        : skill.run(["-", "--no-embed-fonts"], { stdin: body });
       expect([result.status, result.stderr], body).toEqual([0, ""]);
     }
+    expect(blocks.some((block) => block.language === "json" && !block.body.includes('"type"'))).toBe(true);
   });
 
-  it("names only fields and values the schema has, words of --help, files in the skill folder and commands it shows", () => {
-    const { fields, values } = schemaWords(schema);
+  it("names only fields and values the schemas have, words of --help, files in the skill folder and commands it shows", () => {
+    const diagram = schemaWords(schema);
+    const theme = schemaWords(themeSchema);
+    const fields = new Set([...diagram.fields, ...theme.fields]);
+    const values = new Set([...diagram.values, ...theme.values]);
     const helpWords = new Set(skill.run(["--help"]).stdout.split(/[\s,;|()[\]]+/));
     const commands = shownCommands(skillMd);
     /** True when `span` is the inside of a JSON object, such as "groupAreas": true, each of its fields with a value it can have. */

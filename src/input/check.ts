@@ -128,6 +128,12 @@ export function check<D extends ObjectDef>(def: D, input: unknown): Result<Check
           `${show(value)} is not supported`,
           field?.required === false ? `use ${def.value}, or leave ${field.name} out` : `use ${def.value}`,
         );
+      case "color":
+        if (typeof value === "string" && COLOR.test(value)) return longColor(value);
+        return report(path, `${show(value)} is not a colour`, 'write it as "#rrggbb", such as "#1f883d"');
+      case "fraction":
+        if (typeof value === "number" && value >= 0 && value <= 1) return value;
+        return report(path, `${show(value)} is not a number from 0 to 1`, "write a number such as 0.5, without quotes");
       case "any":
         return value;
     }
@@ -216,6 +222,15 @@ export function check<D extends ObjectDef>(def: D, input: unknown): Result<Check
   if (found.length > 0) return { ok: false, problems: found.map((f) => f.problem) };
   // With no problems, every object was built field by field from its definition, its defaults filled in: just what Checked describes.
   return { ok: true, value: value as Checked<D> };
+}
+
+/** A colour as #rrggbb or #rgb, in either letter case. */
+const COLOR = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
+
+/** A colour as #rrggbb in lower case, the one way the painter reads colours. */
+function longColor(color: string): string {
+  const digits = color.slice(1).toLowerCase();
+  return `#${digits.length === 3 ? [...digits].map((d) => d + d).join("") : digits}`;
 }
 
 /** The field holding a node's id, when objects of this definition are nodes. */
