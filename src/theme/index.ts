@@ -232,13 +232,11 @@ export const SIZES = {
   /**
    * Table cards are standard cards. Each column is a row: its key markers in
    * a column of their own, `markerGap` before its name, then its type, lined
-   * up `typeGap` after the longest name. The names take at most `nameShare`
-   * of the row; longer ones wrap. They give up room, down to `minNameShare`,
-   * so that a type's longest word fits whole beside its row's badge. Line
-   * ends that share a side of a table's header, such as a link to itself, sit
-   * `portGap` apart, or closer when that many don't fit.
+   * up `typeGap` after the longest name. Line ends that share a side of a
+   * table's header, such as a link to itself, sit `portGap` apart, or closer
+   * when that many don't fit.
    */
-  tableCard: { markerSize: 10, markerGap: 8, typeGap: 16, nameShare: 0.55, minNameShare: 0.3, portGap: 20 },
+  tableCard: { markerSize: 10, markerGap: 8, typeGap: 16, portGap: 20 },
   /**
    * A card's rows, such as class members. A row with a status is tinted, inset
    * `tintInset` from the card's sides and `tintGap` apart from the next row's

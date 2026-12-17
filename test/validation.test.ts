@@ -131,7 +131,7 @@ describe("the top level", () => {
 describe("unknown fields", () => {
   it("rejects an unknown top-level field", async () => {
     expect(await problems({ ...pond(), colour: "green" })).toEqual([
-      { path: "colour", message: 'unknown field "colour"', hint: "allowed fields: version, type, title, description, theme, direction, groupAreas, legend, areas, nodes, edges" },
+      { path: "colour", message: 'unknown field "colour"', hint: "allowed fields: version, type, title, description, theme, direction, groupAreas, badges, legend, areas, nodes, edges" },
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("unknown fields", () => {
       {
         path: '["line colour"]',
         message: 'unknown field "line colour"',
-        hint: "allowed fields: version, type, title, description, theme, direction, groupAreas, legend, areas, nodes, edges",
+        hint: "allowed fields: version, type, title, description, theme, direction, groupAreas, badges, legend, areas, nodes, edges",
       },
     ]);
   });
@@ -734,7 +734,7 @@ describe("several problems", () => {
 
     expect(error.code).toBe("INVALID_INPUT");
     expect(error.problems).toEqual([
-      { path: "colour", message: 'unknown field "colour"', hint: "allowed fields: version, type, title, description, theme, direction, groupAreas, legend, areas, nodes, edges" },
+      { path: "colour", message: 'unknown field "colour"', hint: "allowed fields: version, type, title, description, theme, direction, groupAreas, badges, legend, areas, nodes, edges" },
       { path: "version", message: "3 is not supported", hint: "use 1, or leave version out" },
       { path: "nodes[1].size", message: 'unknown field "size"', hint: "allowed fields: id, label, description, area, status, shape, about" },
       { path: "nodes[1].id", message: 'the id "dig" is already used by nodes[0]', hint: "give every node and edge its own id" },

@@ -124,14 +124,33 @@ describe("ER tables", () => {
     ]);
   });
 
-  it("wraps a long name, never cutting it off", async () => {
+  it("keeps a long name on one line, widening the card to hold it", async () => {
     const label = "seasonal_plot_tenancy_waiting_list_entries_with_preferred_sites_and_sizes";
     const doc = await svgDoc(plots({ label }));
 
     const card = cardById(doc, "plots");
-    expect(textLines(card).length).toBeGreaterThan(1);
-    expect(textLines(card).join("")).toBe(label);
-    expect(outlineBox(card).width).toBe(360);
+    expect(textLines(card)).toEqual([label]);
+    expect(outlineBox(card).width).toBeGreaterThan(360);
+  });
+
+  it("keeps a long column on one line, its type lined up after the longest name, widening the card to hold it", async () => {
+    const columns = [
+      { name: "id", type: "uuid", pk: true },
+      { name: "last_reminder_about_the_waiting_list_was_sent_at", type: "timestamp with time zone", nullable: true },
+    ];
+    const doc = await svgDoc(plots({ columns }));
+
+    const card = cardById(doc, "plots");
+    const [short, long] = rows(card).map(columnTexts);
+    expect(long!.map((t) => t.textContent)).toEqual(["last_reminder_about_the_waiting_list_was_sent_at", "timestamp with time zone?"]);
+    expect(short!.map((t) => t.textContent)).toEqual(["id", "uuid"]);
+    expect(numberAttr(short![1]!, "x")).toBe(numberAttr(long![1]!, "x"));
+    const [name, type] = long!;
+    const size = numberAttr(name!, "font-size");
+    expect(numberAttr(type!, "x")).toBeGreaterThan(numberAttr(name!, "x") + MONO_ADVANCE * size * name!.textContent!.length);
+    const box = outlineBox(card);
+    expect(box.width).toBeGreaterThan(360);
+    expect(numberAttr(type!, "x") + MONO_ADVANCE * size * type!.textContent!.length).toBeLessThan(box.x + box.width);
   });
 
   it("lays tables out left to right by default, and top to bottom with direction down", async () => {
@@ -298,7 +317,7 @@ describe("column status", () => {
   }
 
   it("tints a column with a status, puts its badge at the right-hand end, and keeps the type clear of it", async () => {
-    // 30 characters: one line on its own, but not beside a badge.
+    // 30 characters: room for them on their own, but not beside a badge, so the card widens.
     const type = "numeric(12,4) check (size > 0)";
     const doc = await svgDoc(plots({ status: "changed", columns: [{ name: "size", type, status: "changed" }, { name: "soil_ph", type }] }));
 
@@ -310,30 +329,13 @@ describe("column status", () => {
     expect(textLines(byClassIn(withBadge!, "badge")[0]!)).toEqual(["CHANGED"]);
     expect(badge.x + badge.width).toBeLessThan(band.x + band.width);
     expect(badge.x).toBeGreaterThan(band.x + band.width / 2);
-    const types = columnTexts(withBadge!).slice(1);
-    for (const t of types) {
-      expect(numberAttr(t, "x") + MONO_ADVANCE * numberAttr(t, "font-size") * t.textContent!.length).toBeLessThan(badge.x);
-    }
-    expect(types.length).toBeGreaterThan(columnTexts(without!).length - 1);
-    expect(types.map((t) => t.textContent).join(" ")).toBe(type);
+    const [, t, ...others] = columnTexts(withBadge!);
+    expect(others).toEqual([]);
+    expect(t!.textContent).toBe(type);
+    expect(numberAttr(t!, "x") + MONO_ADVANCE * numberAttr(t!, "font-size") * type.length).toBeLessThan(badge.x);
+    expect(outlineBox(card).width).toBeGreaterThan(360);
     expect(without!.hasAttribute("data-status")).toBe(false);
     expect(without!.getElementsByTagName("rect")).toHaveLength(0);
-  });
-
-  it("keeps a type's words whole beside a badge, wrapping a long name instead", async () => {
-    const columns = [
-      { name: "id", type: "uuid", pk: true },
-      { name: "last_reminder_was_sent_at", type: "timestamptz", nullable: true, status: "unchanged" },
-    ];
-    const doc = await svgDoc(plots({ status: "changed", columns }));
-
-    const row = rows(cardById(doc, "plots"))[1]!;
-    const [name, ...rest] = columnTexts(row);
-    const types = rest.filter((t) => numberAttr(t, "x") !== numberAttr(name!, "x"));
-    expect(types.map((t) => t.textContent)).toEqual(["timestamptz?"]);
-    const [type] = types;
-    expect(numberAttr(type!, "x") + MONO_ADVANCE * numberAttr(type!, "font-size") * type!.textContent!.length).toBeLessThan(badgeBox(row)!.x);
-    expect(rest.length).toBeGreaterThan(types.length);
   });
 
   it("fades a removed column and strikes through its name and type, but not its markers or badge", async () => {

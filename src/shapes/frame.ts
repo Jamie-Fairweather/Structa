@@ -186,6 +186,7 @@ export interface LineEnds {
 
 /** What sits on a card's top border, and how many lines must find room beside it. */
 interface CardHeader {
+  /** The status its badge shows, when it has one. */
   readonly status?: Status;
   /** The name of the area the tag shows. */
   readonly tag?: string;
@@ -220,18 +221,21 @@ const BADGE_FACE: FaceId = "inter-bold";
  * room for. A card with a badge or a tag is wide enough to give those on its
  * top that room clear of both, and, when it can be, tall enough to give
  * those on its sides theirs.
+ *
+ * Without `badges`, no card has a badge: its colours alone show its status.
  */
 export function frameCards<N extends Framed>(
   nodes: readonly N[],
   sizes: Sizes,
   tagOf: (node: N) => string | undefined,
   lines: readonly LineEnds[],
+  badges: boolean,
   build: (node: N, minWidth: number, minHeight: number) => CardBody,
 ): Card[] {
   const headers = nodes.map((node, i): CardHeader => {
     const tag = tagOf(node);
     const ends = lines[i] ?? { top: 0, sides: 0 };
-    return { ...(node.status === undefined ? {} : { status: node.status }), ...(tag === undefined ? {} : { tag }), lines: ends };
+    return { ...(node.status === undefined || !badges ? {} : { status: node.status }), ...(tag === undefined ? {} : { tag }), lines: ends };
   });
   const top = headers.some((header) => header.status !== undefined || header.tag !== undefined) ? bandHeight(sizes) / 2 : 0;
   return nodes.map((node, i) => frameCard(node, headers[i]!, top, sizes, build));
@@ -319,8 +323,7 @@ function frameCard<N extends Framed>(
 
 /** A card round a built body, its outline `top` below the top of its box. */
 function frameBody<N extends Framed>(node: N, header: CardHeader, top: number, body: CardBody, sizes: Sizes): Card {
-  const { id } = node;
-  const { status } = header;
+  const { id, status } = node;
   // A body narrower than its border needs sits centred in a wider box, so a badge never hangs off the card.
   const width = Math.max(body.width, borderWidth(header, body.border, sizes));
   const at = { x: (width - body.width) / 2, y: top };
