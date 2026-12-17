@@ -82,7 +82,7 @@ Every type shares the same building blocks:
 - Each edge joins the node ids in `from` and `to`, and may have a `label`, a `status` and `"emphasis": true`.
 - The top level may have a `title` and `description`, drawn at the top-left.
 - Unknown fields are errors, so a typo never changes the picture quietly.
-- Text is plain and on one line: no Markdown, HTML, links, tabs or line breaks. Use Latin letters, digits and common symbols such as → … • ≤ ≥ ×. Other scripts and emoji are refused, with the character named. Long text wraps by itself.
+- Text is plain and on one line: no Markdown, HTML, links, tabs or line breaks. Use Latin letters, digits and common symbols such as → … • ≤ ≥ ×. Other scripts and emoji are refused, with the character named. Long text wraps by itself, except in class and table cards (see below).
 
 ## Showing a change honestly
 
@@ -98,6 +98,8 @@ Include an unchanged part only when the change needs it to make sense, such as t
 Rows in a `new` or `removed` card take the card's status, so leave theirs out. A card whose rows have a status needs one of its own, usually `changed`, and an `unchanged` card holds no new, changed or removed rows. Structa refuses a diagram that breaks these rules, so the picture never contradicts itself.
 
 Lines show their status by colour alone. Mark the main path through a busy diagram with `"emphasis": true`, which draws it thicker. The legend at the bottom lists the statuses and areas used, and `"legend": false` leaves it out.
+
+Cards and rows show their status by colour and with a small badge naming it. `badges` chooses which to draw: `all` (the default), `cards` to keep the cards' badges but leave the rows' out, which gives row text more room, or `none` to show every status by colour alone.
 
 ## Areas
 
@@ -119,8 +121,8 @@ Short labels keep cards small and the layout tidy.
 
 - A card's `label` is a name of a few words. Put the detail in its `description`, one sentence drawn under the label.
 - A line's `label` is a few words, such as "renew a loan" or "POST /renewals".
-- A row's `text` can be a real signature, such as "renew(id: LoanId, days: int): void". Long rows wrap, and nothing is ever cut off.
-- For a method with more than a couple of params, give `text` the name alone, list each param in `params` and put the return type in `returns`. Structa adds the brackets, commas and colon, keeps a short signature on one line, and puts each param of a long one on its own line, as code is:
+- A row's `text` can be a real signature, such as "renew(id: LoanId, days: int): void". A class's or table's name, its rows and its columns never wrap: a long one makes its card wider, so keep them short.
+- For a method with more than a couple of params, give `text` the name alone, list each param in `params` and put the return type in `returns`. Structa adds the brackets, commas and colon, keeps a signature that fits the standard card width on one line, and puts each param of a longer one on its own line, as code is:
 
 ```json
 {

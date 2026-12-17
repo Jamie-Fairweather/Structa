@@ -39,6 +39,9 @@ const STATUS: ChoiceDef<Status> = { kind: "choice", values: STATUSES, later: fal
 
 /** Which way a diagram flows: top to bottom, or left to right. */
 const DIRECTIONS = ["down", "right"] as const;
+
+/** Which status badges a diagram draws: on cards and rows, on cards only, or none. */
+export const BADGE_CHOICES = ["all", "cards", "none"] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
 /**
@@ -270,6 +273,12 @@ function topFields<const T extends string, N extends Def, E extends Def>(types: 
       BOOLEAN,
       "true draws a box round each area's cards, nested as the areas are; otherwise each card shows its area as a tag",
       false,
+    ),
+    optional(
+      "badges",
+      { kind: "choice", values: BADGE_CHOICES, later: false },
+      'which status badges to draw: "all" on cards and rows, "cards" on cards only, "none" at all; the colours show each status either way',
+      "all",
     ),
     optional("legend", BOOLEAN, "false leaves out the legend of statuses and areas at the bottom", true),
     optional(

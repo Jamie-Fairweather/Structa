@@ -80,8 +80,8 @@ function register<T extends string, N extends DiagramNode, E extends DiagramEdge
 
 /** Every diagram type, in the spec's order. Each has an example, examples/<type>.json. */
 const REGISTRY = [
-  register(CLASS_INPUT, { profile: CLASS_PROFILE, card: classBody, line: classLine }),
-  register(ER_INPUT, { profile: ER_PROFILE, card: tableBody, line: relationshipLine }),
+  register(CLASS_INPUT, { profile: CLASS_PROFILE, card: (node, sizes, minWidth, _minHeight, rowBadges) => classBody(node, sizes, minWidth, rowBadges), line: classLine }),
+  register(ER_INPUT, { profile: ER_PROFILE, card: (node, sizes, minWidth, _minHeight, rowBadges) => tableBody(node, sizes, minWidth, rowBadges), line: relationshipLine }),
   register(FLOW_INPUT, { profile: FLOW_PROFILE, card: shapeBody, line: flowLine, about: (node) => node.about }),
   register(ARCHITECTURE_INPUT, { profile: ARCHITECTURE_PROFILE, card: architectureBody, line: architectureLine }),
 ];

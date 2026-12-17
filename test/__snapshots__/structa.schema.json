@@ -50,6 +50,15 @@
       "type": "boolean",
       "default": false
     },
+    "badges": {
+      "description": "which status badges to draw: \"all\" on cards and rows, \"cards\" on cards only, \"none\" at all; the colours show each status either way",
+      "enum": [
+        "all",
+        "cards",
+        "none"
+      ],
+      "default": "all"
+    },
     "legend": {
       "description": "false leaves out the legend of statuses and areas at the bottom",
       "type": "boolean",

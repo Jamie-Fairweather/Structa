@@ -228,8 +228,9 @@ export interface CardLine extends Pick<LayoutLine, "from" | "to" | "toFirst" | "
 /**
  * A diagram type's builder for one node's card body, which the shared card
  * frame puts its badge and tag on. See CardBody for `minWidth` and `minHeight`.
+ * A card with rows gives a row with a status its own badge only when `rowBadges`.
  */
-export type CardBuilder<N> = (node: N, sizes: Sizes, minWidth: number, minHeight: number) => CardBody;
+export type CardBuilder<N> = (node: N, sizes: Sizes, minWidth: number, minHeight: number, rowBadges: boolean) => CardBody;
 
 /** A diagram type's builder for the line one edge draws between its two nodes' cards. */
 export type LineBuilder<N, E> = (edge: E, from: N, to: N, sizes: Sizes) => Line;
@@ -239,10 +240,11 @@ export type LineBuilder<N, E> = (edge: E, from: N, to: N, sizes: Sizes) => Line;
  * built by `body`. A card in an area shows the area's name in a tag, unless
  * the area boxes are drawn: then the boxes name the areas. Each card leaves
  * room on its top and sides for the ends of the `lines` ELK will put there,
- * clear of its badge and tag.
+ * clear of its badge and tag. The diagram's `badges` says whether cards, and
+ * their rows, show their status in a badge as well as in their colours.
  */
 export function buildCards<N extends DiagramNode>(
-  diagram: Pick<DiagramModel<string, N, unknown>, "nodes" | "areas" | "groupAreas" | "direction">,
+  diagram: Pick<DiagramModel<string, N, unknown>, "nodes" | "areas" | "groupAreas" | "direction" | "badges">,
   body: CardBuilder<N>,
   sizes: Sizes,
   lines: readonly CardLine[],
@@ -250,7 +252,10 @@ export function buildCards<N extends DiagramNode>(
   const names = new Map(diagram.areas.map((area) => [area.id, area.label]));
   const tagOf = (node: N) => (diagram.groupAreas || node.area === undefined ? undefined : names.get(node.area));
   const ends = endsOnCards(diagram, lines);
-  return frameCards(diagram.nodes, sizes, tagOf, ends, (node, minWidth, minHeight) => body(node, sizes, minWidth, minHeight));
+  const rowBadges = diagram.badges === "all";
+  return frameCards(diagram.nodes, sizes, tagOf, ends, diagram.badges !== "none", (node, minWidth, minHeight) =>
+    body(node, sizes, minWidth, minHeight, rowBadges),
+  );
 }
 
 /**

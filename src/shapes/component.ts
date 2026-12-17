@@ -6,8 +6,8 @@ import { classBody } from "./class";
 import { described, fit, paragraph, type CardBody, type TextBlock, type TextLine } from "./frame";
 
 /** An architecture diagram's card: a component card, or for a class the same class card a class diagram draws. */
-export function architectureBody(node: ArchitectureNode, sizes: Sizes, minWidth: number, minHeight: number): CardBody {
-  return node.kind === "class" ? classBody(node, sizes, minWidth) : componentBody(node, sizes, minWidth, minHeight);
+export function architectureBody(node: ArchitectureNode, sizes: Sizes, minWidth: number, minHeight: number, rowBadges: boolean): CardBody {
+  return node.kind === "class" ? classBody(node, sizes, minWidth, rowBadges) : componentBody(node, sizes, minWidth, minHeight);
 }
 
 /**

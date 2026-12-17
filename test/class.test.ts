@@ -207,14 +207,24 @@ describe("class cards", () => {
     expect(titleOf(card)).toBe(`SeedPacket: ${description}`);
   });
 
-  it("wraps a long name, never cutting it off", async () => {
+  it("keeps a long name on one line, widening the card to hold it", async () => {
     const label = "SeasonalHeirloomVegetableSeedPacketExchangeRegistrationRequestHandlerFactory";
     const doc = await svgDoc(packet({ label }));
 
     const card = cardById(doc, "packet");
-    expect(textLines(card).length).toBeGreaterThan(1);
-    expect(textLines(card).join("")).toBe(label);
-    expect(outlineBox(card).width).toBe(360);
+    expect(textLines(card)).toEqual([label]);
+    expect(outlineBox(card).width).toBeGreaterThan(360);
+  });
+
+  it("wraps a long description to the card's width, as wide as its name makes it", async () => {
+    const label = "SeasonalHeirloomVegetableSeedPacketExchangeRegistrationRequestHandlerFactory";
+    const description = "Builds the request a gardener sends to swap a packet of saved seed with another gardener in the exchange.";
+    const narrow = cardById(await svgDoc(packet({ description })), "packet");
+    const wide = cardById(await svgDoc(packet({ label, description })), "packet");
+
+    expect(outlineBox(narrow).width).toBe(360);
+    expect(textLines(wide).length).toBeLessThan(textLines(narrow).length);
+    expect(textLines(wide).slice(1).join(" ")).toBe(description);
   });
 });
 
@@ -285,13 +295,10 @@ describe("abstract classes", () => {
     ["stereotype abstract", { stereotype: "abstract" }],
     ["both", { abstract: true, stereotype: "abstract" }],
     ["abstract: true on an interface", { abstract: true, stereotype: "interface" }],
-  ])("draws the name of a class with %s in Inter SemiBold Italic, every wrapped line", async (_name, fields) => {
-    const label = "SeasonalHeirloomVegetableSeedPacketExchangeRegistrationRequestHandlerFactory";
-    const doc = await svgDoc(packet({ label, ...fields }));
+  ])("draws the name of a class with %s in Inter SemiBold Italic", async (_name, fields) => {
+    const doc = await svgDoc(packet(fields));
 
-    const faces = nameFaces(cardById(doc, "packet"));
-    expect(faces.length).toBeGreaterThan(1);
-    expect(new Set(faces)).toEqual(new Set(["Structa Inter 600 italic"]));
+    expect(nameFaces(cardById(doc, "packet"))).toEqual(["Structa Inter 600 italic"]);
   });
 
   it.each([
@@ -328,15 +335,14 @@ describe("abstract classes", () => {
 });
 
 describe("abstract rows", () => {
-  const text = "germinate(tray: SeedTray, warmth: Celsius, light: Lux, water: Millilitres): Seedling[]";
+  const text = "germinate(tray: SeedTray, warmth: Celsius): Seedling[]";
 
-  it.each(["properties", "methods"])("draws every line of an abstract row in %s in JetBrains Mono Italic, and the other rows upright", async (section) => {
+  it.each(["properties", "methods"])("draws an abstract row in %s in JetBrains Mono Italic, and the other rows upright", async (section) => {
     const doc = await svgDoc(packet({ [section]: [{ text, visibility: "public", abstract: true }, { text: "count: int", visibility: "public" }] }));
 
     const [abstract, plain] = rows(cardById(doc, "packet"));
     const wrapped = memberTexts(abstract!);
-    expect(wrapped.length).toBeGreaterThan(1);
-    expect(wrapped.map(faceOf)).toEqual(wrapped.map(() => "Structa JetBrains Mono 400 italic"));
+    expect(wrapped.map(faceOf)).toEqual(["Structa JetBrains Mono 400 italic"]);
     expect(memberTexts(plain!).map(faceOf)).toEqual(["Structa JetBrains Mono 400 normal"]);
     // The symbol is a mark in its own column, not the member's text: it stays upright, and the text still lines up.
     expect(faceOf(symbolOf(abstract!)!)).toBe("Structa JetBrains Mono 400 normal");
@@ -368,13 +374,15 @@ describe("abstract rows", () => {
 });
 
 describe("static rows", () => {
-  const text = "fromHarvest(crop: Crop, year: int, saver: Member, notes: string): SeedPacket";
+  const params = ["crop: Crop", "year: int", "saver: Member", "notes: string"];
+  const text = `fromHarvest(${params.join(", ")}): SeedPacket`;
 
   it.each([
     ["light", "#1f2328"],
     ["dark", "#e6edf3"],
   ] as const)("underlines every line of a static row's text in its colour, in %s, but not its symbol", async (theme, colour) => {
-    const doc = await svgDoc(packet({ methods: [{ text, visibility: "public", static: true }, { text: "sow(): void", visibility: "public" }] }), theme);
+    const fromHarvest = { text: "fromHarvest", params, returns: "SeedPacket", visibility: "public", static: true };
+    const doc = await svgDoc(packet({ methods: [fromHarvest, { text: "sow(): void", visibility: "public" }] }), theme);
 
     const [stat, plain] = rows(cardById(doc, "packet"));
     const wrapped = memberTexts(stat!);
@@ -789,30 +797,27 @@ describe("class card rows", () => {
     expect(byClassIn(cardById(neither, "packet"), "divider")).toHaveLength(0);
   });
 
-  it("wraps a long row under its own text, without losing any of it", async () => {
+  it("keeps a long row on one line, widening the card to hold it with the same padding as the name", async () => {
     const text = "repot(into: Pot, compost: CompostMix, water: Litres, feed: LiquidFeed, label: string): Plant";
     const doc = await svgDoc(packet({ methods: [{ text, visibility: "public" }, { text: "water(): void", visibility: "public" }] }));
 
-    const [long, short] = rows(cardById(doc, "packet"));
-    const wrapped = memberTexts(long!);
-    const symbol = symbolOf(long!)!;
-    expect(wrapped.length).toBeGreaterThan(1);
-    expect(wrapped.map((t) => t.textContent).join(" ")).toBe(text);
+    const card = cardById(doc, "packet");
+    const [long] = rows(card);
+    const [line, ...others] = memberTexts(long!);
+    expect(others).toEqual([]);
+    expect(line!.textContent).toBe(text);
     expect(titleOf(long!)).toBe(`+ ${text}`);
-    // Every line starts under the text, not under the symbol, each below the one before; the next row comes after the last.
-    const size = numberAttr(symbol, "font-size");
-    expect(numberAttr(wrapped[0]!, "y")).toBe(numberAttr(symbol, "y"));
-    wrapped.forEach((t, i) => {
-      expect(numberAttr(t, "x") - numberAttr(symbol, "x")).toBeCloseTo(2 * MONO_ADVANCE * size, 5);
-      if (i > 0) expect(numberAttr(t, "y")).toBeGreaterThan(numberAttr(wrapped[i - 1]!, "y"));
-    });
-    expect(numberAttr(texts(short!)[0]!, "y")).toBeGreaterThan(numberAttr(wrapped.at(-1)!, "y"));
-    // Every line fits inside the card.
-    const box = outlineBox(cardById(doc, "packet"));
-    for (const t of wrapped) {
-      const right = numberAttr(t, "x") + MONO_ADVANCE * size * t.textContent!.length;
-      expect(right).toBeLessThanOrEqual(box.x + box.width);
-    }
+    // The text ends as far in from the card's right-hand side as the symbol starts from its left.
+    const box = outlineBox(card);
+    const right = numberAttr(line!, "x") + MONO_ADVANCE * numberAttr(line!, "font-size") * text.length;
+    expect(box.width).toBeGreaterThan(360);
+    expect(box.x + box.width - right).toBeCloseTo(numberAttr(symbolOf(long!)!, "x") - box.x, 0);
+  });
+
+  it("keeps the standard width when every row fits it", async () => {
+    const doc = await svgDoc(packet(MEMBERS));
+
+    expect(outlineBox(cardById(doc, "packet")).width).toBe(360);
   });
 });
 
@@ -871,20 +876,28 @@ describe("method params", () => {
     expect(titleOf(rows(cardById(doc, "packet"))[0]!)).toBe(`+ repot(${params.join(", ")}): Plant`);
   });
 
-  it("wraps a param too long for its line in its place, and keeps every line inside the card", async () => {
-    const long = "instructions: Map<GrowingStage, List<CareInstruction>>";
+  it("keeps a param too long for the standard width on its own line, widening the card to hold it", async () => {
+    const long = "instructions: Map<GrowingStage, List<CareInstruction>>, notes: string";
     const doc = await svgDoc(packet({ methods: [{ ...repot, params: ["into: Pot", long] }] }));
 
     const lines = memberTexts(rows(cardById(doc, "packet"))[0]!);
-    const text = lines.map((t) => t.textContent);
-    expect(text[0]).toBe("repot(");
-    expect(text.at(-1)).toBe("): Plant");
-    // A line breaks at a space, which it drops.
-    expect(text.slice(2, -1).join(" ")).toBe(long);
+    expect(lines.map((t) => t.textContent)).toEqual(["repot(", "into: Pot,", long, "): Plant"]);
     const size = numberAttr(lines[0]!, "font-size");
     const box = outlineBox(cardById(doc, "packet"));
-    for (const t of lines.slice(1, -1)) expect(numberAttr(t, "x")).toBe(numberAttr(lines[1]!, "x"));
-    for (const t of lines) expect(numberAttr(t, "x") + MONO_ADVANCE * size * t.textContent!.length).toBeLessThanOrEqual(box.x + box.width);
+    expect(box.width).toBeGreaterThan(360);
+    for (const t of lines) expect(numberAttr(t, "x") + MONO_ADVANCE * size * t.textContent!.length).toBeLessThan(box.x + box.width);
+  });
+
+  it("puts params on their own lines when the signature won't fit the standard width, however wide the card is", async () => {
+    const label = "SeasonalHeirloomVegetableSeedPacketExchangeRegistrationRequestHandlerFactoryProviderSingletonBean";
+    const doc = await svgDoc(packet({ label, methods: [repot, { text: "split", params: ["into: int"], returns: "SeedPacket[]" }] }));
+
+    const card = cardById(doc, "packet");
+    const [long, short] = rows(card);
+    // The long name makes the card wide enough for repot's whole signature, but it's still set out a param a line.
+    expect(outlineBox(card).width).toBeGreaterThan(MONO_ADVANCE * 12 * `repot(${params.join(", ")}): Plant`.length + 60);
+    expect(memberTexts(long!)).toHaveLength(params.length + 2);
+    expect(memberTexts(short!).map((t) => t.textContent)).toEqual(["split(into: int): SeedPacket[]"]);
   });
 
   it("underlines and italicises every line of a static, abstract method with params", async () => {
@@ -1012,19 +1025,20 @@ describe("row status", () => {
     expect(texts(byClassIn(row, "badge")[0]!)[0]!.getAttribute("fill")).toBe(word);
   });
 
-  it("keeps a row's text clear of its badge, wrapping it sooner", async () => {
-    // 38 characters: one line on its own, but not beside a badge.
+  it("keeps a row's text clear of its badge, widening the card when it must", async () => {
+    // 38 characters: they fit the standard width on their own, but not beside a badge.
     const text = "transplant(seedlings: Seedling[]): Bed";
+    const alone = await svgDoc(packet({ status: "changed", methods: [{ text }] }));
     const doc = await svgDoc(packet({ status: "changed", methods: [{ text, status: "changed" }, { text }] }));
 
-    const [withBadge, without] = rows(cardById(doc, "packet"));
-    const badge = badgeBox(withBadge!)!;
-    for (const t of memberTexts(withBadge!)) {
-      const right = numberAttr(t, "x") + MONO_ADVANCE * numberAttr(t, "font-size") * t.textContent!.length;
-      expect(right).toBeLessThan(badge.x);
-    }
-    expect(memberTexts(withBadge!).length).toBeGreaterThan(memberTexts(without!).length);
-    expect(memberTexts(withBadge!).map((t) => t.textContent).join(" ")).toBe(text);
+    expect(outlineBox(cardById(alone, "packet")).width).toBe(360);
+    expect(outlineBox(cardById(doc, "packet")).width).toBeGreaterThan(360);
+    const [withBadge] = rows(cardById(doc, "packet"));
+    const [line, ...others] = memberTexts(withBadge!);
+    expect(others).toEqual([]);
+    expect(line!.textContent).toBe(text);
+    const right = numberAttr(line!, "x") + MONO_ADVANCE * numberAttr(line!, "font-size") * text.length;
+    expect(right).toBeLessThan(badgeBox(withBadge!)!.x);
   });
 
   it.each([
@@ -1042,7 +1056,6 @@ describe("row status", () => {
     const [faded] = byClassIn(removed!, "faded");
     expect(Number(faded!.getAttribute("opacity"))).toBeLessThan(0.7);
     const drawn = memberTexts(faded!);
-    expect(drawn.length).toBeGreaterThan(1);
     const strikes = byClassIn(faded!, "strike");
     expect(strikes).toHaveLength(drawn.length);
     drawn.forEach((t, i) => {

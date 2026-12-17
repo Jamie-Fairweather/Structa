@@ -200,6 +200,7 @@ function model<T extends string, N, E extends { readonly id?: string }>(checked:
     theme: checked.theme,
     direction: checked.direction,
     groupAreas: checked.groupAreas,
+    badges: checked.badges,
     legend: checked.legend,
     areas: checked.areas,
     nodes,
