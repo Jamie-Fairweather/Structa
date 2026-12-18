@@ -142,6 +142,15 @@ export class Grid {
   }
 
   /**
+   * Keeps grid points for lines in `lane`, level or upright: lines in other
+   * lanes may cross them but never run along them that way. No line is
+   * counted through them, so what running through them costs is unchanged.
+   */
+  holdLane(cells: readonly number[], level: boolean, lane: number): void {
+    for (const cell of cells) (level ? this.levelLanes : this.uprightLanes)[cell]! |= lane;
+  }
+
+  /**
    * Counts a line in `lane` through every grid point along `points`, a
    * route of level and upright runs along grid lines, each point the way the
    * line runs through it: both ways at a bend. Points off the grid lines,

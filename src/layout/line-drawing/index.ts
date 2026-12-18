@@ -9,10 +9,11 @@
  * straight out of it past the mark at its end. Lines that share a mark end
  * at one slot and run into it as one tree (`trees.ts`). Lines of different
  * statuses never run along one stretch, so their colours never blend; they
- * may cross. A line from a card to itself loops out of one side
- * (`loops.ts`). Loops are drawn first, then the other lines, shortest
- * first, each round the ones before it. Last, counts go beside their ends
- * and labels on their lines (`labels.ts`).
+ * may cross. A shared end's straight run out of its card is kept for its
+ * lines' status before any line is drawn. A line from a card to itself
+ * loops out of one side (`loops.ts`). Loops are drawn first, then the other
+ * lines, shortest first, each round the ones before it. Last, counts go
+ * beside their ends and labels on their lines (`labels.ts`).
  */
 import type { Point } from "../../geometry";
 import { boxOf, normalise } from "../geometry";
@@ -54,6 +55,14 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
   const searcher = new Searcher(grid);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
+
+  // Each shared end's straight run out of its card is kept for its group's lane from the start, so no
+  // line of another status, drawn first, runs along it and leaves the group nowhere to end.
+  for (const { members } of ends.everyGroup()) {
+    const { line, end } = members[0]!;
+    const { cells, level } = straightRun(ends.options(line, end)[0]!);
+    grid.holdLane(cells, level, laneOf(lines[line]!.status));
+  }
 
   for (const [i, line] of lines.entries()) {
     if (line.from !== line.to) continue;
@@ -114,10 +123,15 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
  * Whether a line in `lane` may end at a port: no line of another lane runs
  * along the straight run out of the port to where the line may first turn.
  */
-function rayInLane(grid: Grid, { port, seed }: Option, lane: number): boolean {
-  const level = port.side === "left" || port.side === "right";
+function rayInLane(grid: Grid, option: Option, lane: number): boolean {
+  const { cells, level } = straightRun(option);
+  return cells.every((cell) => grid.inLane(cell, level, lane));
+}
+
+/** The grid points a line ending at a port runs straight through, out to where it may first turn, and whether they run level. */
+function straightRun({ port, seed }: Option): { cells: readonly number[]; level: boolean } {
   const run = [...port.ray, ...port.beyond];
-  return run.slice(0, run.indexOf(seed) + 1).every((cell) => grid.inLane(cell, level, lane));
+  return { cells: run.slice(0, run.indexOf(seed) + 1), level: port.side === "left" || port.side === "right" };
 }
 
 /**

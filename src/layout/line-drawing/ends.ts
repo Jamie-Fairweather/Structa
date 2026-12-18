@@ -111,6 +111,11 @@ export class LineEnds {
     return this.groups.get(`${i} ${end}`);
   }
 
+  /** Every group of lines that share an end. */
+  everyGroup(): Group[] {
+    return [...new Set(this.groups.values())];
+  }
+
   /** Whether line `i` draws its count at `end`: a count at a shared end is drawn by the first line there only. */
   showsCount(i: number, end: End): boolean {
     const group = this.groupOf(i, end);

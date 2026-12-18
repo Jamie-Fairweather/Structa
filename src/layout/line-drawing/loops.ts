@@ -61,7 +61,7 @@ export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: numbe
       const from = ends.portAt(card, side, a);
       const to = ends.portAt(card, side, b);
       if (!from || !to || !ends.isFree(from, i, "from") || !ends.isFree(to, i, "to") || !ends.noneBetween(from, to)) continue;
-      const loop = loopRoute(grid, from, to, out);
+      const loop = loopRoute(grid, from, to, out, laneOf(line.status));
       if (!loop) continue;
       ends.take(from, i, "from");
       ends.take(to, i, "to");
@@ -92,9 +92,10 @@ export function loopRoom(card: PlacedCard<LayoutCard>, line: LayoutLine, directi
  * A loop out of `from` and back into `to`, on one side of a card, running
  * along it on the first grid line at least `out` from the card, and the
  * part of it on the grid, past the card's own clearance: none when that part
- * crosses a blocked point or another line.
+ * crosses a blocked point or another line, or runs along a stretch kept for
+ * lines in a lane other than `lane`.
  */
-function loopRoute(grid: Grid, from: Port, to: Port, out: number): { route: Point[]; onGrid: Point[] } | undefined {
+function loopRoute(grid: Grid, from: Port, to: Port, out: number, lane: number): { route: Point[]; onGrid: Point[] } | undefined {
   const level = from.side === "top" || from.side === "bottom";
   const sign = from.side === "top" || from.side === "left" ? -1 : 1;
   const edge = level ? from.edge.y : from.edge.x;
@@ -111,11 +112,12 @@ function loopRoute(grid: Grid, from: Port, to: Port, out: number): { route: Poin
     [route[2]!, clear[1]!],
   ];
   for (const [a, b] of runs) {
+    const runsLevel = a.y === b.y;
     const length = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
     for (let s = 0; s <= length; s += grid.step) {
       const t = length === 0 ? 0 : s / length;
       const cell = grid.cellAt({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-      if (cell === undefined || grid.blocked[cell] || grid.level[cell] || grid.upright[cell]) return undefined;
+      if (cell === undefined || grid.blocked[cell] || grid.level[cell] || grid.upright[cell] || !grid.inLane(cell, runsLevel, lane)) return undefined;
     }
   }
   return { route, onGrid: [clear[0]!, route[1]!, route[2]!, clear[1]!] };

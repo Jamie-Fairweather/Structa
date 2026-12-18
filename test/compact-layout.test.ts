@@ -1,7 +1,7 @@
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
-import { labelsClear, linesClearOfCards } from "./helpers/hard-rules";
+import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules";
 import {
   alongRuns,
   cardById,
@@ -109,15 +109,15 @@ function cardBounds(doc: Document): Box {
 
 /**
  * The picture of `input`, drawn by `draw`, once it's checked to be packed:
- * its cards fill a box at least a tenth smaller than ELK's cards do, laid
- * out with every card in one area box, as ELK lays out every diagram with
- * area boxes.
+ * its cards fill a box at most `most` the size of ELK's cards' box, a tenth
+ * smaller unless said, laid out with every card in one area box, as ELK lays
+ * out every diagram with area boxes.
  */
-async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc): Promise<Document> {
+async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
   const doc = await draw(input);
   const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
   const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
-  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(0.9 * theirs.width * theirs.height);
+  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
   return doc;
 }
 
@@ -481,6 +481,49 @@ describe("the compact layout's statuses", () => {
     ["right", 6, 4, 1],
   ])("never runs lines of different statuses along one stretch, even crowded, %s", async (direction, count, every, skip) => {
     expect(blends(await packed(allotment(direction, count, every, skip)))).toEqual([]);
+  });
+
+  /**
+   * A bike hire's fleet, going right: two changed lines meet Rentable under
+   * one triangle, where a removed line, drawn before either, would run along
+   * the triangle's one way out and leave them nowhere to end.
+   */
+  const fleet = {
+    type: "class",
+    direction: "right",
+    nodes: [
+      { id: "dock", label: "Dock", properties: [{ text: "bays: int" }] },
+      { id: "rentable", label: "Rentable" },
+      { id: "ebike", label: "Ebike" },
+      { id: "chargeable", label: "Chargeable", properties: [{ text: "charge: Percent" }] },
+      { id: "bike", label: "Bike" },
+      { id: "trailer", label: "Trailer", properties: [{ text: "load: Kilograms" }, { text: "hitch: Hitch" }] },
+      { id: "tandem", label: "Tandem", properties: [{ text: "seats: int" }] },
+    ],
+    edges: [
+      { from: "ebike", to: "rentable", kind: "implements", label: "owns" },
+      { from: "bike", to: "bike", kind: "aggregation", status: "new" },
+      { from: "bike", to: "rentable", kind: "dependency", status: "removed" },
+      { from: "ebike", to: "chargeable", kind: "implements" },
+      { from: "dock", to: "dock", kind: "composition", status: "changed", label: "uses" },
+      { from: "bike", to: "trailer", kind: "implements", status: "new", fromLabel: "1", toLabel: "0..*" },
+      { from: "tandem", to: "rentable", kind: "implements", status: "changed" },
+      { from: "trailer", to: "tandem", kind: "aggregation", status: "changed" },
+      { from: "ebike", to: "rentable", kind: "implements", status: "changed", label: "owns" },
+      { from: "tandem", to: "dock", kind: "implements", label: "uses" },
+    ],
+  };
+
+  it("keeps a shared triangle's way out for its own status, so a line of another drawn first can't take it", async () => {
+    // ELK's own picture of the fleet, kept when the lines can't all be drawn, already fills under nine
+    // tenths of the area box's, so the packed picture must beat three quarters of it.
+    const doc = await packed(fleet, fontsDoc, 0.75);
+
+    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    expect(blends(doc)).toEqual([]);
+    const changed = lines(doc).filter((line) => line.getAttribute("data-to") === "rentable" && line.getAttribute("data-status") === "changed");
+    expect(changed).toHaveLength(2);
+    expect(new Set(changed.map((line) => lineParts(line).end!.element.getAttribute("d"))).size, "one triangle").toBe(1);
   });
 });
 
