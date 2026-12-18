@@ -91,8 +91,11 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
   const areas = diagram.groupAreas
     ? buildAreaBoxes(diagram.areas, theme.sizes).map((box) => ({ ...box, path: `areas[${areaIndex.get(box.id)}]` }))
     : [];
-  const scene = await layout({ cards, lines: [...connectors, ...lines], areas }, type.profile, diagram.direction);
   const header = buildHeader(diagram.title, diagram.description, theme.sizes);
+  // The picture's padding all round and its title above the scene, so the layout can judge the whole picture's shape.
+  const { canvasPadding: pad, sectionGap } = theme.sizes;
+  const frame = { width: 2 * pad, height: 2 * pad + (header ? header.height + sectionGap : 0), least: header?.width ?? 0 };
+  const scene = await layout({ cards, lines: [...connectors, ...lines], areas }, type.profile, diagram.direction, frame);
   // Every card's status, its rows' (taken from the card included) and every line's.
   const statuses = [...cards.flatMap((card) => [card.status, ...card.rows.map((row) => row.status)]), ...lines.map((line) => line.status)];
   // The areas named in the drawing: each box names its area, and each tag only its card's own.

@@ -1,10 +1,27 @@
 /**
  * Geometry every layout stage shares: boxes that touch or hold one another,
- * the room lines keep out of round an area's name, and moving a scene so its
- * content's top-left corner is at (0, 0).
+ * the room lines keep out of round an area's name, how far a picture is
+ * from a screen's shape, and moving a scene so its content's top-left
+ * corner is at (0, 0).
  */
-import type { Box, Point } from "../geometry";
-import { LABELS, type LayoutArea, type LayoutCard, type LayoutLine, type PlacedArea, type PlacedCard, type RoutedLine, type Scene } from "./model";
+import type { Box, Point, Size } from "../geometry";
+import { LABELS, type Frame, type LayoutArea, type LayoutCard, type LayoutLine, type PlacedArea, type PlacedCard, type RoutedLine, type Scene } from "./model";
+
+/** The widest a picture may be, for its height, before its shape counts against it: a 16:9 screen. */
+const WIDEST = 16 / 9;
+
+/** The size of the whole picture round a layout `width` by `height`, drawn in `frame`. */
+export function pictureSize(width: number, height: number, frame: Frame): Size {
+  return { width: Math.max(width, frame.least) + frame.width, height: height + frame.height };
+}
+
+/**
+ * How far a picture is from a screen's shape, in px: how much taller it is
+ * than square, or wider than 16:9. Anything between is a good shape.
+ */
+export function offShape(width: number, height: number): number {
+  return Math.max(0, height - width) + Math.max(0, width - WIDEST * height);
+}
 
 /** The room round an area's name that lines keep out of, from the box's top-left corner: its name's box and the clearance all round. */
 export function nameRoom({ nameBox, nameClearance }: LayoutArea): Box {
@@ -77,15 +94,22 @@ export class BoxIndex {
 
   /** The numbers of the boxes that may touch `box`, each once. */
   near(box: Box): number[] {
+    // Asked for very often, so it builds nothing but its answer.
     const found: number[] = [];
     const search = ++this.search;
-    this.each(box, (key) => {
-      for (const id of this.buckets.get(key) ?? []) {
-        if (this.seen.get(id) === search) continue;
-        this.seen.set(id, search);
-        found.push(id);
+    const [i0, i1] = [Math.floor(box.x / this.bucket), Math.floor((box.x + box.width) / this.bucket)];
+    const [j0, j1] = [Math.floor(box.y / this.bucket), Math.floor((box.y + box.height) / this.bucket)];
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const ids = this.buckets.get((i + 32768) * 65536 + (j + 32768));
+        if (!ids) continue;
+        for (const id of ids) {
+          if (this.seen.get(id) === search) continue;
+          this.seen.set(id, search);
+          found.push(id);
+        }
       }
-    });
+    }
     return found;
   }
 

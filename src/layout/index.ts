@@ -19,23 +19,25 @@
 import type { Direction } from "../input";
 import { compact, isCompact } from "./compact";
 import { elkStage } from "./elk-stage";
-import type { Graph, LayoutArea, LayoutCard, LayoutLine, Scene } from "./model";
+import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
 import type { LayoutProfile } from "./profiles";
 
-export type { LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, PortSpan, RoutedLine, Scene } from "./model";
+export type { Frame, LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, PortSpan, RoutedLine, Scene } from "./model";
 export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type LayoutProfile } from "./profiles";
 
 /**
  * Lays the cards and lines out, inside boxes for the areas when any are
  * given, going `direction`: ELK first, with the type's profile, then, for
- * diagrams that get the compact layout, packing and line drawing. The scene
- * comes back with its content's top-left corner at (0, 0).
+ * diagrams that get the compact layout, packing and line drawing, which
+ * judge the picture's shape with `frame`, what the picture draws round the
+ * layout. The scene comes back with its content's top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
   profile: LayoutProfile,
   direction: Direction,
+  frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
   const arranged = await elkStage(graph, profile, direction);
-  return isCompact(graph, profile) ? compact(arranged, direction) : arranged;
+  return isCompact(graph, profile) ? compact(arranged, direction, frame) : arranged;
 }

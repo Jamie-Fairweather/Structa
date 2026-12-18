@@ -201,7 +201,7 @@
 </g>
 <g class="line" data-id="edges[5]" data-kind="implements" data-from="light" data-to="sensor" data-status="new">
 <title>LightMeter implements Sensor</title>
-<path d="M912 310 L912 280 Q912 272 904 272 L768 272 Q760 272 760 264 L760 252" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="2.03"/>
+<path d="M912 310 L912 288 Q912 280 904 280 L768 280 Q760 280 760 272 L760 252" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="2.03"/>
 <path d="M760 238 L767 252 L753 252 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="implements" data-from="light" data-to="calibratable" data-status="new">

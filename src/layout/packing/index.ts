@@ -1,14 +1,18 @@
 /**
  * The packing stage: moves the cards ELK placed closer together, each to a
- * free spot near the cards it's joined to, keeping the reading order.
+ * free spot near the cards it's joined to, keeping the reading order. It
+ * gives a few arrangements, cheapest first: one settled from ELK's, and
+ * others settled from the fresh starts that cost least (see `fresh.ts`).
  *
- * Starting from ELK's arrangement, each card in turn is tried at spots
- * beside other cards: lined up with one of its edges or its middle, or just
- * past it, a gap away. It moves to the spot that lowers the cost most (see
- * `cost.ts`), if any does, and sweeps over the cards go on until none moves.
- * Moving one card at a time can leave a gap no single card fits, so then
- * every card is squeezed up and left as far as it can go (see `squeeze.ts`),
- * and when that lowers the cost, the sweeps start again from there.
+ * To settle, each card in turn is tried at spots beside other cards: lined
+ * up with one of its edges or its middle, or just past it, a gap away. It
+ * moves to the spot that lowers the cost most (see `cost.ts`), if any does,
+ * and sweeps over the cards go on until none moves. Crossings take longest
+ * to weigh, so they're counted only for the CROSSING_CHECKS free spots that
+ * cost least without them. Moving one card at a time can leave a gap no
+ * single card fits, so then every card is squeezed up and left as far as it
+ * can go (see `squeeze.ts`), and when that lowers the cost, the sweeps start
+ * again from there. Bigger diagrams get less of all this (see EFFORT).
  *
  * A spot is free when it keeps the card a gap from every other card (see
  * `gaps.ts`), and keeps each line that holds the reading order running with
@@ -16,10 +20,11 @@
  * tried first, so the same cards always pack the same way.
  */
 import { BoxIndex } from "../geometry";
-import type { LayoutLine, PlacedCard } from "../model";
+import type { Frame, LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
 import { CARD_GAP } from "../spacing";
 import { PackingCost, type Bounds, type Spot } from "./cost";
+import { freshStarts, type Fresh } from "./fresh";
 import { labelGaps, PLAIN_GAP, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
 
@@ -27,6 +32,21 @@ export { makeRoom } from "./room";
 
 /** The most sweeps over the cards, each time they settle. */
 const MOST_SWEEPS = 30;
+
+/**
+ * How hard packing works, by how many cards there are, so that bigger
+ * diagrams still pack quickly: up to `cards` cards, `fresh` fresh starts
+ * settle, the ones that cost least, as well as ELK's arrangement; each
+ * settles in at most `tries` spots tried; and crossings are `counted`.
+ * Typical diagrams, up to about 60 cards, must lay out in under a second,
+ * and the biggest allowed in under ten.
+ */
+const EFFORT = [
+  { cards: 40, fresh: 3, tries: 3_000_000, counted: true },
+  { cards: 150, fresh: 1, tries: 600_000, counted: true },
+  { cards: Infinity, fresh: 0, tries: 3_000_000, counted: false },
+] as const;
+type Effort = (typeof EFFORT)[number];
 
 /** The most times the cards are squeezed and settle again. */
 const MOST_SQUEEZES = 4;
@@ -38,49 +58,71 @@ const MOST_SQUEEZES = 4;
  */
 const MOST_ANCHORS = 80;
 
-/** The most spots tried in all: big diagrams stop packing sooner. */
-const MOST_TRIES = 3_000_000;
+/** How many of the spots that cost least, before crossings, have their crossings counted. */
+const CROSSING_CHECKS = 8;
 
 /** How much lower a cost must be to count as lower, so rounding never moves a card. */
 const LOWER = 1e-6;
 
+/** One arrangement of the cards packing gives: where each card goes, and what that costs (see `cost.ts`). */
+export interface Packing<C> {
+  readonly cards: PlacedCard<C>[];
+  readonly cost: number;
+}
+
 /**
- * The cards moved closer together, in the order given. The picture never
- * grows up or left of where ELK's cards start.
+ * A few arrangements of the cards moved closer together, in the order
+ * given, the one that costs least first: one settled from where ELK put
+ * them, and others settled from the fresh starts that cost least (see
+ * `fresh.ts`), as many as EFFORT allows. The picture never grows up or
+ * left of where ELK's cards start, and its shape is weighed with `frame`
+ * round it.
  */
 export function pack<C extends { readonly width: number; readonly height: number }, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
-): PlacedCard<C>[] {
-  if (cards.length < 2) return [...cards];
-  const packer = new Packer(cards, lines, order);
-  packer.settle();
-  for (let round = 0; round < MOST_SQUEEZES && packer.squeezed(); round++);
-  return cards.map(({ card }, i) => ({ card, x: packer.spots[i]!.x, y: packer.spots[i]!.y }));
+  frame: Frame,
+): Packing<C>[] {
+  if (cards.length < 2) return [{ cards: [...cards], cost: 0 }];
+  const effort = EFFORT.find((e) => cards.length <= e.cards)!;
+  const packer = new Packer(cards, lines, order, frame, effort);
+  const packings = [packer.packed()];
+  const ranked = (effort.fresh > 0 ? freshStarts(packer.fresh()) : [])
+    .map((spots) => ({ spots, cost: packer.costOf(spots) }))
+    .sort((a, b) => a.cost - b.cost);
+  for (const { spots } of ranked.slice(0, effort.fresh)) {
+    packer.startFrom(spots);
+    packings.push(packer.packed());
+  }
+  return packings
+    .sort((a, b) => a.cost - b.cost)
+    .map(({ spots, cost }) => ({ cards: cards.map(({ card }, i) => ({ card, x: spots[i]!.x, y: spots[i]!.y })), cost }));
 }
 
 /** The cards as packing moves them, and everything it weighs them by. */
 class Packer {
   readonly spots: Spot[];
   private cost: PackingCost;
-  private readonly links: (readonly [number, number])[];
+  readonly links: (readonly [number, number])[];
   private readonly gaps: Map<number, Gap>[];
   private readonly neighbours: Set<number>[];
-  private readonly rules: Rule[][];
+  readonly rules: Rule[][];
   private index = new BoxIndex(256);
-  private readonly left: number;
-  private readonly top: number;
+  readonly left: number;
+  readonly top: number;
   private tries = 0;
 
   constructor(
     cards: readonly PlacedCard<{ readonly width: number; readonly height: number }>[],
     lines: readonly LayoutLine[],
     private readonly order: ReadingOrder,
+    private readonly frame: Frame,
+    private readonly effort: Effort,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
     this.links = lines.filter((line) => line.from !== line.to).map((line) => [line.from, line.to] as const);
-    this.cost = new PackingCost(this.spots, this.links);
+    this.cost = this.costAt(this.spots);
     this.gaps = labelGaps(lines, cards.length);
     this.neighbours = this.spots.map(() => new Set<number>());
     for (const [a, b] of this.links) {
@@ -93,16 +135,46 @@ class Packer {
     this.top = Math.min(...this.spots.map((s) => s.y));
   }
 
+  /** Settles the cards from where they are, squeezing them as often as that helps: where they end up, and what that costs. */
+  packed(): { spots: { x: number; y: number }[]; cost: number } {
+    this.settle();
+    for (let round = 0; round < MOST_SQUEEZES && this.squeezed(); round++);
+    return { spots: this.spots.map(({ x, y }) => ({ x, y })), cost: this.cost.total };
+  }
+
+  /** What a fresh start is laid out from: the cards as they are now. */
+  fresh(): Fresh {
+    const { spots, links, rules, left, top } = this;
+    return { spots, links, rules, left, top, direction: this.order.direction, gapOf: (a, b) => this.gapOf(a, b) };
+  }
+
+  /** What the cards would cost at `spots`. */
+  costOf(spots: readonly Spot[]): number {
+    return this.costAt(spots).total;
+  }
+
+  private costAt(spots: readonly Spot[]): PackingCost {
+    return new PackingCost(spots, this.links, this.frame, this.effort.counted);
+  }
+
+  /** Moves every card to `spots`, to settle from there. */
+  startFrom(spots: readonly { x: number; y: number }[]): void {
+    spots.forEach(({ x, y }, i) => Object.assign(this.spots[i]!, { x, y }));
+    this.tries = 0;
+    this.restart();
+  }
+
   gapOf(a: number, b: number): Gap {
     return this.gaps[a]!.get(b) ?? PLAIN_GAP;
   }
 
   /** Moves one card at a time to a spot that lowers the cost, sweep after sweep, until none moves. */
   settle(): void {
-    for (let sweep = 0; sweep < MOST_SWEEPS && this.tries < MOST_TRIES; sweep++) {
+    for (let sweep = 0; sweep < MOST_SWEEPS && this.tries < this.effort.tries; sweep++) {
+      const before = this.cost.total;
       let moved = false;
       for (let c = 0; c < this.spots.length; c++) moved = this.moveBest(c) || moved;
-      if (!moved) break;
+      if (!moved || this.cost.total >= before - LOWER) break;
     }
   }
 
@@ -126,36 +198,60 @@ class Packer {
 
   /** Weighs and files the cards afresh, wherever they are now. */
   private restart(): void {
-    this.cost = new PackingCost(this.spots, this.links);
+    this.cost = this.costAt(this.spots);
     this.index = new BoxIndex(256);
     this.spots.forEach((spot, i) => this.index.add(i, spot));
   }
 
-  /** Moves card `c` to the free spot that lowers the cost most, if any does: whether it moved. */
+  /**
+   * Moves card `c` to the free spot that lowers the cost most, if any does:
+   * whether it moved. Crossings take longest to count, so they're counted
+   * only for the few spots that cost least without them, and only those
+   * that could still win once they're counted.
+   */
   private moveBest(c: number): boolean {
     const spot = this.spots[c]!;
     const others: Bounds | undefined = this.cost.othersBounds(c);
-    let best = { cost: this.cost.total, x: spot.x, y: spot.y };
+    const now = this.cost.total;
+    const crossNow = this.cost.crossingsOf(c, spot.x, spot.y);
+    const most = now + this.cost.crossingCost(crossNow);
+    const tried: { cost: number; x: number; y: number }[] = [];
     for (const o of this.anchorsOf(c)) {
       const anchor = this.spots[o]!;
       const gap = this.gapOf(c, o);
-      for (const x of spotsAlong(anchor.x, anchor.width, spot.width, gap.x)) {
+      const xs = spotsAlong(anchor.x, anchor.width, spot.width, gap.x);
+      const ys = spotsAlong(anchor.y, anchor.height, spot.height, gap.y);
+      for (let i = 0; i < xs.length; i++) {
+        const x = xs[i]!;
         if (x < this.left) continue;
-        for (const y of spotsAlong(anchor.y, anchor.height, spot.height, gap.y)) {
+        // Lined up with the anchor both ways, the card would sit on top of it.
+        for (let j = i < 3 ? 3 : 0; j < ys.length; j++) {
+          const y = ys[j]!;
           if (y < this.top || (x === spot.x && y === spot.y)) continue;
           this.tries++;
-          if (!this.fits(c, x, y) || !this.keepsOrder(c, x, y)) continue;
+          // Weighing a spot is quicker than checking it's free, so spots are checked only once they're weighed and sorted.
           const k = this.cost.at(c, x, y, others);
-          if (k < best.cost - LOWER) best = { cost: k, x, y };
+          if (k < most - LOWER) tried.push({ cost: k, x, y });
         }
       }
+    }
+    tried.sort((a, b) => a.cost - b.cost);
+    let best = { cost: now, x: spot.x, y: spot.y, crossed: 0 };
+    let checked = 0;
+    for (const t of tried) {
+      if (checked === CROSSING_CHECKS || t.cost >= best.cost + this.cost.crossingCost(crossNow) - LOWER) break;
+      if (!this.keepsOrder(c, t.x, t.y) || !this.fits(c, t.x, t.y)) continue;
+      checked++;
+      const crossed = this.cost.crossingsOf(c, t.x, t.y) - crossNow;
+      const cost = t.cost + this.cost.crossingCost(crossed);
+      if (cost < best.cost - LOWER) best = { cost, x: t.x, y: t.y, crossed };
     }
     if (best.x === spot.x && best.y === spot.y) return false;
     this.index.remove(c, spot);
     spot.x = best.x;
     spot.y = best.y;
     this.index.add(c, spot);
-    this.cost.moved(c);
+    this.cost.moved(c, best.crossed);
     return true;
   }
 
@@ -226,3 +322,4 @@ function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: n
   }
   return rules;
 }
+

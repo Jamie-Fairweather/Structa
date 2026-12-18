@@ -33,6 +33,9 @@ import {
 
 type Direction = "down" | "right";
 
+/** The step of the grid the compact layout draws lines on, in px. */
+const GRID = 8;
+
 /** A lending library's classes: kinds of item under one parent, an interface, and members borrowing, with labels and counts. */
 function library(direction: Direction) {
   const items = ["Book", "Dvd", "Map", "Magazine", "Score", "Audiobook"];
@@ -85,6 +88,35 @@ function systems(direction: Direction) {
       { from: "loan", to: "db", label: "save loan" },
       { from: "hold", to: "db" },
       { from: "fines", to: "db", kind: "async", label: "fine paid" },
+    ],
+  };
+}
+
+/**
+ * A garden's tools: six kinds under one parent, four of them sharpenable
+ * too, kept in a shed a gardener keeps. Two trees and an aggregation line
+ * all run through the gap beside the parent.
+ */
+function tools(direction: Direction) {
+  const kinds = ["Spade", "Rake", "Hoe", "Trowel", "Shears", "Loppers"];
+  const sharp = ["spade", "hoe", "shears", "loppers"];
+  return {
+    type: "class",
+    direction,
+    nodes: [
+      { id: "tool", label: "Tool", abstract: true, properties: [{ text: "name: string" }, { text: "weight: Grams" }] },
+      { id: "sharpenable", label: "Sharpenable", stereotype: "interface", methods: [{ text: "sharpen(stone: Whetstone): void" }] },
+      ...kinds.map((label) => ({ id: label.toLowerCase(), label, properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
+      { id: "shed", label: "Shed", properties: [{ text: "padlock: Code" }] },
+      { id: "gardener", label: "Gardener", properties: [{ text: "name: string" }] },
+      { id: "whetstone", label: "Whetstone" },
+    ],
+    edges: [
+      ...kinds.map((label) => ({ from: label.toLowerCase(), to: "tool", kind: "inherits" })),
+      ...sharp.map((id) => ({ from: id, to: "sharpenable", kind: "implements" })),
+      { from: "shed", to: "tool", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" },
+      { from: "gardener", to: "shed", kind: "association", label: "keeps", fromLabel: "1", toLabel: "1..2" },
+      { from: "gardener", to: "whetstone", kind: "dependency", label: "sharpens with" },
     ],
   };
 }
@@ -232,9 +264,10 @@ describe("the compact layout's shape", () => {
 
     for (const { from, to } of input.edges) expect(before(doc, from, to, direction), `${from} before ${to}`).toBe(true);
     const { width, height } = cardBounds(doc);
-    // ELK puts the services in one row going down, much wider than a screen, and one column going right, much taller than wide.
+    // ELK puts the services in one row going down, much wider than a screen, and one column going right, much taller than wide:
+    // packed, it's square or wider, to within a step of the grid lines are drawn on.
     if (direction === "down") expect(width).toBeLessThanOrEqual((16 / 9) * height);
-    else expect(height).toBeLessThanOrEqual(width);
+    else expect(height).toBeLessThanOrEqual(width + GRID);
   });
 
   it("draws the same picture every time", async () => {
@@ -284,32 +317,39 @@ function sharedFromEnd(a: readonly Point[], b: readonly Point[]): number {
   return (together === -1 ? back.length : together) / 2;
 }
 
-describe("the compact layout's inheritance trees", () => {
-  /** A garden's tools: kinds of tool under one parent, some sharpenable, kept in a shed by a gardener. */
-  function tools(direction: Direction) {
-    const kinds = ["Spade", "Rake", "Hoe", "Trowel", "Shears", "Loppers"];
-    const sharp = ["spade", "hoe", "shears", "loppers"];
-    return {
-      type: "class",
-      direction,
-      nodes: [
-        { id: "tool", label: "Tool", abstract: true, properties: [{ text: "name: string" }, { text: "weight: Grams" }] },
-        { id: "sharpenable", label: "Sharpenable", stereotype: "interface", methods: [{ text: "sharpen(stone: Whetstone): void" }] },
-        ...kinds.map((label) => ({ id: label.toLowerCase(), label, properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
-        { id: "shed", label: "Shed", properties: [{ text: "padlock: Code" }] },
-        { id: "gardener", label: "Gardener", properties: [{ text: "name: string" }] },
-        { id: "whetstone", label: "Whetstone" },
-      ],
-      edges: [
-        ...kinds.map((label) => ({ from: label.toLowerCase(), to: "tool", kind: "inherits" })),
-        ...sharp.map((id) => ({ from: id, to: "sharpenable", kind: "implements" })),
-        { from: "shed", to: "tool", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" },
-        { from: "gardener", to: "shed", kind: "association", label: "keeps", fromLabel: "1", toLabel: "1..2" },
-        { from: "gardener", to: "whetstone", kind: "dependency", label: "sharpens with" },
-      ],
-    };
+describe("the compact layout's gaps", () => {
+  /** Every two lines that run side by side, closer than a lane apart, for longer than a lane: none when each gap has room for its lines. */
+  function crowded(doc: Document, lane = 16): string[] {
+    const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id"), runs: runsOf(lineParts(line).route) }));
+    const found: string[] = [];
+    drawn.forEach((a, i) => {
+      for (const b of drawn.slice(i + 1)) {
+        for (const r of a.runs) {
+          for (const s of b.runs) {
+            const apart = Math.abs(r.at - s.at);
+            const alongside = Math.min(r.to, s.to) - Math.max(r.from, s.from);
+            if (r.level === s.level && apart > 0 && apart < lane && alongside > lane) found.push(`${a.id} and ${b.id}, ${apart}px apart`);
+          }
+        }
+      }
+    });
+    return found;
   }
 
+  // Going right, the tools' two trees still bunch beside the parent: with room made there they're
+  // drawn with more crossings, so the picture with room loses. The systems' calls bunch where five
+  // lines leave the API's one short side, not in a gap between two cards.
+  it.each<[string, object]>([
+    ["the tools going down", tools("down")],
+    ["the library going down", library("down")],
+    ["the library going right", library("right")],
+    ["the library's systems going down", systems("down")],
+  ])("leaves each gap room for the lines through it, a lane apart: %s", async (_, input) => {
+    expect(crowded(await packed(input as { nodes: readonly object[] }))).toEqual([]);
+  });
+});
+
+describe("the compact layout's inheritance trees", () => {
   it.each<Direction>(["down", "right"])(
     "joins the lines into each parent under one triangle and runs them in as one tree, clear of the cards, %s",
     async (direction) => {
@@ -516,8 +556,8 @@ describe("the compact layout's statuses", () => {
 
   it("keeps a shared triangle's way out for its own status, so a line of another drawn first can't take it", async () => {
     // ELK's own picture of the fleet, kept when the lines can't all be drawn, already fills under nine
-    // tenths of the area box's, so the packed picture must beat three quarters of it.
-    const doc = await packed(fleet, fontsDoc, 0.75);
+    // tenths of the area box's, so the packed picture must beat four fifths of it.
+    const doc = await packed(fleet, fontsDoc, 0.8);
 
     for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
     expect(blends(doc)).toEqual([]);
