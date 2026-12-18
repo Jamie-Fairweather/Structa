@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="615" height="1198" viewBox="0 0 615 1198">
+<svg xmlns="http://www.w3.org/2000/svg" width="615" height="998" viewBox="0 0 615 998">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="615" height="1198" fill="#f4f5f7"/>
-<rect width="615" height="1198" fill="url(#structa-grid-light)"/>
+<rect width="615" height="998" fill="#f4f5f7"/>
+<rect width="615" height="998" fill="url(#structa-grid-light)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Music school practice log</text>
 </g>
@@ -13,157 +13,157 @@
 </g>
 <g class="card" data-id="pupil" data-kind="actor">
 <title>Pupil (actor)</title>
-<rect class="outline" x="199" y="102" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M250.7 119.38 A2.41 2.41 0 1 1 255.51 119.38 A2.41 2.41 0 1 1 250.7 119.38 M248.29 127.69 A4.81 4.81 0 0 1 257.91 127.69" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="265.1" y="126" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">actor</text>
-<text x="269" y="147.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pupil</text>
+<rect class="outline" x="34" y="102" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M85.7 119.38 A2.41 2.41 0 1 1 90.51 119.38 A2.41 2.41 0 1 1 85.7 119.38 M83.29 127.69 A4.81 4.81 0 0 1 92.91 127.69" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="100.1" y="126" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">actor</text>
+<text x="104" y="147.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pupil</text>
 </g>
 <g class="card" data-id="app" data-kind="ui">
 <title>Practice app (ui): iOS and Android</title>
-<rect class="outline" x="199" y="312" width="140" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M257.54 327.19 L266.29 327.19 Q267.6 327.19 267.6 328.5 L267.6 335.5 Q267.6 336.81 266.29 336.81 L257.54 336.81 Q256.23 336.81 256.23 335.5 L256.23 328.5 Q256.23 327.19 257.54 327.19 Z M256.23 329.81 L267.6 329.81" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="273.92" y="336" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">ui</text>
-<text x="269" y="357.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice app</text>
-<text x="269" y="376.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">iOS and Android</text>
+<rect class="outline" x="34" y="240" width="140" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M92.54 255.19 L101.29 255.19 Q102.6 255.19 102.6 256.5 L102.6 263.5 Q102.6 264.81 101.29 264.81 L92.54 264.81 Q91.23 264.81 91.23 263.5 L91.23 256.5 Q91.23 255.19 92.54 255.19 Z M91.23 257.81 L102.6 257.81" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="108.92" y="264" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">ui</text>
+<text x="104" y="285.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice app</text>
+<text x="104" y="304.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">iOS and Android</text>
 </g>
 <g class="card" data-id="detector" data-kind="library">
 <title>Pitch detector (library)</title>
-<rect class="outline" x="34" y="524" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M80.77 540.06 Q80.77 538.75 82.09 538.75 L89.52 538.75 L89.52 549.25 L82.09 549.25 Q80.77 549.25 80.77 547.94 Z M80.77 547.94 Q80.77 546.63 82.09 546.63 L89.52 546.63" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="97.15" y="548" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">library</text>
-<text x="104" y="569.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pitch detector</text>
+<rect class="outline" x="34" y="396" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M80.77 412.06 Q80.77 410.75 82.09 410.75 L89.52 410.75 L89.52 421.25 L82.09 421.25 Q80.77 421.25 80.77 419.94 Z M80.77 419.94 Q80.77 418.63 82.09 418.63 L89.52 418.63" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="97.15" y="420" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">library</text>
+<text x="104" y="441.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pitch detector</text>
 </g>
 <g class="card" data-id="api" data-kind="api">
 <title>Practice API (api)</title>
-<rect class="outline" x="222" y="540" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M279.96 554.75 Q278.21 554.75 278.21 556.5 L278.21 558.69 Q278.21 560 276.9 560 Q278.21 560 278.21 561.31 L278.21 563.5 Q278.21 565.25 279.96 565.25 M283.46 554.75 Q285.21 554.75 285.21 556.5 L285.21 558.69 Q285.21 560 286.52 560 Q285.21 560 285.21 561.31 L285.21 563.5 Q285.21 565.25 283.46 565.25" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="293.71" y="564" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">api</text>
-<text x="292" y="585.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice API</text>
+<rect class="outline" x="222" y="412" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M279.96 426.75 Q278.21 426.75 278.21 428.5 L278.21 430.69 Q278.21 432 276.9 432 Q278.21 432 278.21 433.31 L278.21 435.5 Q278.21 437.25 279.96 437.25 M283.46 426.75 Q285.21 426.75 285.21 428.5 L285.21 430.69 Q285.21 432 286.52 432 Q285.21 432 285.21 433.31 L285.21 435.5 Q285.21 437.25 283.46 437.25" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="293.71" y="436" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">api</text>
+<text x="292" y="457.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice API</text>
 </g>
 <g class="card" data-id="sessions" data-kind="service">
 <title>Practice service (service): Keeps a week of practice per pupil</title>
-<rect class="outline" x="177" y="666" width="230" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M270.55 680.31 L275.45 683.16 L275.45 688.84 L270.55 691.69 L265.65 688.84 L265.65 683.16 Z M268.36 686 A2.19 2.19 0 1 1 272.74 686 A2.19 2.19 0 1 1 268.36 686" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="282.55" y="690" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">service</text>
-<text x="292" y="711.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice service</text>
-<text x="292" y="730.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Keeps a week of practice per pupil</text>
+<rect class="outline" x="177" y="538" width="230" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M270.55 552.31 L275.45 555.16 L275.45 560.84 L270.55 563.69 L265.65 560.84 L265.65 555.16 Z M268.36 558 A2.19 2.19 0 1 1 272.74 558 A2.19 2.19 0 1 1 268.36 558" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="282.55" y="562" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">service</text>
+<text x="292" y="583.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice service</text>
+<text x="292" y="602.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Keeps a week of practice per pupil</text>
 </g>
 <g class="card" data-id="streaks" data-kind="cache">
 <title>Practice streaks (cache)</title>
-<rect class="outline" x="32" y="878" width="142" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M85.54 892.31 L80.73 898.88 L84.67 898.88 L83.79 903.69 L88.61 897.13 L84.67 897.13 Z" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="96.67" y="902" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">cache</text>
-<text x="103" y="923.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice streaks</text>
+<rect class="outline" x="32" y="750" width="142" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M85.54 764.31 L80.73 770.88 L84.67 770.88 L83.79 775.69 L88.61 769.13 L84.67 769.13 Z" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="96.67" y="774" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">cache</text>
+<text x="103" y="795.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice streaks</text>
 </g>
 <g class="card" data-id="store" data-kind="database">
 <title>Practice logs (database)</title>
-<rect class="outline" x="411" y="810" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M449.78 826.5 A4.81 1.75 0 1 1 459.4 826.5 A4.81 1.75 0 1 1 449.78 826.5 M449.78 826.5 L449.78 833.5 A4.81 1.75 0 0 0 459.4 833.5 L459.4 826.5 M449.78 830 A4.81 1.75 0 0 0 459.4 830" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="466.59" y="834" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">database</text>
-<text x="481" y="855.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice logs</text>
+<rect class="outline" x="411" y="682" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M449.78 698.5 A4.81 1.75 0 1 1 459.4 698.5 A4.81 1.75 0 1 1 449.78 698.5 M449.78 698.5 L449.78 705.5 A4.81 1.75 0 0 0 459.4 705.5 L459.4 698.5 M449.78 702 A4.81 1.75 0 0 0 459.4 702" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="466.59" y="706" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">database</text>
+<text x="481" y="727.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice logs</text>
 </g>
 <g class="card" data-id="events" data-kind="queue">
 <title>Practice events (queue)</title>
-<rect class="outline" x="222" y="894" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M268.84 910.5 L277.59 910.5 Q278.9 910.5 278.9 911.81 L278.9 916.19 Q278.9 917.5 277.59 917.5 L268.84 917.5 Q267.53 917.5 267.53 916.19 L267.53 911.81 Q267.53 910.5 268.84 910.5 Z M271.32 910.5 L271.32 917.5 M275.11 910.5 L275.11 917.5" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="285.21" y="918" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">queue</text>
-<text x="292" y="939.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice events</text>
+<rect class="outline" x="222" y="766" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M268.84 782.5 L277.59 782.5 Q278.9 782.5 278.9 783.81 L278.9 788.19 Q278.9 789.5 277.59 789.5 L268.84 789.5 Q267.53 789.5 267.53 788.19 L267.53 783.81 Q267.53 782.5 268.84 782.5 Z M271.32 782.5 L271.32 789.5 M275.11 782.5 L275.11 789.5" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="285.21" y="790" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">queue</text>
+<text x="292" y="811.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Practice events</text>
 </g>
 <g class="card" data-id="email" data-kind="external">
 <title>Email provider (external)</title>
-<rect class="outline" x="222" y="1104" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M263.08 1124 A5.47 5.47 0 1 1 274.01 1124 A5.47 5.47 0 1 1 263.08 1124 M266.14 1124 A2.41 5.47 0 1 1 270.95 1124 A2.41 5.47 0 1 1 266.14 1124 M263.08 1124 L274.01 1124" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="280.54" y="1128" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">external</text>
-<text x="292" y="1149.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Email provider</text>
+<rect class="outline" x="222" y="904" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M263.08 924 A5.47 5.47 0 1 1 274.01 924 A5.47 5.47 0 1 1 263.08 924 M266.14 924 A2.41 5.47 0 1 1 270.95 924 A2.41 5.47 0 1 1 266.14 924 M263.08 924 L274.01 924" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="280.54" y="928" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">external</text>
+<text x="292" y="949.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Email provider</text>
 </g>
 <g class="card" data-id="summary" data-kind="job">
 <title>Weekly summary (job): Every Sunday at 18:00</title>
-<rect class="outline" x="424" y="582" width="159" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M487.53 602 A5.47 5.47 0 1 1 498.47 602 A5.47 5.47 0 1 1 487.53 602 M493 598.94 L493 602 L495.41 603.53" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="505" y="606" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">job</text>
-<text x="503.5" y="627.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Weekly summary</text>
-<text x="503.5" y="646.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Every Sunday at 18:00</text>
+<rect class="outline" x="424" y="454" width="159" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M487.53 474 A5.47 5.47 0 1 1 498.47 474 A5.47 5.47 0 1 1 487.53 474 M493 470.94 L493 474 L495.41 475.53" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="505" y="478" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">job</text>
+<text x="503.5" y="499.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Weekly summary</text>
+<text x="503.5" y="518.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Every Sunday at 18:00</text>
 </g>
 <g class="line" data-id="edges[0]" data-kind="call" data-from="pupil" data-to="app">
 <title>Pupil → Practice app: logs a practice</title>
-<path d="M269 164 L269 303" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M269 312 L264.5 303 L273.5 303 Z" fill="#8c959f"/>
+<path d="M104 164 L104 231" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M104 240 L99.5 231 L108.5 231 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="call" data-from="app" data-to="detector">
 <title>Practice app → Pitch detector: check pitch</title>
-<path d="M246 392 L246 408 Q246 416 238 416 L112 416 Q104 416 104 424 L104 515" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M104 524 L99.5 515 L108.5 515 Z" fill="#8c959f"/>
+<path d="M104 320 L104 387" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M104 396 L99.5 387 L108.5 387 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="call" data-from="app" data-to="api">
 <title>Practice app → Practice API: POST /sessions</title>
-<path d="M292 392 L292 531" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M292 540 L287.5 531 L296.5 531 Z" fill="#8c959f"/>
+<path d="M152 320 L152 358 Q152 366 160 366 L232 366 Q240 366 240 374 L240 403" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M240 412 L235.5 403 L244.5 403 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="call" data-from="api" data-to="sessions">
 <title>Practice API → Practice service</title>
-<path d="M292 602 L292 657" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M292 666 L287.5 657 L296.5 657 Z" fill="#8c959f"/>
+<path d="M288 474 L288 529" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M288 538 L283.5 529 L292.5 529 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="call" data-from="sessions" data-to="streaks">
 <title>Practice service → Practice streaks: update streak</title>
-<path d="M235 746 L235 762 Q235 770 227 770 L111 770 Q103 770 103 778 L103 869" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M103 878 L98.5 869 L107.5 869 Z" fill="#8c959f"/>
+<path d="M200 618 L200 718 Q200 726 192 726 L160 726 Q152 726 152 734 L152 741" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M152 750 L147.5 741 L156.5 741 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="call" data-from="sessions" data-to="store">
 <title>Practice service → Practice logs</title>
-<path d="M350 746 L350 762 Q350 770 358 770 L450 770 Q458 770 458 778 L458 801" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M458 810 L453.5 801 L462.5 801 Z" fill="#8c959f"/>
+<path d="M384 618 L384 646 Q384 654 392 654 L424 654 Q432 654 432 662 L432 673" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M432 682 L427.5 673 L436.5 673 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="async" data-from="sessions" data-to="events">
 <title>Practice service → Practice events (async): session logged</title>
-<path d="M292 746 L292 894" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M287.5 885 L292 894 L296.5 885" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M288 618 L288 766" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M283.5 757 L288 766 L292.5 757" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[7]" data-kind="async" data-from="events" data-to="email">
 <title>Practice events → Email provider (async): tell the teacher</title>
-<path d="M292 956 L292 1104" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M287.5 1095 L292 1104 L296.5 1095" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M288 828 L288 904" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M283.5 895 L288 904 L292.5 895" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[8]" data-kind="call" data-from="summary" data-to="store">
 <title>Weekly summary → Practice logs: read the week</title>
-<path d="M504 662 L504 801" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M504 810 L499.5 801 L508.5 801 Z" fill="#8c959f"/>
+<path d="M488 534 L488 673" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M488 682 L483.5 673 L492.5 673 Z" fill="#8c959f"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Pupil → Practice app: logs a practice</title>
-<rect x="219" y="228" width="100" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="269" y="242.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">logs a practice</text>
+<rect x="54" y="192" width="100" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="104" y="206.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">logs a practice</text>
 </g>
 <g class="line-label" data-line="edges[1]">
 <title>Practice app → Pitch detector: check pitch</title>
-<rect x="63" y="440" width="82" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="104" y="454.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">check pitch</text>
+<rect x="63" y="348" width="82" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="104" y="362.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">check pitch</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Practice app → Practice API: POST /sessions</title>
-<rect x="239" y="456" width="106" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="292" y="470.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">POST /sessions</text>
+<rect x="151" y="356" width="106" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="204" y="370.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">POST /sessions</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>Practice service → Practice streaks: update streak</title>
-<rect x="56" y="794" width="94" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="103" y="808.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">update streak</text>
+<rect x="153" y="696" width="94" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="200" y="710.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">update streak</text>
 </g>
 <g class="line-label" data-line="edges[6]">
 <title>Practice service → Practice events (async): session logged</title>
-<rect x="241" y="810" width="102" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="292" y="824.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">session logged</text>
+<rect x="237" y="668" width="102" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="288" y="682.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">session logged</text>
 </g>
 <g class="line-label" data-line="edges[7]">
 <title>Practice events → Email provider (async): tell the teacher</title>
-<rect x="241" y="1020" width="101" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="291.5" y="1034.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">tell the teacher</text>
+<rect x="237.5" y="856" width="101" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="288" y="870.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">tell the teacher</text>
 </g>
 <g class="line-label" data-line="edges[8]">
 <title>Weekly summary → Practice logs: read the week</title>
-<rect x="455" y="726" width="97" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="503.5" y="740.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">read the week</text>
+<rect x="439.5" y="598" width="97" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="488" y="612.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">read the week</text>
 </g>
 </g>
 </svg>

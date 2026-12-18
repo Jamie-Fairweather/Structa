@@ -827,7 +827,14 @@ describe("class line ends", () => {
   it.each(["down", "right"] as const)(
     "never run past the first bend of their line: on a short loop from a class to itself, the diamond shrinks to fit, direction %s",
     async (direction) => {
-      const doc = await svgDoc(beds(direction));
+      // In an area box, so ELK draws the loops, as it does for every diagram with area boxes.
+      const input = beds(direction);
+      const doc = await svgDoc({
+        ...input,
+        groupAreas: true,
+        areas: [{ id: "garden", label: "Kitchen garden" }],
+        nodes: input.nodes.map((node) => ({ ...node, area: "garden" })),
+      });
 
       const bed = cardById(doc, "bed");
       const sizes = lines(doc).map((line) => {

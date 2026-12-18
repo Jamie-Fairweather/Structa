@@ -111,12 +111,25 @@ export interface LayoutLine {
    */
   readonly shareKeys?: { readonly from?: string; readonly to?: string };
   /**
+   * The size of the mark at each end that has one, such as a triangle or a
+   * diamond: `length` along the line from the card and `width` across it.
+   * Line drawing keeps labels clear of them, and runs each end straight out
+   * of its card at least that far.
+   */
+  readonly endMarks?: { readonly from?: MarkSize; readonly to?: MarkSize };
+  /**
    * For a line whose ends attach at fixed points: where on each card's side
    * its ends may go. Layout puts each on its card's left or right side, as the
    * side rule picks. Without it, ELK attaches the line anywhere.
    */
   readonly ports?: { readonly from: PortSpan; readonly to: PortSpan };
   readonly path: string;
+}
+
+/** How big a mark at a line's end is: `length` along the line, `width` across it. */
+export interface MarkSize {
+  readonly length: number;
+  readonly width: number;
 }
 
 /**
@@ -175,6 +188,18 @@ export interface Scene<C, L, A> {
   readonly areas: readonly PlacedArea<A>[];
   readonly cards: readonly PlacedCard<C>[];
   readonly lines: readonly RoutedLine<L>[];
+}
+
+/**
+ * Room to make across the picture: everything that starts at or past `at`
+ * along `axis` moves on by `size`, opening a band that wide there. Line
+ * drawing asks for one where a line's label has nowhere to go, and packing
+ * makes it.
+ */
+export interface Room {
+  readonly axis: "x" | "y";
+  readonly at: number;
+  readonly size: number;
 }
 
 /** What layout is given: the cards, the lines between them and the areas round them. */
