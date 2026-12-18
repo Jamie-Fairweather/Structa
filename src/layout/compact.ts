@@ -41,7 +41,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A>(arranged:
 
 /**
  * Lines drawn round `cards`, with room made across the picture wherever a
- * label has nowhere to go, as often as it takes up to MOST_ROUNDS: none when
+ * loop or a label has nowhere to go, as often as it takes up to MOST_ROUNDS: none when
  * they can't all be drawn.
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine>(

@@ -375,7 +375,7 @@
 </g>
 <g class="line" data-id="edges[9]" data-kind="call" data-from="collection" data-to="db" data-status="unchanged">
 <title>Collection service → Museum database: read objects</title>
-<path d="M176 1476 L176 1834 Q176 1842 184 1842 L496 1842 Q504 1842 504 1850 L504 1875" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M176 1476 L176 1842 Q176 1850 184 1850 L496 1850 Q504 1850 504 1858 L504 1875" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M504 1884 L499.5 1875 L508.5 1875 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[10]" data-kind="call" data-from="entries" data-to="db" data-status="changed">

@@ -3,9 +3,11 @@
  * margin round it, where lines may run, bend and cross. Points too near a
  * card are blocked; points near one cost a little more to run through; and
  * each point counts the lines already through it, level and upright, so
- * later lines keep off them.
+ * later lines keep off them, and notes their lanes, so that no line runs
+ * along one of another status.
  */
 import type { Box, Point } from "../../geometry";
+import type { Status } from "../../input";
 import { CARD_CLEARANCE } from "../spacing";
 
 /** How far from the cards the grid reaches: room for lines round the outside, and for loops. */
@@ -31,6 +33,23 @@ export type Dir = typeof DOWN | typeof RIGHT | typeof UP | typeof LEFT;
 export const DX = [0, 1, 0, -1] as const;
 export const DY = [1, 0, -1, 0] as const;
 
+/** The way back. */
+export function reverse(dir: Dir): Dir {
+  return ((dir + 2) % 4) as Dir;
+}
+
+/** Each status's lane, one bit. A line with no status is drawn as unchanged, so it's in that lane. */
+const LANES: Readonly<Record<Status, number>> = { new: 1, changed: 2, removed: 4, unchanged: 8 };
+
+/**
+ * The lane of a line of `status`. Lines in different lanes are drawn in
+ * different colours, so they never run along one stretch, where their
+ * colours would blend into one line; they may cross.
+ */
+export function laneOf(status: Status | undefined): number {
+  return LANES[status ?? "unchanged"];
+}
+
 export class Grid {
   readonly step: number;
   readonly x0: number;
@@ -44,6 +63,9 @@ export class Grid {
   /** How many lines run through each point level, and upright. */
   readonly level: Uint16Array;
   readonly upright: Uint16Array;
+  /** The lanes of the lines running through each point level, and upright, as bits. */
+  readonly levelLanes: Uint8Array;
+  readonly uprightLanes: Uint8Array;
 
   constructor(boxes: readonly Box[]) {
     const left = Math.min(...boxes.map((b) => b.x)) - MARGIN;
@@ -62,6 +84,8 @@ export class Grid {
     this.hug = new Uint8Array(size);
     this.level = new Uint16Array(size);
     this.upright = new Uint16Array(size);
+    this.levelLanes = new Uint8Array(size);
+    this.uprightLanes = new Uint8Array(size);
     for (const box of boxes) {
       this.fill(this.hug, box, HUG_DISTANCE);
       this.fill(this.blocked, box, CARD_CLEARANCE);
@@ -106,13 +130,24 @@ export class Grid {
     return i >= 0 && j >= 0 && i < this.columns && j < this.rows;
   }
 
+  /** The way from a grid point to the one next to it. */
+  wayTo(from: number, to: number): Dir {
+    const d = to - from;
+    return d === 1 ? RIGHT : d === -1 ? LEFT : d > 0 ? DOWN : UP;
+  }
+
+  /** Whether a line in `lane` may run through a grid point, level or upright: no line in another lane runs through it that way. */
+  inLane(cell: number, level: boolean, lane: number): boolean {
+    return ((level ? this.levelLanes : this.uprightLanes)[cell]! & ~lane) === 0;
+  }
+
   /**
-   * Counts a line through every grid point along `points`, a route of level
-   * and upright runs along grid lines, each point the way the line runs
-   * through it: both ways at a bend. Points off the grid lines, such as a
-   * route's ends on its cards, are passed over.
+   * Counts a line in `lane` through every grid point along `points`, a
+   * route of level and upright runs along grid lines, each point the way the
+   * line runs through it: both ways at a bend. Points off the grid lines,
+   * such as a route's ends on its cards, are passed over.
    */
-  markRoute(points: readonly Point[], visit?: (cell: number, level: boolean) => void): void {
+  markRoute(points: readonly Point[], lane: number): void {
     for (let k = 1; k < points.length; k++) {
       const [a, b] = [points[k - 1]!, points[k]!];
       const level = a.y === b.y;
@@ -124,7 +159,7 @@ export class Grid {
         const cell = this.exactCell(p);
         if (cell === undefined) continue;
         (level ? this.level : this.upright)[cell]!++;
-        visit?.(cell, level);
+        (level ? this.levelLanes : this.uprightLanes)[cell]! |= lane;
       }
     }
   }

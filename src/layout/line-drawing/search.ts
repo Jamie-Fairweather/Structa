@@ -1,13 +1,13 @@
 /**
  * The search for one line's route: an A* search over the routing grid, from
  * any of the places it may leave its first card to any of the places it may
- * reach its second, at right angles, never through a blocked point and never
- * turning straight back. Each step costs 1, and more for bending, for
- * running along another line, for crossing one and for running close by a
- * card. Its state is a grid point and the way the line runs into it, so
- * bends are costed where they happen.
+ * reach its second, at right angles, never through a blocked point, never
+ * along a line of another status and never turning straight back. Each step
+ * costs 1, and more for bending, for running along another line, for
+ * crossing one and for running close by a card. Its state is a grid point
+ * and the way the line runs into it, so bends are costed where they happen.
  */
-import { DX, DY, type Dir, type Grid } from "./grid";
+import { DX, DY, reverse, type Dir, type Grid } from "./grid";
 
 /**
  * What each step costs beyond 1, the cost of a step's length: a bend, a step
@@ -28,6 +28,16 @@ export interface Window {
   readonly j0: number;
   readonly i1: number;
   readonly j1: number;
+}
+
+/**
+ * What a route keeps to beyond the grid's blocked points: its lane, which
+ * it may run along no other lane in, and grid points it may end at but
+ * never run through, such as the trees of lines it shares an end with.
+ */
+export interface Keeps {
+  readonly lane: number;
+  readonly closed: (cell: number) => boolean;
 }
 
 /** The route found: the grid points it runs through, and which start and which goal it uses, by their place in the lists. */
@@ -57,11 +67,9 @@ export class Searcher {
   /**
    * The cheapest route from one of `starts` to one of `goals` within
    * `window`, or none. A route reaches a goal running the goal's way, or
-   * across it, turning there for the cost of a bend.
-   * `shared` says how many lines a step may run along at no cost, at a grid
-   * point running level or upright: those sharing an end with this one.
+   * across it, turning there for the cost of a bend; never against it.
    */
-  route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, shared: (cell: number, level: boolean) => number): Found | undefined {
+  route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, { lane, closed }: Keeps): Found | undefined {
     const { grid } = this;
     const { columns } = grid;
     const stamp = ++this.stamp;
@@ -83,7 +91,7 @@ export class Searcher {
     const offerGoals = (cell: number, dir: Dir, state: number, cost: number) => {
       for (const k of goalsAt.get(cell) ?? []) {
         const goal = goals[k]!;
-        if (dir === (goal.dir + 2) % 4) continue;
+        if (dir === reverse(goal.dir)) continue;
         const total = cost + goal.cost + (dir === goal.dir ? 0 : STEP_COSTS.bend);
         if (total >= finished[k]!.cost) continue;
         finished[k] = { cost: total, from: state };
@@ -124,19 +132,22 @@ export class Searcher {
       const j = (cell - i) / columns;
       for (let turn = 0; turn < 4; turn++) {
         const next = turn as Dir;
-        if (next === (dir + 2) % 4) continue;
+        if (next === reverse(dir)) continue;
         const [ni, nj] = [i + DX[next], j + DY[next]];
         if (ni < window.i0 || nj < window.j0 || ni > window.i1 || nj > window.j1) continue;
         const to = nj * columns + ni;
         if (grid.blocked[to]) continue;
         const level = next === 1 || next === 3;
-        const along = (level ? grid.level[to]! : grid.upright[to]!) - shared(to, level);
-        const across = level ? grid.upright[to]! : grid.level[to]!;
+        if (!grid.inLane(to, level, lane)) continue;
+        // A closed point is on the route's own tree: meeting the lines there joins them, so costs nothing more.
+        const stop = closed(to);
+        const along = stop ? 0 : level ? grid.level[to]! : grid.upright[to]!;
+        const across = stop ? 0 : level ? grid.upright[to]! : grid.level[to]!;
         const step =
           1 +
           (next === dir ? 0 : STEP_COSTS.bend) +
           (grid.hug[to] ? STEP_COSTS.hug : 0) +
-          STEP_COSTS.share * Math.max(0, along) +
+          STEP_COSTS.share * along +
           STEP_COSTS.cross * across;
         const nextState = to * 4 + next;
         const nextCost = cost + step;
@@ -144,7 +155,8 @@ export class Searcher {
         this.stamps[nextState] = stamp;
         this.cost[nextState] = nextCost;
         this.prev[nextState] = state;
-        heap.push(nextCost + ahead(to), nextState);
+        // A closed point may end the route, but the route never runs on from it.
+        if (!stop) heap.push(nextCost + ahead(to), nextState);
         offerGoals(to, next, nextState, nextCost);
       }
     }

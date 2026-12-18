@@ -4,6 +4,7 @@
  * placed and every line routed.
  */
 import type { Box, Point, Size } from "../geometry";
+import type { Status } from "../input";
 
 /**
  * What layout needs from a card: its fixed size, where on that box lines may
@@ -105,9 +106,10 @@ export interface LayoutLine {
   /**
    * The key each of its ends shares by, for ends that may be shared. Two or
    * more lines whose ends meet one card with the same key meet it at one
-   * point, and ELK routes them into it as one tree, as UML draws lines into
-   * one parent under one triangle. A count at a shared end is shown once, by
-   * the first of those lines.
+   * point and run into it as one tree, as UML draws lines into one parent
+   * under one triangle; ELK and line drawing both route them so. A count at
+   * a shared end is shown once, by the first of those lines. The key holds
+   * the line's status, so lines of different statuses never share one.
    */
   readonly shareKeys?: { readonly from?: string; readonly to?: string };
   /**
@@ -123,6 +125,12 @@ export interface LayoutLine {
    * side rule picks. Without it, ELK attaches the line anywhere.
    */
   readonly ports?: { readonly from: PortSpan; readonly to: PortSpan };
+  /**
+   * The change the line shows, which picks its colour. Lines of different
+   * statuses never share a stretch, so their colours never blend into one
+   * line. One with none is drawn as unchanged.
+   */
+  readonly status?: Status;
   readonly path: string;
 }
 
@@ -193,8 +201,8 @@ export interface Scene<C, L, A> {
 /**
  * Room to make across the picture: everything that starts at or past `at`
  * along `axis` moves on by `size`, opening a band that wide there. Line
- * drawing asks for one where a line's label has nowhere to go, and packing
- * makes it.
+ * drawing asks for one where a loop or a line's label has nowhere to go,
+ * and packing makes it.
  */
 export interface Room {
   readonly axis: "x" | "y";
