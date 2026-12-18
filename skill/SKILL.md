@@ -114,7 +114,7 @@ Use `areas` when cards belong to parts of a system or to teams: an admin portal,
 
 Structa places every card. You steer it two ways:
 
-- List `nodes` in reading order: first where a reader starts, such as the caller, the first step or a parent class, then what follows. The order gently guides the layout, and the connections still win.
+- List `nodes` in reading order: first where a reader starts, such as the caller, the first step or a parent class, then what follows. The order gently guides where the layout starts, and the connections still win. Class and architecture diagrams without area boxes are then packed tight, so there cards keep only the order their lines set, such as parents before their children.
 - `direction` is `down` or `right`. ER diagrams run `right` by default, the others `down`. Class diagrams put parents before their children either way.
 
 ## Keeping labels short

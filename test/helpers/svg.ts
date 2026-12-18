@@ -16,6 +16,11 @@ export async function svgDoc(input: object, theme?: "light" | "dark"): Promise<D
   return parseSvg((await render(input, { embedFonts: false, ...(theme ? { theme } : {}) })).svg);
 }
 
+/** Renders a diagram with its fonts embedded, as text measurements need, and parses the SVG. */
+export async function fontsDoc(input: object, theme: "light" | "dark" = "light"): Promise<Document> {
+  return parseSvg((await render(input, { theme })).svg);
+}
+
 export function allElements(root: Document | Element): Element[] {
   return Array.from(root.getElementsByTagName("*"));
 }

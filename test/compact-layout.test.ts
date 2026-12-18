@@ -4,23 +4,27 @@ import { render } from "../src/index";
 import {
   alongRuns,
   cardById,
+  cards,
   distanceOutside,
   distanceToRoute,
   drawnTextBoxes,
   endLabels,
+  fontsDoc,
   lineEnds,
   lineParts,
   lines,
   outlineBox,
-  parseSvg,
   pills,
   svgDoc,
+  type Box,
 } from "./helpers/svg";
 
 /**
  * The compact layout, which class and architecture diagrams without area
  * boxes get: cards packed closer than ELK lays them out, keeping the reading
- * order, and every line drawn again round them, its labels on it.
+ * order, and every line drawn again round them, its labels on it. Every
+ * test diagram here is first checked to be packed, so that none passes on
+ * ELK's own picture.
  */
 
 type Direction = "down" | "right";
@@ -53,8 +57,13 @@ function library(direction: Direction) {
   };
 }
 
-/** The library's systems: apps calling services, which call stores and send messages, with no line back. */
+/**
+ * The library's systems: apps calling an API, which calls many services,
+ * some of them saving to one database, with no line back. ELK lays the
+ * services out in one long row going down, and one long column going right.
+ */
 function systems(direction: Direction) {
+  const services = ["Loan", "Hold", "Search", "Fines", "Events", "Rooms", "Print"];
   return {
     type: "architecture",
     direction,
@@ -62,28 +71,50 @@ function systems(direction: Direction) {
       { id: "kiosk", label: "Self-service kiosk", kind: "ui" },
       { id: "web", label: "Catalogue website", kind: "ui" },
       { id: "api", label: "Lending API", kind: "api" },
-      { id: "loans", label: "Loan service", kind: "service" },
-      { id: "holds", label: "Hold service", kind: "service" },
-      { id: "search", label: "Search service", kind: "service" },
-      { id: "db", label: "Loans database", kind: "database" },
-      { id: "index", label: "Catalogue index", kind: "cache" },
-      { id: "notices", label: "Notices", kind: "queue" },
-      { id: "mailer", label: "Mail sender", kind: "external" },
+      ...services.map((service) => ({ id: service.toLowerCase(), label: `${service} service`, kind: "service" })),
+      { id: "db", label: "Library database", kind: "database" },
     ],
     edges: [
       { from: "kiosk", to: "api", label: "check out" },
       { from: "web", to: "api", label: "renew" },
-      { from: "web", to: "search", label: "find a title" },
-      { from: "api", to: "loans", label: "lend" },
-      { from: "api", to: "holds", label: "place hold" },
-      { from: "loans", to: "db", label: "save loan" },
-      { from: "holds", to: "db" },
-      { from: "search", to: "index", label: "look up" },
-      { from: "loans", to: "notices", kind: "async", label: "loan due" },
-      { from: "holds", to: "notices", kind: "async", label: "hold ready" },
-      { from: "notices", to: "mailer", label: "send email" },
+      ...services.map((service) => ({ from: "api", to: service.toLowerCase() })),
+      { from: "loan", to: "db", label: "save loan" },
+      { from: "hold", to: "db" },
+      { from: "fines", to: "db", kind: "async", label: "fine paid" },
     ],
   };
+}
+
+/** A gateway calling eight services: more calls than fit on its one side facing along the flow. */
+function gateway(direction: Direction) {
+  const services = ["Loans", "Holds", "Search", "Fines", "Events", "Members", "Rooms", "Printing"];
+  return {
+    type: "architecture",
+    direction,
+    nodes: [{ id: "gateway", label: "Gateway", kind: "api" }, ...services.map((service) => ({ id: service.toLowerCase(), label: `${service} service`, kind: "service" }))],
+    edges: services.map((service) => ({ from: "gateway", to: service.toLowerCase() })),
+  };
+}
+
+/** The box round every card in a picture. */
+function cardBounds(doc: Document): Box {
+  const boxes = cards(doc).map(outlineBox);
+  const [left, top] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
+  return { x: left, y: top, width: Math.max(...boxes.map((b) => b.x + b.width)) - left, height: Math.max(...boxes.map((b) => b.y + b.height)) - top };
+}
+
+/**
+ * The picture of `input`, drawn by `draw`, once it's checked to be packed:
+ * its cards fill a box at least a tenth smaller than ELK's cards do, laid
+ * out with every card in one area box, as ELK lays out every diagram with
+ * area boxes.
+ */
+async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc): Promise<Document> {
+  const doc = await draw(input);
+  const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
+  const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
+  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(0.9 * theirs.width * theirs.height);
+  return doc;
 }
 
 /** Whether card `a` ends before card `b` starts along the flow: above it going down, left of it going right. */
@@ -92,21 +123,17 @@ function before(doc: Document, a: string, b: string, direction: Direction): bool
   return direction === "down" ? first.y + first.height <= then.y : first.x + first.width <= then.x;
 }
 
-async function fontsDoc(input: object): Promise<Document> {
-  return parseSvg((await render(input)).svg);
-}
-
 describe("the compact layout's reading order", () => {
   it.each<Direction>(["down", "right"])("keeps every parent class above its children going down, and left of them going right: %s", async (direction) => {
     const input = library(direction);
-    const doc = await svgDoc(input);
+    const doc = await packed(input);
 
     const parents = input.edges.filter((edge) => edge.kind === "inherits" || edge.kind === "implements");
     for (const { from, to } of parents) expect(before(doc, to, from, direction), `${to} before ${from}`).toBe(true);
   });
 
   it.each<Direction>(["down", "right"])("points each triangle into its parent along the flow, %s", async (direction) => {
-    const doc = await svgDoc(library(direction));
+    const doc = await packed(library(direction));
 
     for (const line of lines(doc).filter((l) => ["inherits", "implements"].includes(l.getAttribute("data-kind")!))) {
       const { route, end } = lineParts(line);
@@ -118,7 +145,7 @@ describe("the compact layout's reading order", () => {
 
   it.each<Direction>(["down", "right"])("puts every part of a system after the parts that call it, %s", async (direction) => {
     const input = systems(direction);
-    const doc = await svgDoc(input);
+    const doc = await packed(input);
 
     for (const { from, to } of input.edges) expect(before(doc, from, to, direction), `${from} before ${to}`).toBe(true);
   });
@@ -136,7 +163,7 @@ describe("the compact layout's labels", () => {
     ["an architecture diagram", systems("down")],
     ["an architecture diagram going right", systems("right")],
   ])("puts each line's label on its own line, in %s", async (_, input) => {
-    const doc = await svgDoc(input);
+    const doc = await packed(input);
 
     const own = routes(doc);
     const labelled = pills(doc);
@@ -148,7 +175,7 @@ describe("the compact layout's labels", () => {
   });
 
   it.each<Direction>(["down", "right"])("puts each count beside its own end of its own line, clear of the line, %s", async (direction) => {
-    const doc = await fontsDoc(library(direction));
+    const doc = await packed(library(direction), fontsDoc);
     const boxes = drawnTextBoxes(doc);
 
     let counted = 0;
@@ -186,15 +213,24 @@ describe("the compact layout's shape", () => {
     };
   }
 
-  it.each<Direction>(["down", "right"])("folds a long row of children into rows, no wider than a 16:9 screen, %s", async (direction) => {
-    const doc = await svgDoc(sheds(direction));
+  it("folds a long row of children going down into rows, no wider than a 16:9 screen", async () => {
+    const doc = await packed(sheds("down"));
 
-    const boxes = ["shed", "potting", "tool", "bike", "log", "garden", "wood", "summer", "storage"].map((id) => outlineBox(cardById(doc, id)));
-    const width = Math.max(...boxes.map((b) => b.x + b.width)) - Math.min(...boxes.map((b) => b.x));
-    const height = Math.max(...boxes.map((b) => b.y + b.height)) - Math.min(...boxes.map((b) => b.y));
+    const { width, height } = cardBounds(doc);
     expect(width).toBeLessThanOrEqual((16 / 9) * height);
     // The parent still comes first.
-    for (const id of ["potting", "tool", "bike", "log", "garden", "wood", "summer", "storage"]) expect(before(doc, "shed", id, direction)).toBe(true);
+    for (const id of ["potting", "tool", "bike", "log", "garden", "wood", "summer", "storage"]) expect(before(doc, "shed", id, "down")).toBe(true);
+  });
+
+  it.each<Direction>(["down", "right"])("draws a gateway calling more services than fit on its side facing them, %s", async (direction) => {
+    const input = gateway(direction);
+    const doc = await packed(input);
+
+    for (const { from, to } of input.edges) expect(before(doc, from, to, direction), `${from} before ${to}`).toBe(true);
+    const { width, height } = cardBounds(doc);
+    // ELK puts the services in one row going down, much wider than a screen, and one column going right, much taller than wide.
+    if (direction === "down") expect(width).toBeLessThanOrEqual((16 / 9) * height);
+    else expect(height).toBeLessThanOrEqual(width);
   });
 
   it("draws the same picture every time", async () => {

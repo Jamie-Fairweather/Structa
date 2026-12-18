@@ -3,14 +3,14 @@
  * along it where a line may end: across its top only where its landing is
  * clear of the badge and the tag, and away from every corner. A line ends
  * at one slot and runs straight out of the card from it before it may turn,
- * past the mark at its end. Ends on one side keep END_PITCH apart, unless
- * they share a mark: then they end at one slot, under one triangle or at one
- * diamond, as UML draws them.
+ * past the mark at its end, and past the count beside it. Ends on one side
+ * keep END_PITCH apart, unless they share a mark: then they end at one slot,
+ * under one triangle or at one diamond, as UML draws them.
  */
 import type { Point } from "../../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard } from "../model";
 import type { ReadingOrder } from "../reading-order";
-import { CARD_CLEARANCE, CARD_GAP, COUNT_OFFSET, END_PITCH, END_RUN } from "../spacing";
+import { CARD_CLEARANCE, CARD_GAP, COUNT_OFFSET, END_PITCH, END_RUN, LABEL_MARGIN } from "../spacing";
 import { DOWN, LEFT, RIGHT, UP, type Dir, type Grid } from "./grid";
 
 export type Side = "top" | "right" | "bottom" | "left";
@@ -41,6 +41,15 @@ export interface Port {
   /** The grid point the line runs straight out to, first, and the grid points on the way there, from the card out. */
   readonly seed: number;
   readonly ray: readonly number[];
+  /** The clear grid points further straight out past the seed, up to MOST_RUN from the card, for an end that runs further. */
+  readonly beyond: readonly number[];
+}
+
+/** A taken slot: who took it, how far it keeps other ends off, and whether its end is plain, with no mark and no count. */
+interface Taken {
+  readonly owner: string;
+  readonly spread: number;
+  readonly plain: boolean;
 }
 
 /** Lines whose ends meet one card with one mark: they end at one port, and a count there is drawn once. */
@@ -54,6 +63,12 @@ interface Group {
 /** How far a plain end, with no mark and no count, runs straight out of its card before it may turn. */
 const PLAIN_RUN = 16;
 
+/** How far apart two plain ends may be on a side that's full at END_PITCH apart: one grid step. */
+const CLOSE_PITCH = 8;
+
+/** The furthest an end runs straight out of its card before it may turn: far enough for any count beside it. */
+const MOST_RUN = 96;
+
 /** One line end's options: a port, the grid point on its ray the line may first turn at, and what using it costs. */
 export interface Option {
   readonly port: Port;
@@ -62,16 +77,24 @@ export interface Option {
 }
 
 /**
+ * The sides across the flow, where a line that holds the reading order may
+ * end when the side it would use is full: the cards' places already keep
+ * the order.
+ */
+const ACROSS: Readonly<Record<"down" | "right", readonly Side[]>> = { down: ["right", "left"], right: ["bottom", "top"] };
+
+/**
  * The slots every card has, those lines have taken, and the ends lines
  * share. A line that holds the reading order leaves its earlier card on the
  * side facing on along the flow and meets its later card on the side facing
- * back, as ELK draws it; every other line may end on any side.
+ * back, as ELK draws it, or across the flow when that side is full; every
+ * other line may end on any side.
  */
 export class LineEnds {
   private readonly slots = new Map<string, number[]>();
   private readonly ports = new Map<string, Port | null>();
   /** Taken slots on each side of each card: where along it, who took it, and how far it keeps other ends off. */
-  private readonly taken = new Map<string, Map<number, { owner: string; spread: number }>>();
+  private readonly taken = new Map<string, Map<number, Taken>>();
   private readonly groups = new Map<string, Group>();
 
   constructor(
@@ -109,42 +132,71 @@ export class LineEnds {
     return [down ? "top" : "left"];
   }
 
-  /** Every port line `i` may still end at, at `end`, with what each costs. */
+  /**
+   * Every port line `i` may still end at, at `end`, with what each costs:
+   * on the sides it may use. A line that holds the reading order, when its
+   * one side is full, may end there CLOSE_PITCH from other plain ends if
+   * it's plain too, and else on the sides across the flow.
+   */
   options(i: number, end: End): Option[] {
     const group = this.groupOf(i, end);
-    if (group) return [{ port: group.port, seed: group.port.seed, cost: 0 }];
+    if (group) {
+      // Only the first line there shows a count.
+      const { line: first, end: firstEnd } = group.members[0]!;
+      const run = Math.max(END_RUN, runOf(this.lines[first]!, firstEnd, group.port.side));
+      return [{ port: group.port, seed: this.seedAt(group.port, run), cost: 0 }];
+    }
     const line = this.lines[i]!;
     const card = line[end];
-    const plain = !line.endMarks?.[end] && !line[`${end}Label`];
-    return this.sidesOf(i, end).flatMap((side) =>
-      this.slotsOf(card, side).flatMap((at) => {
-        const port = this.portAt(card, side, at);
-        if (!port || !this.isFree(port, i, end)) return [];
-        const seed = plain ? this.plainSeed(port) : port.seed;
-        return [{ port, seed, cost: Math.abs(at - this.middleOf(card, side)) * OFF_MIDDLE + port.ray.length }];
-      }),
-    );
+    const on = (sides: readonly Side[], close = false) =>
+      sides.flatMap((side) =>
+        this.slotsOf(card, side).flatMap((at) => {
+          const port = this.portAt(card, side, at);
+          if (!port || !this.isFree(port, i, end, close)) return [];
+          const seed = this.seedAt(port, runOf(line, end, side));
+          return [{ port, seed, cost: Math.abs(at - this.middleOf(card, side)) * OFF_MIDDLE + port.ray.length }];
+        }),
+      );
+    const sides = this.sidesOf(i, end);
+    const options = on(sides);
+    if (options.length > 0 || !this.order.kept[i]) return options;
+    const closer = this.isPlain(i, end) ? on(sides, true) : [];
+    return closer.length > 0 ? closer : on(ACROSS[this.order.direction]);
   }
 
-  /** The first grid point on a port's ray at least PLAIN_RUN from the card, or its seed when none is nearer. */
-  private plainSeed(port: Port): number {
+  /** Whether line `i`'s end at `end` is plain: no mark and no count there, and not shared. */
+  private isPlain(i: number, end: End): boolean {
+    const line = this.lines[i]!;
+    return !this.groupOf(i, end) && !line.endMarks?.[end] && !line[`${end}Label`];
+  }
+
+  /**
+   * The first grid point straight out of a port at least `run` from the
+   * card, or the furthest clear one when none is that far: where a line
+   * ending there may first turn.
+   */
+  private seedAt(port: Port, run: number): number {
     const level = port.side === "top" || port.side === "bottom";
-    return (
-      port.ray.find((cell) => {
-        const p = this.grid.pointOf(cell);
-        return Math.abs(level ? p.y - port.edge.y : p.x - port.edge.x) >= PLAIN_RUN;
-      }) ?? port.seed
-    );
+    const far = (cell: number) => {
+      const p = this.grid.pointOf(cell);
+      return Math.abs(level ? p.y - port.edge.y : p.x - port.edge.x) >= run;
+    };
+    return port.ray.find(far) ?? port.beyond.find(far) ?? port.beyond.at(-1) ?? port.seed;
   }
 
-  /** Whether line `i`'s end may take a port: no other end there, and none nearer than either of the two needs. */
-  isFree(port: Port, i: number, end: End): boolean {
-    return this.freeFor(port, this.ownerOf(i, end), this.spreadOf(i, end, port.side));
+  /**
+   * Whether line `i`'s end may take a port: no other end there, and none
+   * nearer than either of the two needs, or, when `close` and both are
+   * plain, than CLOSE_PITCH.
+   */
+  isFree(port: Port, i: number, end: End, close = false): boolean {
+    const plain = this.isPlain(i, end);
+    return this.freeFor(port, { owner: this.ownerOf(i, end), spread: this.spreadOf(i, end, port.side), plain }, close && plain);
   }
 
   /** Takes a port for line `i`'s end. */
   take(port: Port, i: number, end: End): void {
-    this.claim(port, this.ownerOf(i, end), this.spreadOf(i, end, port.side));
+    this.claim(port, { owner: this.ownerOf(i, end), spread: this.spreadOf(i, end, port.side), plain: this.isPlain(i, end) });
   }
 
   /**
@@ -158,21 +210,22 @@ export class LineEnds {
     return Math.max(END_PITCH, ...lines.map((line) => countSpread(this.lines[line]!, end, side)));
   }
 
-  private freeFor(port: Port, owner: string, spread: number): boolean {
+  private freeFor(port: Port, end: Taken, close = false): boolean {
     const taken = this.taken.get(`${port.card} ${port.side}`);
     if (!taken) return true;
     for (const [at, by] of taken) {
-      if (by.owner === owner && at === port.at) continue;
-      if (Math.abs(at - port.at) < Math.max(spread, by.spread)) return false;
+      if (by.owner === end.owner && at === port.at) continue;
+      const apart = close && by.plain ? CLOSE_PITCH : Math.max(end.spread, by.spread);
+      if (Math.abs(at - port.at) < apart) return false;
     }
     return true;
   }
 
-  private claim(port: Port, owner: string, spread: number): void {
+  private claim(port: Port, end: Taken): void {
     const key = `${port.card} ${port.side}`;
-    const taken = this.taken.get(key) ?? new Map<number, { owner: string; spread: number }>();
+    const taken = this.taken.get(key) ?? new Map<number, Taken>();
     this.taken.set(key, taken);
-    taken.set(port.at, { owner, spread });
+    taken.set(port.at, end);
   }
 
   /**
@@ -231,17 +284,18 @@ export class LineEnds {
     const startIndex = out < 0 ? Math.floor((first - origin) / grid.step + 1e-9) : Math.ceil((first - origin) / grid.step - 1e-9);
     const fixed = level ? grid.columnAt(at) : grid.rowAt(at);
     const ray: number[] = [];
-    for (let k = startIndex; ; k += out) {
+    const beyond: number[] = [];
+    for (let k = startIndex, run = 0; run < MOST_RUN; k += out) {
       const [i, j] = level ? [fixed, k] : [k, fixed];
       if (!grid.inside(i, j)) break;
       const cell = grid.cell(i, j);
       if (grid.blocked[cell]) break;
-      ray.push(cell);
+      (run >= END_RUN ? beyond : ray).push(cell);
       const p = grid.pointOf(cell);
-      if (Math.abs(level ? p.y - edge.y : p.x - edge.x) >= END_RUN) break;
+      run = Math.abs(level ? p.y - edge.y : p.x - edge.x);
     }
     if (ray.length === 0) return undefined;
-    return { card, side, at, edge, seed: ray.at(-1)!, ray };
+    return { card, side, at, edge, seed: ray.at(-1)!, ray, beyond };
   }
 
   /**
@@ -283,10 +337,10 @@ export class LineEnds {
       const target = others.reduce((sum, o) => sum + this.middleOf(o, side), 0) / others.length;
       const ports = this.slotsOf(card, side)
         .map((at) => this.portAt(card, side, at))
-        .filter((port): port is Port => port !== undefined && this.freeFor(port, owner, spread));
+        .filter((port): port is Port => port !== undefined && this.freeFor(port, { owner, spread, plain: false }));
       const port = ports.sort((a, b) => Math.abs(a.at - target) - Math.abs(b.at - target) || a.at - b.at)[0];
       if (!port) continue;
-      this.claim(port, owner, spread);
+      this.claim(port, { owner, spread, plain: false });
       const group: Group = { owner, port, members };
       for (const { line, end } of members) this.groups.set(`${line} ${end}`, group);
     }
@@ -303,6 +357,21 @@ export class LineEnds {
     if (along >= across) return dy < 0 ? "top" : "bottom";
     return dx < 0 ? "left" : "right";
   }
+}
+
+/**
+ * How far a line's end at `end`, on `side`, runs straight out of its card
+ * before it may turn: a plain end PLAIN_RUN, one with a mark END_RUN, and
+ * one with a count past the count, so that the count sits beside that run,
+ * clear of the line wherever it turns.
+ */
+function runOf(line: LayoutLine, end: End, side: Side): number {
+  const count = line[`${end}Label`];
+  if (count) {
+    const along = side === "top" || side === "bottom" ? count.height : count.width;
+    return Math.max(END_RUN, COUNT_OFFSET.card + count.clear + along + LABEL_MARGIN);
+  }
+  return line.endMarks?.[end] ? END_RUN : PLAIN_RUN;
 }
 
 /** Half the widest mark at a line's end, across the line: a triangle's. */

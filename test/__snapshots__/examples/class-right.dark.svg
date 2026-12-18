@@ -188,7 +188,7 @@
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="pupil" data-to="lesson">
 <title>Pupil (1) → Lesson (0..*): takes</title>
-<path d="M448 616 L416 616 Q408 616 408 608 L408 312 Q408 304 400 304 L384 304 Q376 304 376 296 L376 274" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M448 616 L416 616 Q408 616 408 608 L408 320 Q408 312 400 312 L384 312 Q376 312 376 304 L376 274" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M380.5 283 L376 274 L371.5 283" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
 <text x="441.5" y="631" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
@@ -225,10 +225,10 @@
 </g>
 <g class="line" data-id="edges[4]" data-kind="aggregation" data-from="room" data-to="instrument">
 <title>Room (0..1) has Instrument (0..*): holds</title>
-<path d="M410 584 L424 584 Q432 584 432 576 L432 328 Q432 320 440 320 L456 320 Q464 320 464 312 L464 294" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M392 584 L401 579 L410 584 L401 589 Z" fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M410 592 L432 592 Q440 592 440 584 L440 328 Q440 320 448 320 L456 320 Q464 320 464 312 L464 294" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M392 592 L401 587 L410 592 L401 597 Z" fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="426" y="599" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..1</text>
+<text x="426" y="607" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..1</text>
 </g>
 <g class="end-label" data-end="to">
 <text x="478.5" y="308" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
@@ -262,8 +262,8 @@
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>Room (0..1) has Instrument (0..*): holds</title>
-<rect x="408.5" y="550" width="47" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="432" y="564.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">holds</text>
+<rect x="416.5" y="550" width="47" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="440" y="564.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">holds</text>
 </g>
 </g>
 <g class="legend">

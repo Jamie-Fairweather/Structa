@@ -33,9 +33,9 @@ const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;
 /**
  * Places the labels of `lines`, routed along `routes`, among `cards`. Counts
  * go first, each where `showsCount` says it's drawn, as they have only a
- * few spots each; then lines' labels. A count with no spot clear means the
- * labels can't all be placed; a line's label with none asks for room where
- * its route could hold it.
+ * few spots each; then lines' labels. A label with no spot clear asks for
+ * room: a count, room along its end's first run; a line's label, room
+ * where its route could hold it.
  */
 export function placeLabels(
   cards: readonly Box[],
@@ -45,17 +45,20 @@ export function placeLabels(
 ): Labelled {
   const space = new Space(cards, lines, routes);
   const at: { label?: Point; fromLabel?: Point; toLabel?: Point }[] = lines.map(() => ({}));
+  const rooms: Room[] = [];
   for (const [i, line] of lines.entries()) {
     for (const end of ["from", "to"] as const) {
       const size = line[`${end}Label`];
       if (!size || !showsCount(i, end)) continue;
       const box = space.bestCount(i, end, size);
-      if (!box) return { kind: "failed", why: `no spot for ${line.path}.${end}Label` };
+      if (!box) {
+        rooms.push(roomForCount(routes[i]!, end, size));
+        continue;
+      }
       space.place(box);
       at[i]![`${end}Label`] = { x: box.x, y: box.y };
     }
   }
-  const rooms: Room[] = [];
   for (const [i, line] of lines.entries()) {
     if (!line.label) continue;
     const box = space.bestPill(i, line.label);
@@ -220,6 +223,20 @@ function markBox(route: readonly Point[], end: End, mark: MarkSize): Box {
   const a = along(tip, out, across, 0, -mark.width / 2);
   const b = along(tip, out, across, mark.length, mark.width / 2);
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
+}
+
+/**
+ * Where to make room for a count of `size` at a route's `end` that has
+ * nowhere to go: a band across the end's first run, just past its card,
+ * that lengthens the run by the count and its offsets. Everything past the
+ * card along the run moves on: going right or down, what starts past the
+ * card's side; going left or up, the card itself and what starts after it.
+ */
+function roomForCount(route: readonly Point[], end: End, size: EndLabelSize): Room {
+  const { tip, out } = endRun(route, end);
+  const axis = out.x !== 0 ? "x" : "y";
+  const along = axis === "x" ? size.width : size.height;
+  return { axis, at: out[axis] > 0 ? tip[axis] + 1 : tip[axis], size: COUNT_OFFSET.card + size.clear + along + 2 * LABEL_MARGIN };
 }
 
 /**
