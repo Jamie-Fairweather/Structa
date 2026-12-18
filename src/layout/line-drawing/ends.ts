@@ -53,7 +53,7 @@ interface Taken {
 }
 
 /** Lines whose ends meet one card with one mark: they end at one port, and a count there is drawn once. */
-interface Group {
+export interface Group {
   readonly owner: string;
   readonly port: Port;
   /** The lines in it, by index, and the end of each that's in it. */
@@ -109,6 +109,11 @@ export class LineEnds {
   /** The group line `i`'s end is in, if it shares it. */
   groupOf(i: number, end: End): Group | undefined {
     return this.groups.get(`${i} ${end}`);
+  }
+
+  /** Every group of lines that share an end. */
+  everyGroup(): Group[] {
+    return [...new Set(this.groups.values())];
   }
 
   /** Whether line `i` draws its count at `end`: a count at a shared end is drawn by the first line there only. */
@@ -197,6 +202,23 @@ export class LineEnds {
   /** Takes a port for line `i`'s end. */
   take(port: Port, i: number, end: End): void {
     this.claim(port, { owner: this.ownerOf(i, end), spread: this.spreadOf(i, end, port.side), plain: this.isPlain(i, end) });
+  }
+
+  /**
+   * Takes every slot between the two ends of line `i`, a loop, on their
+   * side of its card: no other line ends inside the loop, where it would
+   * have to cross it on its way out.
+   */
+  takeBetween(from: Port, to: Port, i: number): void {
+    for (const at of this.slotsOf(from.card, from.side)) {
+      if (at > Math.min(from.at, to.at) && at < Math.max(from.at, to.at)) this.claim({ ...from, at }, { owner: `${i} loop`, spread: END_PITCH, plain: false });
+    }
+  }
+
+  /** Whether no end is taken between two ports on one side of a card. */
+  noneBetween(from: Port, to: Port): boolean {
+    const taken = this.taken.get(`${from.card} ${from.side}`);
+    return !taken || [...taken.keys()].every((at) => at <= Math.min(from.at, to.at) || at >= Math.max(from.at, to.at));
   }
 
   /**

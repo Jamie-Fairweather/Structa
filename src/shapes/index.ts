@@ -16,7 +16,6 @@ import {
   type ErEdge,
   type FlowEdge,
   type FlowNode,
-  type Status,
   type TableNode,
 } from "../input";
 import type { LayoutLine, PortSpan } from "../layout";
@@ -115,7 +114,7 @@ export type EndMark = keyof typeof LINE_ENDS;
  * `to` end where it reaches the card its `to` names; which cards those are
  * is given alongside, by their indexes.
  */
-export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys" | "endMarks"> {
+export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys" | "endMarks" | "status"> {
   readonly id: string;
   /** A flowchart's line, the relationship a class line shows, how one part of a system talks to another, or a relationship between tables. */
   readonly kind: LineKind;
@@ -129,7 +128,6 @@ export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys" 
   readonly marks: { readonly from?: EndMark; readonly to?: EndMark };
   /** A relationship's crow's-foot ends: how many rows at each end go with one at the other. */
   readonly ends?: { readonly from: Cardinality; readonly to: Cardinality };
-  readonly status?: Status;
   readonly emphasis: boolean;
   /** Sized here; ELK places it. */
   readonly label?: LineLabel;

@@ -6,30 +6,42 @@
  * search (`search.ts`) that keeps them short, with few bends, off each
  * other and a little way from cards. Each end meets its card at a slot on
  * one of its sides (`ends.ts`), spread from the other ends there, and runs
- * straight out of it past the mark at its end; lines that share a mark end
- * at one slot. A line from a card to itself loops out of one side
- * (`loops.ts`). Loops are drawn first, then the other lines, shortest
- * first, each round the ones before it. Last, counts go beside their ends
- * and labels on their lines (`labels.ts`).
+ * straight out of it past the mark at its end. Lines that share a mark end
+ * at one slot and run into it as one tree (`trees.ts`). Lines of different
+ * statuses never run along one stretch, so their colours never blend; they
+ * may cross. A shared end's straight run out of its card is kept for its
+ * lines' status before any line is drawn. A line from a card to itself
+ * loops out of one side (`loops.ts`). Loops are drawn first, then the other
+ * lines, shortest first, each round the ones before it. Last, counts go
+ * beside their ends and labels on their lines (`labels.ts`).
  */
 import type { Point } from "../../geometry";
 import { boxOf, normalise } from "../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard, Room, RoutedLine, Scene } from "../model";
 import type { ReadingOrder } from "../reading-order";
-import { LineEnds, IN, OUT, type End, type Option } from "./ends";
-import { Grid } from "./grid";
+import { LineEnds, IN, OUT, type End, type Group, type Option, type Port } from "./ends";
+import { Grid, laneOf } from "./grid";
 import { placeLabels } from "./labels";
-import { routeLoop } from "./loops";
-import { Searcher, type Window } from "./search";
+import { loopRoom, routeLoop } from "./loops";
+import { Searcher, type Terminal, type Window } from "./search";
+import { Trees } from "./trees";
 
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
 const SEARCH_MARGIN = 40;
 
-/** The lines drawn; or room to make first, for labels with nowhere to go; or, when room can't help, nothing. */
+/** The lines drawn; or room to make first, for loops or labels with nowhere to go; or, when room can't help, nothing. */
 export type Drawn<C, L> =
   | { readonly kind: "drawn"; readonly scene: Scene<C, L, never> }
   | { readonly kind: "room"; readonly rooms: readonly Room[] }
   | { readonly kind: "failed"; readonly why: string };
+
+/**
+ * Where one end of a line may go: onto the tree of the group it shares the
+ * end with, once a line of the group is drawn; or else to one of its ports.
+ */
+type EndChoice =
+  | { readonly kind: "tree"; readonly group: Group; readonly terminals: readonly Terminal[] }
+  | { readonly kind: "ports"; readonly group?: Group; readonly options: readonly Option[]; readonly terminals: readonly Terminal[] };
 
 /**
  * Routes every line round `cards`, and places its labels, keeping the
@@ -41,14 +53,21 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
   const grid = new Grid(boxes);
   const ends = new LineEnds(grid, cards, lines, order);
   const searcher = new Searcher(grid);
+  const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
-  /** For each line end that shares a port: the grid points its group's lines run through, level and upright. */
-  const groupRuns = new Map<string, Map<number, number>>();
+
+  // Each shared end's straight run out of its card is kept for its group's lane from the start, so no
+  // line of another status, drawn first, runs along it and leaves the group nowhere to end.
+  for (const { members } of ends.everyGroup()) {
+    const { line, end } = members[0]!;
+    const { cells, level } = straightRun(ends.options(line, end)[0]!);
+    grid.holdLane(cells, level, laneOf(lines[line]!.status));
+  }
 
   for (const [i, line] of lines.entries()) {
     if (line.from !== line.to) continue;
     const route = routeLoop(grid, ends, line, i, order.direction);
-    if (!route) return { kind: "failed", why: `no room for the loop ${line.path}` };
+    if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction)] };
     routes[i] = route;
   }
   const middle = (card: number) => ({ x: cards[card]!.x + cards[card]!.card.width / 2, y: cards[card]!.y + cards[card]!.card.height / 2 });
@@ -58,31 +77,40 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
     .filter(({ line }) => line.from !== line.to)
     .sort((a, b) => reach(a.line) - reach(b.line) || a.i - b.i);
   for (const { line, i } of shortestFirst) {
-    const starts = ends.options(i, "from");
-    const goals = ends.options(i, "to");
-    if (starts.length === 0 || goals.length === 0) return { kind: "failed", why: `no free end for ${line.path}` };
-    const groups = (["from", "to"] as const).flatMap((end) => {
-      const owner = ends.groupOf(i, end)?.owner;
-      return owner ? [groupRuns.get(owner) ?? groupRuns.set(owner, new Map()).get(owner)!] : [];
-    });
-    const shared = (cell: number, level: boolean) => groups.reduce((sum, runs) => sum + (runs.get(cell * 2 + (level ? 1 : 0)) ?? 0), 0);
-    const search = (window: Window) =>
-      searcher.route(
-        starts.map(({ port, seed, cost }) => ({ cell: seed, dir: OUT[port.side], cost })),
-        goals.map(({ port, seed, cost }) => ({ cell: seed, dir: IN[port.side], cost })),
-        window,
-        shared,
-      );
-    const found = search(windowRound(grid, [...starts, ...goals])) ?? search({ i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 });
+    const lane = laneOf(line.status);
+    const choose = (end: End): EndChoice => {
+      const group = ends.groupOf(i, end);
+      if (group && trees.has(group.owner)) return { kind: "tree", group, terminals: trees.terminals(group.owner, end) };
+      const options = ends.options(i, end).filter((option) => rayInLane(grid, option, lane));
+      const way = end === "from" ? OUT : IN;
+      const terminals = options.map(({ port, seed, cost }) => ({ cell: seed, dir: way[port.side], cost }));
+      return { kind: "ports", ...(group ? { group } : {}), options, terminals };
+    };
+    const [from, to] = [choose("from"), choose("to")];
+    if (from.terminals.length === 0 || to.terminals.length === 0) return { kind: "failed", why: `no free end for ${line.path}` };
+    // The line may end on its own trees, but never runs through them.
+    const own = [from, to].flatMap((choice) => (choice.kind === "tree" ? [choice.group.owner] : []));
+    const keeps = { lane, closed: (cell: number) => own.some((owner) => trees.holds(owner, cell)) };
+    const search = (window: Window) => searcher.route(from.terminals, to.terminals, window, keeps);
+    const found =
+      search(windowRound(grid, [...from.terminals, ...to.terminals])) ?? search({ i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 });
     if (!found) return { kind: "failed", why: `no route for ${line.path}` };
-    const [start, goal] = [starts[found.start]!.port, goals[found.goal]!.port];
-    ends.take(start, i, "from");
-    ends.take(goal, i, "to");
-    const onGrid = [grid.pointOf(start.ray[0]!), ...found.cells.map((cell) => grid.pointOf(cell)), grid.pointOf(goal.ray[0]!)];
-    grid.markRoute(straightened(onGrid), (cell, level) => {
-      for (const runs of groups) runs.set(cell * 2 + (level ? 1 : 0), (runs.get(cell * 2 + (level ? 1 : 0)) ?? 0) + 1);
-    });
+
+    const { cells } = found;
+    const portOf = (choice: EndChoice, k: number): Port => (choice.kind === "tree" ? choice.group.port : choice.options[k]!.port);
+    const [start, goal] = [portOf(from, found.start), portOf(to, found.goal)];
+    if (from.kind === "ports") ends.take(start, i, "from");
+    if (to.kind === "ports") ends.take(goal, i, "to");
+    // Where the line meets a tree, it runs on along it to the tree's port.
+    const lead = from.kind === "tree" ? trees.toSeed(from.group.owner, cells[0]!).reverse() : [];
+    const tail = to.kind === "tree" ? trees.toSeed(to.group.owner, cells.at(-1)!) : [];
+    const onGrid = [start.ray[0]!, ...lead, ...cells, ...tail, goal.ray[0]!].map((cell) => grid.pointOf(cell));
     routes[i] = straightened([start.edge, ...onGrid, goal.edge]);
+    // Only what the line adds is marked: along its trees, it's drawn over lines already there.
+    const added = [...(from.kind === "ports" ? [start.ray[0]!] : []), ...cells, ...(to.kind === "ports" ? [goal.ray[0]!] : [])];
+    grid.markRoute(straightened(added.map((cell) => grid.pointOf(cell))), lane);
+    if (from.group) trees.grow(from.group.owner, cells, IN[start.side]);
+    if (to.group) trees.grow(to.group.owner, [...cells].reverse(), IN[goal.side]);
   }
 
   const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end));
@@ -92,13 +120,27 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
 }
 
 /**
- * The columns and rows a line's search looks in first: round all the ports
- * it may use, SEARCH_MARGIN steps further each way.
+ * Whether a line in `lane` may end at a port: no line of another lane runs
+ * along the straight run out of the port to where the line may first turn.
  */
-function windowRound(grid: Grid, options: readonly Option[]): Window {
-  const cells = options.map(({ seed }) => seed);
-  const is = cells.map((cell) => grid.column(cell));
-  const js = cells.map((cell) => grid.row(cell));
+function rayInLane(grid: Grid, option: Option, lane: number): boolean {
+  const { cells, level } = straightRun(option);
+  return cells.every((cell) => grid.inLane(cell, level, lane));
+}
+
+/** The grid points a line ending at a port runs straight through, out to where it may first turn, and whether they run level. */
+function straightRun({ port, seed }: Option): { cells: readonly number[]; level: boolean } {
+  const run = [...port.ray, ...port.beyond];
+  return { cells: run.slice(0, run.indexOf(seed) + 1), level: port.side === "left" || port.side === "right" };
+}
+
+/**
+ * The columns and rows a line's search looks in first: round all the
+ * places it may start and end, SEARCH_MARGIN steps further each way.
+ */
+function windowRound(grid: Grid, terminals: readonly Terminal[]): Window {
+  const is = terminals.map(({ cell }) => grid.column(cell));
+  const js = terminals.map(({ cell }) => grid.row(cell));
   return {
     i0: Math.max(0, Math.min(...is) - SEARCH_MARGIN),
     j0: Math.max(0, Math.min(...js) - SEARCH_MARGIN),

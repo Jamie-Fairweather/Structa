@@ -1,12 +1,14 @@
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
+import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules";
 import {
   alongRuns,
   cardById,
   cards,
   distanceOutside,
   distanceToRoute,
+  distanceToShape,
   drawnTextBoxes,
   endLabels,
   fontsDoc,
@@ -17,6 +19,8 @@ import {
   pills,
   svgDoc,
   type Box,
+  type EndMark,
+  type Point,
 } from "./helpers/svg";
 
 /**
@@ -105,15 +109,15 @@ function cardBounds(doc: Document): Box {
 
 /**
  * The picture of `input`, drawn by `draw`, once it's checked to be packed:
- * its cards fill a box at least a tenth smaller than ELK's cards do, laid
- * out with every card in one area box, as ELK lays out every diagram with
- * area boxes.
+ * its cards fill a box at most `most` the size of ELK's cards' box, a tenth
+ * smaller unless said, laid out with every card in one area box, as ELK lays
+ * out every diagram with area boxes.
  */
-async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc): Promise<Document> {
+async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
   const doc = await draw(input);
   const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
   const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
-  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(0.9 * theirs.width * theirs.height);
+  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
   return doc;
 }
 
@@ -236,6 +240,290 @@ describe("the compact layout's shape", () => {
   it("draws the same picture every time", async () => {
     const input = library("down");
     expect((await render(input, { embedFonts: false })).svg).toBe((await render(input, { embedFonts: false })).svg);
+  });
+});
+
+/** A run of a route between two of its points, level or upright: where it is across, and the stretch it covers along. */
+interface Run {
+  readonly level: boolean;
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A route's level and upright runs, its bends squared off at their control points. */
+function runsOf(route: readonly Point[]): Run[] {
+  return route.slice(1).flatMap((b, k): Run[] => {
+    const a = route[k]!;
+    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 0.01) return [{ level: true, at: a.y, from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) }];
+    if (Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) > 0.01) return [{ level: false, at: a.x, from: Math.min(a.y, b.y), to: Math.max(a.y, b.y) }];
+    return [];
+  });
+}
+
+/** How long a stretch two routes run along together. */
+function sharedStretch(a: readonly Point[], b: readonly Point[]): number {
+  let shared = 0;
+  for (const r of runsOf(a)) {
+    for (const s of runsOf(b)) {
+      if (r.level !== s.level || Math.abs(r.at - s.at) > 0.5) continue;
+      shared += Math.max(0, Math.min(r.to, s.to) - Math.max(r.from, s.from));
+    }
+  }
+  return shared;
+}
+
+/**
+ * How far two routes into one point run together from it, back along both:
+ * the stretch next to their shared end that they both cover, to the half
+ * pixel.
+ */
+function sharedFromEnd(a: readonly Point[], b: readonly Point[]): number {
+  const back = alongRuns([...a].reverse());
+  const together = back.findIndex((p) => distanceToRoute(p, b) > 0.5);
+  return (together === -1 ? back.length : together) / 2;
+}
+
+describe("the compact layout's inheritance trees", () => {
+  /** A garden's tools: kinds of tool under one parent, some sharpenable, kept in a shed by a gardener. */
+  function tools(direction: Direction) {
+    const kinds = ["Spade", "Rake", "Hoe", "Trowel", "Shears", "Loppers"];
+    const sharp = ["spade", "hoe", "shears", "loppers"];
+    return {
+      type: "class",
+      direction,
+      nodes: [
+        { id: "tool", label: "Tool", abstract: true, properties: [{ text: "name: string" }, { text: "weight: Grams" }] },
+        { id: "sharpenable", label: "Sharpenable", stereotype: "interface", methods: [{ text: "sharpen(stone: Whetstone): void" }] },
+        ...kinds.map((label) => ({ id: label.toLowerCase(), label, properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
+        { id: "shed", label: "Shed", properties: [{ text: "padlock: Code" }] },
+        { id: "gardener", label: "Gardener", properties: [{ text: "name: string" }] },
+        { id: "whetstone", label: "Whetstone" },
+      ],
+      edges: [
+        ...kinds.map((label) => ({ from: label.toLowerCase(), to: "tool", kind: "inherits" })),
+        ...sharp.map((id) => ({ from: id, to: "sharpenable", kind: "implements" })),
+        { from: "shed", to: "tool", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" },
+        { from: "gardener", to: "shed", kind: "association", label: "keeps", fromLabel: "1", toLabel: "1..2" },
+        { from: "gardener", to: "whetstone", kind: "dependency", label: "sharpens with" },
+      ],
+    };
+  }
+
+  it.each<Direction>(["down", "right"])(
+    "joins the lines into each parent under one triangle and runs them in as one tree, clear of the cards, %s",
+    async (direction) => {
+      const doc = await packed(tools(direction));
+
+      expect(linesClearOfCards.breaches(doc)).toEqual([]);
+      for (const [parent, kind, children] of [
+        ["tool", "inherits", 6],
+        ["sharpenable", "implements", 4],
+      ] as const) {
+        const into = lines(doc).filter((line) => line.getAttribute("data-to") === parent && line.getAttribute("data-kind") === kind);
+        expect(into).toHaveLength(children);
+        const parts = into.map((line) => ({ id: line.getAttribute("data-from")!, ...lineParts(line) }));
+        // One triangle, drawn once over another, its tip on the parent.
+        expect(new Set(parts.map(({ end }) => end!.element.getAttribute("d"))).size, `${parent}'s triangles`).toBe(1);
+        expect(distanceToShape(parts[0]!.end!.tip, cardById(doc, parent))).toBeLessThanOrEqual(1);
+        for (const [k, a] of parts.entries()) {
+          for (const b of parts.slice(k + 1)) {
+            const what = `${a.id} and ${b.id} into ${parent}`;
+            // From the triangle they run as one trunk, then part and never meet again.
+            const together = sharedFromEnd(a.route, b.route);
+            expect(together, `${what} share a trunk`).toBeGreaterThanOrEqual(8);
+            expect(sharedStretch(a.route, b.route), `${what} share no more than their trunk`).toBeLessThanOrEqual(together + 1);
+            const apart = alongRuns([...a.route].reverse()).slice(together * 2 + 2);
+            expect(
+              apart.filter((p) => distanceToRoute(p, b.route) < 0.5),
+              `${what} meet only where they join`,
+            ).toEqual([]);
+          }
+        }
+      }
+    },
+  );
+});
+
+describe("the compact layout's loops", () => {
+  /** A choir: sections split into smaller sections, singers mentoring singers and songs in medleys of songs. */
+  function choir(direction: Direction) {
+    return {
+      type: "class",
+      direction,
+      nodes: [
+        { id: "choir", label: "Choir", properties: [{ text: "name: string" }] },
+        { id: "section", label: "Section", properties: [{ text: "voice: Voice" }, { text: "seats: int" }] },
+        { id: "singer", label: "Singer", properties: [{ text: "name: string" }, { text: "range: Range" }] },
+        { id: "song", label: "Song", properties: [{ text: "title: string" }] },
+        { id: "concert", label: "Concert", properties: [{ text: "on: Date" }] },
+        { id: "hall", label: "Hall" },
+        { id: "conductor", label: "Conductor" },
+      ],
+      edges: [
+        { from: "choir", to: "section", kind: "composition", fromLabel: "1", toLabel: "1..*" },
+        { from: "section", to: "singer", kind: "aggregation", label: "seats", fromLabel: "1", toLabel: "0..*" },
+        { from: "section", to: "section", kind: "composition", label: "splits into", fromLabel: "1", toLabel: "0..*" },
+        { from: "singer", to: "singer", kind: "association", label: "mentors", fromLabel: "0..1", toLabel: "0..*" },
+        { from: "song", to: "song", kind: "dependency" },
+        { from: "choir", to: "concert", kind: "association", label: "gives" },
+        { from: "concert", to: "song", kind: "association", label: "includes", toLabel: "1..*" },
+        { from: "concert", to: "hall", kind: "association", label: "held in" },
+        { from: "conductor", to: "choir", kind: "association", label: "leads" },
+        { from: "conductor", to: "song", kind: "dependency", label: "picks" },
+      ],
+    };
+  }
+
+  it.each<Direction>(["down", "right"])("loops a card's line to itself out and back, clear of the card and every label, %s", async (direction) => {
+    const doc = await packed(choir(direction), fontsDoc);
+
+    expect(labelsClear.breaches(doc)).toEqual([]);
+    expect(linesClearOfCards.breaches(doc)).toEqual([]);
+    const loops = lines(doc).filter((line) => line.getAttribute("data-from") === line.getAttribute("data-to"));
+    expect(loops).toHaveLength(3);
+    // How far each kind of mark reaches from its tip at full size, as other lines draw it.
+    const reachOf = (mark: EndMark) => Math.max(...mark.corners.map((c) => Math.hypot(c.x - mark.tip.x, c.y - mark.tip.y)));
+    const fullSize = new Map(
+      lines(doc)
+        .filter((line) => !loops.includes(line))
+        .flatMap((line) => [lineParts(line).start, lineParts(line).end])
+        .flatMap((mark) => (mark ? [[mark.shape, reachOf(mark)] as const] : [])),
+    );
+    for (const line of loops) {
+      const id = line.getAttribute("data-from")!;
+      const card = cardById(doc, id);
+      const box = outlineBox(card);
+      const [from, to] = lineEnds(line);
+      const { route, start, end } = lineParts(line);
+      // Both ends on the card, apart.
+      for (const p of [from, to]) expect(distanceToShape(p, card), `${id}'s loop ends on it`).toBeLessThanOrEqual(1);
+      expect(Math.hypot(from.x - to.x, from.y - to.y), `${id}'s loop's ends apart`).toBeGreaterThanOrEqual(16);
+      // Out of the card and clear of it all the way round, far enough out to be seen.
+      const along = alongRuns(route);
+      expect(
+        along.filter((p) => distanceOutside(p, box) === 0 && distanceToShape(p, card) > 0.5),
+        `${id}'s loop clear of its card`,
+      ).toEqual([]);
+      expect(Math.max(...along.map((p) => distanceOutside(p, box))), `${id}'s loop goes out`).toBeGreaterThanOrEqual(24);
+      // Each mark is whole: the loop runs straight out of the card past it before it bends.
+      for (const mark of [start, end].filter((m) => m !== undefined)) expect(reachOf(mark), `${id}'s ${mark.shape} at full size`).toBeCloseTo(fullSize.get(mark.shape)!, 1);
+    }
+  });
+});
+
+describe("the compact layout's statuses", () => {
+  /**
+   * A library's systems changing: callers and services calling the same few
+   * others, the calls new, changed, going or staying, so lines of every
+   * status crowd the same gaps.
+   */
+  function changes(direction: Direction) {
+    const statuses = ["new", "changed", "removed", "unchanged", undefined] as const;
+    const status = (k: number) => (statuses[k % 5] ? { status: statuses[k % 5] } : {});
+    const callers = ["Kiosk", "Website", "App"];
+    const services = ["Loans", "Holds", "Fines", "Search", "Events", "Rooms", "Print", "Members"];
+    return {
+      type: "architecture",
+      direction,
+      nodes: [
+        ...callers.map((label, i) => ({ id: label.toLowerCase(), label, kind: "ui", ...status(i) })),
+        { id: "api", label: "Lending API", kind: "api", status: "changed" },
+        ...services.map((label, i) => ({ id: label.toLowerCase(), label: `${label} service`, kind: "service", ...status(i + 2) })),
+        { id: "db", label: "Library database", kind: "database" },
+        { id: "queue", label: "Event queue", kind: "queue", status: "new" },
+      ],
+      edges: [
+        ...callers.map((label, i) => ({ from: label.toLowerCase(), to: "api", ...status(i) })),
+        ...services.map((label, i) => ({ from: "api", to: label.toLowerCase(), ...status(i + 1) })),
+        ...services.slice(0, 3).map((label, i) => ({ from: label.toLowerCase(), to: "db", ...status(i + 3) })),
+        ...services.slice(2, 4).map((label, i) => ({ from: label.toLowerCase(), to: "queue", kind: "async", ...status(i) })),
+      ],
+    };
+  }
+
+  /**
+   * An allotment's first `count` things, nearly every two of them joined,
+   * the lines new, changed, removed and unchanged in turn: so many lines
+   * that, left to themselves, some of different statuses would run along
+   * one stretch where they bend. A pair is left out when its places, the
+   * first plus twice the second, leave `skip` over when divided by `every`.
+   */
+  function allotment(direction: Direction, count: number, every: number, skip: number) {
+    const statuses = ["new", "changed", "removed", "unchanged"];
+    const ids = ["allotment", "bed", "plot", "shed", "path", "gate", "pond", "hedge", "fence"].slice(0, count);
+    const pairs = ids.flatMap((a, i) => ids.flatMap((b, j) => (j > i && (i + 2 * j) % every !== skip ? [{ from: a, to: b }] : [])));
+    return {
+      type: "class",
+      direction,
+      nodes: ids.map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), properties: [{ text: "size: Metres" }] })),
+      edges: pairs.map((pair, k) => ({ ...pair, kind: "association", status: statuses[k % 4] })),
+    };
+  }
+
+  /** Every two lines of different statuses in a picture, a line with none counted as unchanged, and how long a stretch they share. */
+  function blends(doc: Document): string[] {
+    const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id")!, status: line.getAttribute("data-status") ?? "unchanged", route: lineParts(line).route }));
+    return drawn.flatMap((a, k) =>
+      drawn
+        .slice(k + 1)
+        .filter((b) => a.status !== b.status && sharedStretch(a.route, b.route) > 1)
+        .map((b) => `${a.id} (${a.status}) along ${b.id} (${b.status})`),
+    );
+  }
+
+  it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch in a change map, %s", async (direction) => {
+    expect(blends(await packed(changes(direction)))).toEqual([]);
+  });
+
+  it.each<[Direction, number, number, number]>([
+    ["down", 9, 4, 0],
+    ["right", 6, 4, 1],
+  ])("never runs lines of different statuses along one stretch, even crowded, %s", async (direction, count, every, skip) => {
+    expect(blends(await packed(allotment(direction, count, every, skip)))).toEqual([]);
+  });
+
+  /**
+   * A bike hire's fleet, going right: two changed lines meet Rentable under
+   * one triangle, where a removed line, drawn before either, would run along
+   * the triangle's one way out and leave them nowhere to end.
+   */
+  const fleet = {
+    type: "class",
+    direction: "right",
+    nodes: [
+      { id: "dock", label: "Dock", properties: [{ text: "bays: int" }] },
+      { id: "rentable", label: "Rentable" },
+      { id: "ebike", label: "Ebike" },
+      { id: "chargeable", label: "Chargeable", properties: [{ text: "charge: Percent" }] },
+      { id: "bike", label: "Bike" },
+      { id: "trailer", label: "Trailer", properties: [{ text: "load: Kilograms" }, { text: "hitch: Hitch" }] },
+      { id: "tandem", label: "Tandem", properties: [{ text: "seats: int" }] },
+    ],
+    edges: [
+      { from: "ebike", to: "rentable", kind: "implements", label: "owns" },
+      { from: "bike", to: "bike", kind: "aggregation", status: "new" },
+      { from: "bike", to: "rentable", kind: "dependency", status: "removed" },
+      { from: "ebike", to: "chargeable", kind: "implements" },
+      { from: "dock", to: "dock", kind: "composition", status: "changed", label: "uses" },
+      { from: "bike", to: "trailer", kind: "implements", status: "new", fromLabel: "1", toLabel: "0..*" },
+      { from: "tandem", to: "rentable", kind: "implements", status: "changed" },
+      { from: "trailer", to: "tandem", kind: "aggregation", status: "changed" },
+      { from: "ebike", to: "rentable", kind: "implements", status: "changed", label: "owns" },
+      { from: "tandem", to: "dock", kind: "implements", label: "uses" },
+    ],
+  };
+
+  it("keeps a shared triangle's way out for its own status, so a line of another drawn first can't take it", async () => {
+    // ELK's own picture of the fleet, kept when the lines can't all be drawn, already fills under nine
+    // tenths of the area box's, so the packed picture must beat three quarters of it.
+    const doc = await packed(fleet, fontsDoc, 0.75);
+
+    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    expect(blends(doc)).toEqual([]);
+    const changed = lines(doc).filter((line) => line.getAttribute("data-to") === "rentable" && line.getAttribute("data-status") === "changed");
+    expect(changed).toHaveLength(2);
+    expect(new Set(changed.map((line) => lineParts(line).end!.element.getAttribute("d"))).size, "one triangle").toBe(1);
   });
 });
 

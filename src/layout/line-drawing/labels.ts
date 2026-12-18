@@ -35,7 +35,7 @@ const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;
  * go first, each where `showsCount` says it's drawn, as they have only a
  * few spots each; then lines' labels. A label with no spot clear asks for
  * room: a count, room along its end's first run; a line's label, room
- * where its route could hold it.
+ * where its route could hold it, or for a loop, room past the loop.
  */
 export function placeLabels(
   cards: readonly Box[],
@@ -67,7 +67,7 @@ export function placeLabels(
       at[i]!.label = { x: box.x, y: box.y };
       continue;
     }
-    const room = roomFor(routes[i]!, line.label, cards);
+    const room = line.from === line.to ? roomForLoop(routes[i]!, line.label) : roomFor(routes[i]!, line.label, cards);
     if (!room) return { kind: "failed", why: `no room for ${line.path}.label` };
     rooms.push(room);
   }
@@ -264,6 +264,19 @@ function roomFor(route: readonly Point[], size: Size, cards: readonly Box[]): Ro
   if (!along) return undefined;
   const level = along.a.y === along.b.y;
   return { axis: level ? "y" : "x", at: level ? along.a.y : along.a.x, size: (level ? size.height : size.width) + 4 * LABEL_MARGIN };
+}
+
+/**
+ * Where to make room for the label of a loop, `route`, that has nowhere to
+ * go: a band along the loop's middle run, the one along its card's side,
+ * as wide as the label reaches past the run. Everything past the run moves
+ * on: past the card's right or bottom, what's beyond the loop; before its
+ * left or top, the card itself and what's after it.
+ */
+function roomForLoop(route: readonly Point[], size: Size): Room {
+  const [a, b] = [route[1]!, route[2]!];
+  const level = a.y === b.y;
+  return { axis: level ? "y" : "x", at: level ? a.y : a.x, size: (level ? size.height : size.width) / 2 + 2 * LABEL_MARGIN };
 }
 
 /** A band across the run from `a` to `b`, where it could hold a label of `size` once the band opens; none when cards beside it reach every place. */
