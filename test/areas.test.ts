@@ -6,6 +6,7 @@ import { problems } from "./helpers/errors";
 import {
   allElements,
   alongRuns,
+  areaBoxes,
   badgeBox,
   byClassIn,
   cardById,
@@ -664,26 +665,6 @@ describe("area tags", () => {
     expect(Number(tagText.getAttribute("font-size"))).toBeLessThan(Number(label.getAttribute("font-size")));
   });
 });
-
-/** Each area box drawn, in drawing order: its area's id and parent, its box, and its name with what's behind it. */
-function areaBoxes(doc: Document) {
-  const names = allElements(doc).filter((el) => el.getAttribute("class") === "area-name");
-  return allElements(doc)
-    .filter((el) => el.getAttribute("class") === "area")
-    .map((area) => {
-      const id = area.getAttribute("data-area")!;
-      const name = names.find((el) => el.getAttribute("data-area") === id)!;
-      return {
-        area,
-        id,
-        parent: area.getAttribute("data-parent") ?? undefined,
-        rect: byClassIn(area, "area-box")[0]!,
-        box: rectBox(byClassIn(area, "area-box")[0]!),
-        name: name.getElementsByTagName("text")[0]!,
-        backing: name.getElementsByTagName("rect")[0]!,
-      };
-    });
-}
 
 /** Whether `inner` lies inside `outer`, `margin` px clear of its edges. */
 function inside(inner: { x: number; y: number; width: number; height: number }, outer: typeof inner, margin = 0): boolean {
