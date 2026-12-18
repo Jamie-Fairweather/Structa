@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
-import { HARD_RULES } from "./helpers/hard-rules";
-import { svgDoc } from "./helpers/svg";
+import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 
 /**
  * The layout's hard rules hold on every example and every large layout test
@@ -31,7 +30,7 @@ describe.each(diagrams.flatMap(({ name, input }) => [false, true].map((groupArea
   "the hard rules on $name ($way)",
   ({ name, input, groupAreas, way }) => {
     let drawn: Promise<Document> | undefined;
-    const doc = () => (drawn ??= svgDoc({ ...input, groupAreas }));
+    const doc = () => (drawn ??= hardRulesDoc({ ...input, groupAreas }));
 
     for (const rule of HARD_RULES) {
       const known = KNOWN_BREACHES.has(`${name} (${way}): ${rule.name}`);

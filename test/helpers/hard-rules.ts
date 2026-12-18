@@ -1,20 +1,26 @@
 import type { Document, Element } from "@xmldom/xmldom";
+import { render } from "../../src/index";
 import {
   alongRuns,
   areaBoxes,
   badgeBox,
+  byClassIn,
   cardExtent,
   cards,
   connectors,
   depthInShape,
   distanceOutside,
   drawnPoints,
+  drawnTextBoxes,
+  endLabels,
   lines,
   outlineBox,
   overlaps,
   parsePath,
+  parseSvg,
   pills,
   rectBox,
+  svgDoc,
   tagBox,
   type Box,
   type Point,
@@ -92,20 +98,49 @@ function routeOf(el: Element): Point[] {
   return parsePath(el.getElementsByTagName("path")[0]!.getAttribute("d")!).flatMap((c) => c.points);
 }
 
-/** No line label's pill overlaps a card (its badge and tag included) or another line's pill. */
+/**
+ * No line label overlaps a card (its badge and tag included) or another
+ * label. A line's labels are the pill in its middle and the counts beside
+ * its ends. Counts are measured in the fonts the SVG embeds, so a picture
+ * with any must be drawn with its fonts: see {@link hardRulesDoc}.
+ */
 export const labelsClear: HardRule = {
   name: "no line label overlaps a card or another label",
   breaches(doc) {
     const extents = cards(doc).map((card) => ({ id: idOf(card), box: cardExtent(card) }));
-    const all = pills(doc);
+    const labels = [
+      ...pills(doc).map((pill) => ({ name: `${pill.line}'s label`, box: pill.box })),
+      ...countsOf(doc).map((count) => ({ name: `${count.line}'s ${count.end} count`, box: count.box })),
+    ];
     return [
-      ...all.flatMap((pill) => extents.filter((card) => overlaps(pill.box, card.box)).map((card) => `${pill.line}'s label overlaps ${card.id}`)),
-      ...pairs(all)
+      ...labels.flatMap((label) => extents.filter((card) => overlaps(label.box, card.box)).map((card) => `${label.name} overlaps ${card.id}`)),
+      ...pairs(labels)
         .filter(([a, b]) => overlaps(a.box, b.box))
-        .map(([a, b]) => `${a.line}'s label overlaps ${b.line}'s label`),
+        .map(([a, b]) => `${a.name} overlaps ${b.name}`),
     ];
   },
 };
+
+/** Every count drawn beside a line's end: which line, which end, and the box its text is drawn in. */
+function countsOf(doc: Document): { line: string; end: string; box: Box }[] {
+  if (!hasCounts(doc)) return [];
+  const boxes = drawnTextBoxes(doc);
+  return lines(doc).flatMap((line) => [...endLabels(doc, line, boxes)].map(([end, { box }]) => ({ line: nameOf(line), end, box })));
+}
+
+function hasCounts(doc: Document): boolean {
+  return lines(doc).some((line) => byClassIn(line, "end-label").length > 0);
+}
+
+/**
+ * Draws a diagram for the hard rules to check: without fonts, as structural
+ * tests do, unless it has counts at its lines' ends, which are measured in
+ * the fonts the SVG embeds. Fonts change only what's embedded, not the layout.
+ */
+export async function hardRulesDoc(input: object): Promise<Document> {
+  const doc = await svgDoc(input);
+  return hasCounts(doc) ? parseSvg((await render(input)).svg) : doc;
+}
 
 /** No line, and no note's connector, runs under an area's name, with the area boxes drawn. Without them there are no names, and nothing to break. */
 export const areaNamesClear: HardRule = {

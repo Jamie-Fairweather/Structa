@@ -14,7 +14,7 @@ import {
   depthInShape,
   distanceOutside,
   distanceToShape,
-  drawnTextBoxes,
+  endLabels,
   lineEnds,
   lineParts,
   lines,
@@ -25,9 +25,7 @@ import {
   rectBox,
   svgDoc,
   titleOf,
-  type Box,
   type EndMark,
-  type Point,
 } from "./helpers/svg";
 
 const KINDS = ["inherits", "implements", "composition", "aggregation", "association", "dependency"] as const;
@@ -438,24 +436,6 @@ describe("loops of parents", () => {
     ]);
   });
 });
-
-/** A line's end labels: each one's group, its texts and the box its text is drawn in. The SVG must embed its fonts, so text can be measured. */
-function endLabels(doc: Document, line: Element): Map<string, { group: Element; texts: Element[]; box: Box }> {
-  const boxes = drawnTextBoxes(doc);
-  return new Map(
-    byClassIn(line, "end-label").map((group) => {
-      const texts = Array.from(group.getElementsByTagName("text"));
-      return [group.getAttribute("data-end")!, { group, texts, box: boundsOf(texts.flatMap((t) => corners(boxes.get(t)!))) }];
-    }),
-  );
-}
-
-function corners(box: Box): Point[] {
-  return [
-    { x: box.x, y: box.y },
-    { x: box.x + box.width, y: box.y + box.height },
-  ];
-}
 
 /**
  * How far from its end of the line a count may be: 16px, and past the mark

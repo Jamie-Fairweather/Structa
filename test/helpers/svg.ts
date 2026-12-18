@@ -429,6 +429,33 @@ export function drawnTextBoxes(doc: Document): Map<Element, Box> {
   return boxes;
 }
 
+/** A count drawn beside one end of a line, such as a class's multiplicity: its group, its texts and the box its text is drawn in. */
+export interface EndLabel {
+  readonly group: Element;
+  readonly texts: Element[];
+  readonly box: Box;
+}
+
+/**
+ * A line's end labels, by the end each is at ("from" or "to"). The SVG must
+ * have been rendered with its fonts embedded, so its text can be measured.
+ */
+export function endLabels(doc: Document, line: Element, boxes: Map<Element, Box> = drawnTextBoxes(doc)): Map<string, EndLabel> {
+  return new Map(
+    byClassIn(line, "end-label").map((group) => {
+      const texts = Array.from(group.getElementsByTagName("text"));
+      const ends = texts.flatMap((t) => {
+        const box = boxes.get(t)!;
+        return [
+          { x: box.x, y: box.y },
+          { x: box.x + box.width, y: box.y + box.height },
+        ];
+      });
+      return [group.getAttribute("data-end")!, { group, texts, box: boundsOf(ends) }];
+    }),
+  );
+}
+
 /** Each face the SVG's text is drawn in, once, in order of first use. */
 export function textFaces(doc: Document): FaceName[] {
   const faces = allElements(doc)
