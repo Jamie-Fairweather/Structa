@@ -55,9 +55,17 @@ export function byClassIn(root: Element, className: string): Element[] {
   return allElements(root).filter((el) => el.getAttribute("class") === className);
 }
 
-/** The status badge on a card or legend item: the box of its pill. */
+/** Whether `el` sits in one of a card's rows, somewhere inside `card`. */
+function inRow(el: Element, card: Element): boolean {
+  for (let at = el.parentNode as Element | null; at && at !== card; at = at.parentNode as Element | null) {
+    if (at.getAttribute?.("class") === "row") return true;
+  }
+  return false;
+}
+
+/** The status badge on a card or legend item, not one on a row inside it: the box of its pill. */
 export function badgeBox(el: Element): Box | undefined {
-  const badge = byClassIn(el, "badge")[0];
+  const badge = byClassIn(el, "badge").find((b) => !inRow(b, el));
   const rect = badge?.getElementsByTagName("rect")[0];
   return rect ? rectBox(rect) : undefined;
 }
@@ -271,7 +279,7 @@ function pathEnds(path: Element): [Point, Point] {
  * draws: its route, through the corners it rounds off, and the outline of
  * each mark or crow's foot at its ends.
  */
-function drawnPoints(el: Element): Point[] {
+export function drawnPoints(el: Element): Point[] {
   const [route, ...ends] = Array.from(el.getElementsByTagName("path"));
   const runs = [parsePath(route!.getAttribute("d")!).flatMap((c) => c.points)];
   for (const path of ends) {
@@ -502,6 +510,55 @@ function roundedRectDepth(p: Point, box: Box, radius: number): number {
   const qy = Math.abs(p.y - (box.y + box.height / 2)) - (box.height / 2 - r);
   const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
   return r - outside;
+}
+
+/** A line's label as drawn: the rounded pill round its text. */
+export interface Pill {
+  readonly group: Element;
+  /** The data-id of the line it labels. */
+  readonly line: string | null;
+  readonly box: Box;
+  /** The pill's bordered rect (a removed line's label has an opaque backing under it too). */
+  readonly rect: Element;
+  readonly texts: Element[];
+  readonly strikes: Element[];
+}
+
+/** Every line label pill, in drawing order. */
+export function pills(doc: Document): Pill[] {
+  return allElements(doc)
+    .filter((el) => el.getAttribute("class") === "line-label")
+    .map((group) => {
+      const rect = Array.from(group.getElementsByTagName("rect")).find((r) => r.hasAttribute("stroke"))!;
+      return {
+        group,
+        line: group.getAttribute("data-line"),
+        box: rectBox(rect),
+        rect,
+        texts: Array.from(group.getElementsByTagName("text")),
+        strikes: byClassIn(group, "strike"),
+      };
+    });
+}
+
+/** Each area box drawn, in drawing order: its area's id and parent, its box, and its name with what's behind it. */
+export function areaBoxes(doc: Document) {
+  const names = allElements(doc).filter((el) => el.getAttribute("class") === "area-name");
+  return allElements(doc)
+    .filter((el) => el.getAttribute("class") === "area")
+    .map((area) => {
+      const id = area.getAttribute("data-area")!;
+      const name = names.find((el) => el.getAttribute("data-area") === id)!;
+      return {
+        area,
+        id,
+        parent: area.getAttribute("data-parent") ?? undefined,
+        rect: byClassIn(area, "area-box")[0]!,
+        box: rectBox(byClassIn(area, "area-box")[0]!),
+        name: name.getElementsByTagName("text")[0]!,
+        backing: name.getElementsByTagName("rect")[0]!,
+      };
+    });
 }
 
 export function cardById(doc: Document, id: string): Element {

@@ -10,10 +10,12 @@ import {
   lines,
   outlineBox,
   overlaps,
+  pills,
   rectBox,
   svgDoc,
   titleOf,
   type Box,
+  type Pill,
   type Point,
 } from "./helpers/svg";
 
@@ -56,33 +58,6 @@ function dough(direction: "down" | "right") {
       { from: "knead", to: "shape" },
     ],
   };
-}
-
-interface Pill {
-  readonly group: Element;
-  /** The data-id of the line it labels. */
-  readonly line: string | null;
-  readonly box: Box;
-  readonly rect: Element;
-  readonly texts: Element[];
-  readonly strikes: Element[];
-}
-
-/** Every line label pill, in drawing order. */
-function pills(doc: Document): Pill[] {
-  return allElements(doc)
-    .filter((el) => el.getAttribute("class") === "line-label")
-    .map((group) => {
-      const rect = Array.from(group.getElementsByTagName("rect")).find((r) => r.hasAttribute("stroke"))!;
-      return {
-        group,
-        line: group.getAttribute("data-line"),
-        box: rectBox(rect),
-        rect,
-        texts: Array.from(group.getElementsByTagName("text")),
-        strikes: byClassIn(group, "strike"),
-      };
-    });
 }
 
 function pillOf(doc: Document, line: Element): Pill | undefined {
