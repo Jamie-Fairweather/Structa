@@ -13,7 +13,7 @@ import { DX, DY, reverse, type Dir, type Grid } from "./grid";
  * What each step costs beyond 1, the cost of a step's length: a bend, a step
  * along a line already there, a step across one, and a step close by a card.
  */
-export const STEP_COSTS = { bend: 10, share: 6, cross: 3, hug: 0.5 } as const;
+export const STEP_COSTS = { bend: 10, share: 6, cross: 9, hug: 0.5 } as const;
 
 /** One place a route may start or end: a grid point, the way the route runs there, and what using it costs. */
 export interface Terminal {
@@ -79,11 +79,13 @@ export class Searcher {
     const gi = goals.map((g) => grid.column(g.cell));
     const gj = goals.map((g) => grid.row(g.cell));
     const [gi0, gi1, gj0, gj1] = [Math.min(...gi), Math.max(...gi), Math.min(...gj), Math.max(...gj)];
-    // Steps left to the nearest goal's box: never more than the route still costs.
+    // Steps left to the nearest goal's box, and a bend when it lies off both ways: never more than the route still costs.
     const ahead = (cell: number) => {
       const i = cell % columns;
       const j = (cell - i) / columns;
-      return Math.max(0, gi0 - i, i - gi1) + Math.max(0, gj0 - j, j - gj1);
+      const across = Math.max(0, gi0 - i, i - gi1);
+      const down = Math.max(0, gj0 - j, j - gj1);
+      return across + down + (across > 0 && down > 0 ? STEP_COSTS.bend : 0);
     };
     // The best way found to finish at each goal: its cost and the state before it.
     const finished = goals.map(() => ({ cost: Infinity, from: -1 }));

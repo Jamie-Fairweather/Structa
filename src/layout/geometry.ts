@@ -77,15 +77,22 @@ export class BoxIndex {
 
   /** The numbers of the boxes that may touch `box`, each once. */
   near(box: Box): number[] {
+    // Asked for very often, so it builds nothing but its answer.
     const found: number[] = [];
     const search = ++this.search;
-    this.each(box, (key) => {
-      for (const id of this.buckets.get(key) ?? []) {
-        if (this.seen.get(id) === search) continue;
-        this.seen.set(id, search);
-        found.push(id);
+    const [i0, i1] = [Math.floor(box.x / this.bucket), Math.floor((box.x + box.width) / this.bucket)];
+    const [j0, j1] = [Math.floor(box.y / this.bucket), Math.floor((box.y + box.height) / this.bucket)];
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const ids = this.buckets.get((i + 32768) * 65536 + (j + 32768));
+        if (!ids) continue;
+        for (const id of ids) {
+          if (this.seen.get(id) === search) continue;
+          this.seen.set(id, search);
+          found.push(id);
+        }
       }
-    });
+    }
     return found;
   }
 

@@ -20,7 +20,9 @@ import { boxOf, normalise } from "../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard, Room, RoutedLine, Scene } from "../model";
 import type { ReadingOrder } from "../reading-order";
 import { LineEnds, IN, OUT, type End, type Group, type Option, type Port } from "./ends";
+import { busyGaps } from "./busy";
 import { Grid, laneOf } from "./grid";
+import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
 import { loopRoom, routeLoop } from "./loops";
 import { Searcher, type Terminal, type Window } from "./search";
@@ -31,7 +33,7 @@ const SEARCH_MARGIN = 40;
 
 /** The lines drawn; or room to make first, for loops or labels with nowhere to go; or, when room can't help, nothing. */
 export type Drawn<C, L> =
-  | { readonly kind: "drawn"; readonly scene: Scene<C, L, never> }
+  | { readonly kind: "drawn"; readonly scene: Scene<C, L, never>; readonly busy: readonly Room[] }
   | { readonly kind: "room"; readonly rooms: readonly Room[] }
   | { readonly kind: "failed"; readonly why: string };
 
@@ -55,6 +57,8 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
   const searcher = new Searcher(grid);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
+  /** How far each line's ends must run straight out of their cards, for nudging: none known for a loop. */
+  const endRuns: (EndRuns | undefined)[] = lines.map(() => undefined);
 
   // Each shared end's straight run out of its card is kept for its group's lane from the start, so no
   // line of another status, drawn first, runs along it and leaves the group nowhere to end.
@@ -106,6 +110,11 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
     const tail = to.kind === "tree" ? trees.toSeed(to.group.owner, cells.at(-1)!) : [];
     const onGrid = [start.ray[0]!, ...lead, ...cells, ...tail, goal.ray[0]!].map((cell) => grid.pointOf(cell));
     routes[i] = straightened([start.edge, ...onGrid, goal.edge]);
+    const runOut = (choice: EndChoice, k: number, end: End, port: Port) => {
+      const seed = grid.pointOf(choice.kind === "tree" ? ends.options(i, end)[0]!.seed : choice.options[k]!.seed);
+      return Math.abs(seed.x - port.edge.x) + Math.abs(seed.y - port.edge.y);
+    };
+    endRuns[i] = { from: runOut(from, found.start, "from", start), to: runOut(to, found.goal, "to", goal) };
     // Only what the line adds is marked: along its trees, it's drawn over lines already there.
     const added = [...(from.kind === "ports" ? [start.ray[0]!] : []), ...cells, ...(to.kind === "ports" ? [goal.ray[0]!] : [])];
     grid.markRoute(straightened(added.map((cell) => grid.pointOf(cell))), lane);
@@ -113,10 +122,15 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
     if (to.group) trees.grow(to.group.owner, [...cells].reverse(), IN[goal.side]);
   }
 
+  const shorts = nudge(boxes, routes, endRuns);
   const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end));
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));
-  return { kind: "drawn", scene: normalise<C, L, never>([], [...cards], routed) };
+  const pills = lines.map((line, i) => {
+    const at = labels.at[i]!.label;
+    return at && line.label ? { ...at, ...line.label } : undefined;
+  });
+  return { kind: "drawn", scene: normalise<C, L, never>([], [...cards], routed), busy: busyGaps(boxes, routes, pills, shorts) };
 }
 
 /**

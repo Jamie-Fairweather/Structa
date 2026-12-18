@@ -245,7 +245,7 @@
 </g>
 <g class="line" data-id="edges[1]" data-kind="association" data-from="office" data-to="membership" data-status="new">
 <title>ClubOffice – Membership: makes</title>
-<path d="M502 408 L392 408" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M502 432 L392 432" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="association" data-from="membership" data-to="club" data-status="new">
 <title>Membership – Club: for</title>
@@ -267,8 +267,8 @@
 </g>
 <g class="line-label" data-line="edges[1]">
 <title>ClubOffice – Membership: makes</title>
-<rect x="420" y="398" width="54" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="447" y="412.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">makes</text>
+<rect x="420" y="422" width="54" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="447" y="436.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">makes</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Membership – Club: for</title>

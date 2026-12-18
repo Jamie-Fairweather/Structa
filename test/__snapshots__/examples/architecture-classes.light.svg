@@ -230,8 +230,8 @@
 </g>
 <g class="line" data-id="edges[3]" data-kind="call" data-from="recipe" data-to="store" data-status="changed">
 <title>Recipe → Recipes: load</title>
-<path d="M512 838 L512 913" fill="none" stroke="#bf8700" stroke-width="3" stroke-linejoin="round"/>
-<path d="M512 922 L507.5 913 L516.5 913 Z" fill="#bf8700"/>
+<path d="M544 838 L544 913" fill="none" stroke="#bf8700" stroke-width="3" stroke-linejoin="round"/>
+<path d="M544 922 L539.5 913 L548.5 913 Z" fill="#bf8700"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="async" data-from="recipe" data-to="events">
 <title>Recipe → Recipe events (async): cooked</title>
@@ -263,8 +263,8 @@
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>Recipe → Recipes: load</title>
-<rect x="491.5" y="866" width="41" height="20" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1"/>
-<text x="512" y="880.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">load</text>
+<rect x="523.5" y="866" width="41" height="20" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1"/>
+<text x="544" y="880.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">load</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>Recipe → Recipe events (async): cooked</title>

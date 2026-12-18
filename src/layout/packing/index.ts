@@ -20,6 +20,7 @@ import type { LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
 import { CARD_GAP } from "../spacing";
 import { PackingCost, type Bounds, type Spot } from "./cost";
+import { freshStarts, type Fresh } from "./fresh";
 import { labelGaps, PLAIN_GAP, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
 
@@ -38,39 +39,60 @@ const MOST_SQUEEZES = 4;
  */
 const MOST_ANCHORS = 80;
 
+/** How many of the spots that cost least, before crossings, have their crossings counted. */
+const CROSSING_CHECKS = 8;
+
 /** The most spots tried in all: big diagrams stop packing sooner. */
 const MOST_TRIES = 3_000_000;
+
+/**
+ * How many fresh starts settle, those that cost least, for diagrams with up
+ * to FEW_CARDS cards; bigger ones settle only the best, to stay quick.
+ */
+const FRESH_TRIES = 3;
+const FEW_CARDS = 40;
 
 /** How much lower a cost must be to count as lower, so rounding never moves a card. */
 const LOWER = 1e-6;
 
 /**
- * The cards moved closer together, in the order given. The picture never
- * grows up or left of where ELK's cards start.
+ * A few arrangements of the cards moved closer together, in the order
+ * given, the one that costs least first: one settled from where ELK put
+ * them, and others settled from the fresh starts that cost least (see
+ * `fresh.ts`). The picture never grows up or left of where ELK's cards
+ * start.
  */
 export function pack<C extends { readonly width: number; readonly height: number }, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
-): PlacedCard<C>[] {
-  if (cards.length < 2) return [...cards];
+): PlacedCard<C>[][] {
+  if (cards.length < 2) return [[...cards]];
   const packer = new Packer(cards, lines, order);
-  packer.settle();
-  for (let round = 0; round < MOST_SQUEEZES && packer.squeezed(); round++);
-  return cards.map(({ card }, i) => ({ card, x: packer.spots[i]!.x, y: packer.spots[i]!.y }));
+  const packings = [packer.packed()];
+  const ranked = freshStarts(packer.fresh())
+    .map((spots) => ({ spots, cost: packer.costOf(spots) }))
+    .sort((a, b) => a.cost - b.cost);
+  for (const { spots } of ranked.slice(0, cards.length <= FEW_CARDS ? FRESH_TRIES : 1)) {
+    packer.startFrom(spots);
+    packings.push(packer.packed());
+  }
+  return packings
+    .sort((a, b) => a.cost - b.cost)
+    .map(({ spots }) => cards.map(({ card }, i) => ({ card, x: spots[i]!.x, y: spots[i]!.y })));
 }
 
 /** The cards as packing moves them, and everything it weighs them by. */
 class Packer {
   readonly spots: Spot[];
   private cost: PackingCost;
-  private readonly links: (readonly [number, number])[];
+  readonly links: (readonly [number, number])[];
   private readonly gaps: Map<number, Gap>[];
   private readonly neighbours: Set<number>[];
-  private readonly rules: Rule[][];
+  readonly rules: Rule[][];
   private index = new BoxIndex(256);
-  private readonly left: number;
-  private readonly top: number;
+  readonly left: number;
+  readonly top: number;
   private tries = 0;
 
   constructor(
@@ -93,6 +115,31 @@ class Packer {
     this.top = Math.min(...this.spots.map((s) => s.y));
   }
 
+  /** Settles the cards from where they are, squeezing them as often as that helps: where they end up, and what that costs. */
+  packed(): { spots: { x: number; y: number }[]; cost: number } {
+    this.settle();
+    for (let round = 0; round < MOST_SQUEEZES && this.squeezed(); round++);
+    return { spots: this.spots.map(({ x, y }) => ({ x, y })), cost: this.cost.total };
+  }
+
+  /** What a fresh start is laid out from: the cards as they are now. */
+  fresh(): Fresh {
+    const { spots, links, rules, left, top } = this;
+    return { spots, links, rules, left, top, direction: this.order.direction, gapOf: (a, b) => this.gapOf(a, b) };
+  }
+
+  /** What the cards would cost at `spots`. */
+  costOf(spots: readonly Spot[]): number {
+    return new PackingCost(spots, this.links).total;
+  }
+
+  /** Moves every card to `spots`, to settle from there. */
+  startFrom(spots: readonly { x: number; y: number }[]): void {
+    spots.forEach(({ x, y }, i) => Object.assign(this.spots[i]!, { x, y }));
+    this.tries = 0;
+    this.restart();
+  }
+
   gapOf(a: number, b: number): Gap {
     return this.gaps[a]!.get(b) ?? PLAIN_GAP;
   }
@@ -100,9 +147,10 @@ class Packer {
   /** Moves one card at a time to a spot that lowers the cost, sweep after sweep, until none moves. */
   settle(): void {
     for (let sweep = 0; sweep < MOST_SWEEPS && this.tries < MOST_TRIES; sweep++) {
+      const before = this.cost.total;
       let moved = false;
       for (let c = 0; c < this.spots.length; c++) moved = this.moveBest(c) || moved;
-      if (!moved) break;
+      if (!moved || this.cost.total >= before - LOWER) break;
     }
   }
 
@@ -131,31 +179,55 @@ class Packer {
     this.spots.forEach((spot, i) => this.index.add(i, spot));
   }
 
-  /** Moves card `c` to the free spot that lowers the cost most, if any does: whether it moved. */
+  /**
+   * Moves card `c` to the free spot that lowers the cost most, if any does:
+   * whether it moved. Crossings take longest to count, so they're counted
+   * only for the few spots that cost least without them, and only those
+   * that could still win once they're counted.
+   */
   private moveBest(c: number): boolean {
     const spot = this.spots[c]!;
     const others: Bounds | undefined = this.cost.othersBounds(c);
-    let best = { cost: this.cost.total, x: spot.x, y: spot.y };
+    const now = this.cost.total;
+    const crossNow = this.cost.crossingsOf(c, spot.x, spot.y);
+    const most = now + this.cost.crossingCost(crossNow);
+    const tried: { cost: number; x: number; y: number }[] = [];
     for (const o of this.anchorsOf(c)) {
       const anchor = this.spots[o]!;
       const gap = this.gapOf(c, o);
-      for (const x of spotsAlong(anchor.x, anchor.width, spot.width, gap.x)) {
+      const xs = spotsAlong(anchor.x, anchor.width, spot.width, gap.x);
+      const ys = spotsAlong(anchor.y, anchor.height, spot.height, gap.y);
+      for (let i = 0; i < xs.length; i++) {
+        const x = xs[i]!;
         if (x < this.left) continue;
-        for (const y of spotsAlong(anchor.y, anchor.height, spot.height, gap.y)) {
+        // Lined up with the anchor both ways, the card would sit on top of it.
+        for (let j = i < 3 ? 3 : 0; j < ys.length; j++) {
+          const y = ys[j]!;
           if (y < this.top || (x === spot.x && y === spot.y)) continue;
           this.tries++;
-          if (!this.fits(c, x, y) || !this.keepsOrder(c, x, y)) continue;
+          // Weighing a spot is quicker than checking it's free, so spots are checked only once they're weighed and sorted.
           const k = this.cost.at(c, x, y, others);
-          if (k < best.cost - LOWER) best = { cost: k, x, y };
+          if (k < most - LOWER) tried.push({ cost: k, x, y });
         }
       }
+    }
+    tried.sort((a, b) => a.cost - b.cost);
+    let best = { cost: now, x: spot.x, y: spot.y, crossed: 0 };
+    let checked = 0;
+    for (const t of tried) {
+      if (checked === CROSSING_CHECKS || t.cost >= best.cost + this.cost.crossingCost(crossNow) - LOWER) break;
+      if (!this.keepsOrder(c, t.x, t.y) || !this.fits(c, t.x, t.y)) continue;
+      checked++;
+      const crossed = this.cost.crossingsOf(c, t.x, t.y) - crossNow;
+      const cost = t.cost + this.cost.crossingCost(crossed);
+      if (cost < best.cost - LOWER) best = { cost, x: t.x, y: t.y, crossed };
     }
     if (best.x === spot.x && best.y === spot.y) return false;
     this.index.remove(c, spot);
     spot.x = best.x;
     spot.y = best.y;
     this.index.add(c, spot);
-    this.cost.moved(c);
+    this.cost.moved(c, best.crossed);
     return true;
   }
 
@@ -226,3 +298,4 @@ function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: n
   }
   return rules;
 }
+
