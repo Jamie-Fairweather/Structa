@@ -31,6 +31,72 @@ export function segmentBox(a: Point, b: Point): Box {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
 }
 
+/** A placed card's box. */
+export function boxOf({ card, x, y }: PlacedCard<{ readonly width: number; readonly height: number }>): Box {
+  return { x, y, width: card.width, height: card.height };
+}
+
+/** A box grown by `by` on every side. */
+export function grown(box: Box, by: number): Box {
+  return { x: box.x - by, y: box.y - by, width: box.width + 2 * by, height: box.height + 2 * by };
+}
+
+/** How long a route is, run by run. */
+export function routeLength(points: readonly Point[]): number {
+  let length = 0;
+  for (let k = 1; k < points.length; k++) length += Math.abs(points[k]!.x - points[k - 1]!.x) + Math.abs(points[k]!.y - points[k - 1]!.y);
+  return length;
+}
+
+/**
+ * Boxes, each known by a number, filed by where they are in square buckets,
+ * so that those near a box can be found without looking at them all.
+ */
+export class BoxIndex {
+  private readonly buckets = new Map<number, number[]>();
+  private readonly seen = new Map<number, number>();
+  private search = 0;
+
+  constructor(private readonly bucket = 128) {}
+
+  add(id: number, box: Box): void {
+    this.each(box, (key) => {
+      const ids = this.buckets.get(key);
+      if (ids) ids.push(id);
+      else this.buckets.set(key, [id]);
+    });
+  }
+
+  remove(id: number, box: Box): void {
+    this.each(box, (key) => {
+      const ids = this.buckets.get(key);
+      const at = ids?.indexOf(id) ?? -1;
+      if (at >= 0) ids!.splice(at, 1);
+    });
+  }
+
+  /** The numbers of the boxes that may touch `box`, each once. */
+  near(box: Box): number[] {
+    const found: number[] = [];
+    const search = ++this.search;
+    this.each(box, (key) => {
+      for (const id of this.buckets.get(key) ?? []) {
+        if (this.seen.get(id) === search) continue;
+        this.seen.set(id, search);
+        found.push(id);
+      }
+    });
+    return found;
+  }
+
+  /** Calls `visit` with the key of every bucket `box` touches. */
+  private each(box: Box, visit: (key: number) => void): void {
+    const [i0, i1] = [Math.floor(box.x / this.bucket), Math.floor((box.x + box.width) / this.bucket)];
+    const [j0, j1] = [Math.floor(box.y / this.bucket), Math.floor((box.y + box.height) / this.bucket)];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) visit((i + 32768) * 65536 + (j + 32768));
+  }
+}
+
 /** Moves everything so the content's top-left corner is at (0, 0), and measures the scene round it. */
 export function normalise<C extends LayoutCard, L extends LayoutLine, A>(
   areas: PlacedArea<A>[],

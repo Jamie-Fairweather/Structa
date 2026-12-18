@@ -1,0 +1,206 @@
+/**
+ * The search for one line's route: an A* search over the routing grid, from
+ * any of the places it may leave its first card to any of the places it may
+ * reach its second, at right angles, never through a blocked point and never
+ * turning straight back. Each step costs 1, and more for bending, for
+ * running along another line, for crossing one and for running close by a
+ * card. Its state is a grid point and the way the line runs into it, so
+ * bends are costed where they happen.
+ */
+import { DX, DY, type Dir, type Grid } from "./grid";
+
+/**
+ * What each step costs beyond 1, the cost of a step's length: a bend, a step
+ * along a line already there, a step across one, and a step close by a card.
+ */
+export const STEP_COSTS = { bend: 10, share: 6, cross: 3, hug: 0.5 } as const;
+
+/** One place a route may start or end: a grid point, the way the route runs there, and what using it costs. */
+export interface Terminal {
+  readonly cell: number;
+  readonly dir: Dir;
+  readonly cost: number;
+}
+
+/** The columns and rows a search keeps to, inclusive. */
+export interface Window {
+  readonly i0: number;
+  readonly j0: number;
+  readonly i1: number;
+  readonly j1: number;
+}
+
+/** The route found: the grid points it runs through, and which start and which goal it uses, by their place in the lists. */
+export interface Found {
+  readonly cells: readonly number[];
+  readonly start: number;
+  readonly goal: number;
+}
+
+/**
+ * A search over one grid, keeping its working arrays between searches, so
+ * routing many lines doesn't fill memory with fresh ones.
+ */
+export class Searcher {
+  private readonly cost: Float64Array;
+  private readonly prev: Int32Array;
+  private readonly stamps: Uint32Array;
+  private stamp = 0;
+
+  constructor(private readonly grid: Grid) {
+    const states = grid.columns * grid.rows * 4;
+    this.cost = new Float64Array(states);
+    this.prev = new Int32Array(states);
+    this.stamps = new Uint32Array(states);
+  }
+
+  /**
+   * The cheapest route from one of `starts` to one of `goals` within
+   * `window`, or none. A route reaches a goal running the goal's way, or
+   * across it, turning there for the cost of a bend.
+   * `shared` says how many lines a step may run along at no cost, at a grid
+   * point running level or upright: those sharing an end with this one.
+   */
+  route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, shared: (cell: number, level: boolean) => number): Found | undefined {
+    const { grid } = this;
+    const { columns } = grid;
+    const stamp = ++this.stamp;
+    const heap = new Heap();
+    const goalsAt = new Map<number, number[]>();
+    goals.forEach((goal, k) => goalsAt.set(goal.cell, [...(goalsAt.get(goal.cell) ?? []), k]));
+    const gi = goals.map((g) => grid.column(g.cell));
+    const gj = goals.map((g) => grid.row(g.cell));
+    const [gi0, gi1, gj0, gj1] = [Math.min(...gi), Math.max(...gi), Math.min(...gj), Math.max(...gj)];
+    // Steps left to the nearest goal's box: never more than the route still costs.
+    const ahead = (cell: number) => {
+      const i = cell % columns;
+      const j = (cell - i) / columns;
+      return Math.max(0, gi0 - i, i - gi1) + Math.max(0, gj0 - j, j - gj1);
+    };
+    // The best way found to finish at each goal: its cost and the state before it.
+    const finished = goals.map(() => ({ cost: Infinity, from: -1 }));
+    // A route may reach a goal running across the goal's way, turning there, as it may leave a start.
+    const offerGoals = (cell: number, dir: Dir, state: number, cost: number) => {
+      for (const k of goalsAt.get(cell) ?? []) {
+        const goal = goals[k]!;
+        if (dir === (goal.dir + 2) % 4) continue;
+        const total = cost + goal.cost + (dir === goal.dir ? 0 : STEP_COSTS.bend);
+        if (total >= finished[k]!.cost) continue;
+        finished[k] = { cost: total, from: state };
+        heap.push(total, -(k + 1));
+      }
+    };
+    const startOf = new Map<number, number>();
+    starts.forEach((start, k) => {
+      const state = start.cell * 4 + start.dir;
+      if (this.stamps[state] === stamp && this.cost[state]! <= start.cost) return;
+      this.stamps[state] = stamp;
+      this.cost[state] = start.cost;
+      this.prev[state] = -1;
+      startOf.set(state, k);
+      heap.push(start.cost + ahead(start.cell), state);
+      offerGoals(start.cell, start.dir, state, start.cost);
+    });
+
+    while (heap.size > 0) {
+      const key = heap.topKey();
+      const state = heap.pop();
+      if (state < 0) {
+        const k = -state - 1;
+        if (key !== finished[k]!.cost) continue;
+        const cells: number[] = [];
+        let first = finished[k]!.from;
+        for (let s = first; s !== -1; s = this.prev[s]!) {
+          cells.push(s >> 2);
+          first = s;
+        }
+        return { cells: cells.reverse(), start: startOf.get(first)!, goal: k };
+      }
+      const cell = state >> 2;
+      const dir = (state & 3) as Dir;
+      const cost = this.cost[state]!;
+      if (key > cost + ahead(cell) + 1e-9) continue;
+      const i = cell % columns;
+      const j = (cell - i) / columns;
+      for (let turn = 0; turn < 4; turn++) {
+        const next = turn as Dir;
+        if (next === (dir + 2) % 4) continue;
+        const [ni, nj] = [i + DX[next], j + DY[next]];
+        if (ni < window.i0 || nj < window.j0 || ni > window.i1 || nj > window.j1) continue;
+        const to = nj * columns + ni;
+        if (grid.blocked[to]) continue;
+        const level = next === 1 || next === 3;
+        const along = (level ? grid.level[to]! : grid.upright[to]!) - shared(to, level);
+        const across = level ? grid.upright[to]! : grid.level[to]!;
+        const step =
+          1 +
+          (next === dir ? 0 : STEP_COSTS.bend) +
+          (grid.hug[to] ? STEP_COSTS.hug : 0) +
+          STEP_COSTS.share * Math.max(0, along) +
+          STEP_COSTS.cross * across;
+        const nextState = to * 4 + next;
+        const nextCost = cost + step;
+        if (this.stamps[nextState] === stamp && this.cost[nextState]! <= nextCost) continue;
+        this.stamps[nextState] = stamp;
+        this.cost[nextState] = nextCost;
+        this.prev[nextState] = state;
+        heap.push(nextCost + ahead(to), nextState);
+        offerGoals(to, next, nextState, nextCost);
+      }
+    }
+    return undefined;
+  }
+}
+
+/** A binary min-heap of numbers by key. Equal keys come out in an order fixed by the pushes and pops alone. */
+class Heap {
+  private readonly keys: number[] = [];
+  private readonly values: number[] = [];
+
+  get size(): number {
+    return this.keys.length;
+  }
+
+  topKey(): number {
+    return this.keys[0]!;
+  }
+
+  push(key: number, value: number): void {
+    const { keys, values } = this;
+    let i = keys.length;
+    keys.push(key);
+    values.push(value);
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (keys[parent]! <= key) break;
+      keys[i] = keys[parent]!;
+      values[i] = values[parent]!;
+      i = parent;
+    }
+    keys[i] = key;
+    values[i] = value;
+  }
+
+  pop(): number {
+    const { keys, values } = this;
+    const top = values[0]!;
+    const lastKey = keys.pop()!;
+    const lastValue = values.pop()!;
+    const n = keys.length;
+    if (n === 0) return top;
+    let i = 0;
+    for (;;) {
+      const left = 2 * i + 1;
+      if (left >= n) break;
+      const right = left + 1;
+      const child = right < n && keys[right]! < keys[left]! ? right : left;
+      if (keys[child]! >= lastKey) break;
+      keys[i] = keys[child]!;
+      values[i] = values[child]!;
+      i = child;
+    }
+    keys[i] = lastKey;
+    values[i] = lastValue;
+    return top;
+  }
+}

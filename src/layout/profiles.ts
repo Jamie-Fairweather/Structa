@@ -15,6 +15,11 @@ export interface LayoutProfile {
    * the lines need.
    */
   readonly keepArrangement?: LayoutOptions;
+  /**
+   * Whether the type gets the compact layout: ELK's arrangement packed
+   * tighter, and its lines drawn again, when the diagram has no area boxes.
+   */
+  readonly compact?: boolean;
 }
 
 /** What every profile shares. Each one sets its own spacing between cards. */
@@ -49,7 +54,8 @@ const SHORT_LINES: LayoutOptions = {
 };
 
 export const CLASS_PROFILE: LayoutProfile = {
-  version: 2,
+  version: 3,
+  compact: true,
   options: {
     ...LAYERED,
     ...SHORT_LINES,
@@ -94,7 +100,8 @@ export const FLOW_PROFILE: LayoutProfile = {
 };
 
 export const ARCHITECTURE_PROFILE: LayoutProfile = {
-  version: 2,
+  version: 3,
+  compact: true,
   options: {
     ...LAYERED,
     ...SHORT_LINES,

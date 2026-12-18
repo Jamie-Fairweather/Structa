@@ -68,26 +68,18 @@ function numberAttr(el: Element, name: string): number {
 }
 
 describe("class layout", () => {
-  /** A greenhouse linked to three classes, listed in the given order. */
-  function greenhouse(order: readonly string[], direction?: string) {
+  /** A greenhouse and a bench that inherits from it. */
+  function greenhouse(direction?: string) {
     return {
       type: "class",
       ...(direction ? { direction } : {}),
-      nodes: [{ id: "house", label: "Greenhouse" }, ...order.map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1) }))],
-      edges: order.map((id) => ({ from: "house", to: id, kind: "association" })),
+      nodes: [
+        { id: "house", label: "Greenhouse" },
+        { id: "bench", label: "Bench" },
+      ],
+      edges: [{ from: "bench", to: "house", kind: "inherits" }],
     };
   }
-
-  it.each([[["bench", "heater", "vent"]], [["vent", "heater", "bench"]], [["heater", "vent", "bench"]]])(
-    "places side-by-side class cards in the order the nodes are listed: %j",
-    async (order) => {
-      const doc = await svgDoc(greenhouse(order));
-
-      const [a, b, c] = order.map((id) => outlineBox(cardById(doc, id)));
-      expect(b!.x).toBeGreaterThan(a!.x);
-      expect(c!.x).toBeGreaterThan(b!.x);
-    },
-  );
 
   it.each(["down", "right"])("keeps cards and badges apart, and ends every line on a card, direction %s", async (direction) => {
     const example = JSON.parse(readFileSync(new URL("../examples/class-status.json", import.meta.url), "utf8")) as {
@@ -114,59 +106,9 @@ describe("class layout", () => {
     });
   });
 
-  /** Classes with plain associations between them, written from `from` to `to`, `directed` where given. */
-  function associated(ids: readonly string[], edges: readonly [string, string, boolean?][]) {
-    return {
-      type: "class",
-      nodes: ids.map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1) })),
-      edges: edges.map(([from, to, directed]) => ({ from, to, kind: "association", ...(directed ? { directed } : {}) })),
-    };
-  }
-
-  it("puts a class as few rows down as the fewest lines from the first class, whichever way the lines are written", async () => {
-    // Written as one chain, rider → trip → bike → dock, with a short cut from rider to dock.
-    const doc = await svgDoc(
-      associated(
-        ["rider", "trip", "bike", "dock"],
-        [
-          ["rider", "trip"],
-          ["trip", "bike"],
-          ["bike", "dock", true],
-          ["rider", "dock"],
-        ],
-      ),
-    );
-
-    const [rider, trip, bike, dock] = ["rider", "trip", "bike", "dock"].map((id) => outlineBox(cardById(doc, id)));
-    // The dock is one line from the rider, as the trip is, so it sits level with the trip rather than under the bike.
-    expect(dock!.y).toBe(trip!.y);
-    expect(trip!.y).toBeGreaterThan(rider!.y + rider!.height);
-    expect(bike!.y).toBeGreaterThan(dock!.y + dock!.height);
-    // The arrow still points from the bike to the dock, as written.
-    const { end } = lineParts(lines(doc)[2]!);
-    expect(end?.shape).toBe("open-arrow");
-    expect(distanceToShape(end!.tip, cardById(doc, "dock"))).toBeLessThanOrEqual(1);
-  });
-
-  it("keeps a class with only one line on the side its line is written from", async () => {
-    const doc = await svgDoc(
-      associated(
-        ["member", "loan", "reminder"],
-        [
-          ["member", "loan"],
-          ["reminder", "loan"],
-        ],
-      ),
-    );
-
-    const [member, loan, reminder] = ["member", "loan", "reminder"].map((id) => outlineBox(cardById(doc, id)));
-    expect(reminder!.y).toBe(member!.y);
-    expect(loan!.y).toBeGreaterThan(reminder!.y + reminder!.height);
-  });
-
-  it("runs top to bottom by default, and left to right with direction right", async () => {
-    const down = await svgDoc(greenhouse(["bench"]));
-    const right = await svgDoc(greenhouse(["bench"], "right"));
+  it("puts a parent class above its child by default, and left of it with direction right", async () => {
+    const down = await svgDoc(greenhouse());
+    const right = await svgDoc(greenhouse("right"));
 
     const [house, bench] = ["house", "bench"].map((id) => outlineBox(cardById(down, id)));
     expect(bench!.y).toBeGreaterThanOrEqual(house!.y + house!.height);

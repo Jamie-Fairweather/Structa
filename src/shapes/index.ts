@@ -115,7 +115,7 @@ export type EndMark = keyof typeof LINE_ENDS;
  * `to` end where it reaches the card its `to` names; which cards those are
  * is given alongside, by their indexes.
  */
-export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys"> {
+export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys" | "endMarks"> {
   readonly id: string;
   /** A flowchart's line, the relationship a class line shows, how one part of a system talks to another, or a relationship between tables. */
   readonly kind: LineKind;
@@ -425,6 +425,12 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
     return { [end]: JSON.stringify([kind, edge.status ?? null, edge.emphasis, counts[end] ?? null]) };
   };
   const shareKeys = { ...share("from"), ...share("to") };
+  // How big the mark at each end is, for layout to keep labels clear of it.
+  const markSize = (end: "from" | "to") => {
+    const mark = look.marks[end];
+    return mark === undefined ? {} : { [end]: LINE_ENDS[mark].size(sizes) };
+  };
+  const endMarks = { ...markSize("from"), ...markSize("to") };
   return {
     id: edge.id,
     kind,
@@ -441,6 +447,7 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
     ...(toFirst ? { toFirst } : {}),
     ...(free ? { free } : {}),
     ...(Object.keys(shareKeys).length > 0 ? { shareKeys } : {}),
+    ...(Object.keys(endMarks).length > 0 ? { endMarks } : {}),
   };
 }
 

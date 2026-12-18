@@ -1,0 +1,148 @@
+/**
+ * The routing grid: points `step` px apart over the whole picture and a
+ * margin round it, where lines may run, bend and cross. Points too near a
+ * card are blocked; points near one cost a little more to run through; and
+ * each point counts the lines already through it, level and upright, so
+ * later lines keep off them.
+ */
+import type { Box, Point } from "../../geometry";
+import { CARD_CLEARANCE } from "../spacing";
+
+/** How far from the cards the grid reaches: room for lines round the outside, and for loops. */
+const MARGIN = 96;
+
+/** How near a card a line costs more to run. */
+const HUG_DISTANCE = 24;
+
+/** The most points in a grid: a picture too big for that gets a coarser grid. */
+const MOST_POINTS = 1_000_000;
+
+/** The fine grid's spacing. */
+const STEP = 8;
+
+/** The four ways a line can run, by number, as searches store them. */
+export const DOWN = 0;
+export const RIGHT = 1;
+export const UP = 2;
+export const LEFT = 3;
+export type Dir = typeof DOWN | typeof RIGHT | typeof UP | typeof LEFT;
+
+/** How far each way moves, a step at a time. */
+export const DX = [0, 1, 0, -1] as const;
+export const DY = [1, 0, -1, 0] as const;
+
+export class Grid {
+  readonly step: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly columns: number;
+  readonly rows: number;
+  /** 1 where a point is too near a card for a line to pass. */
+  readonly blocked: Uint8Array;
+  /** 1 where a point is near a card. */
+  readonly hug: Uint8Array;
+  /** How many lines run through each point level, and upright. */
+  readonly level: Uint16Array;
+  readonly upright: Uint16Array;
+
+  constructor(boxes: readonly Box[]) {
+    const left = Math.min(...boxes.map((b) => b.x)) - MARGIN;
+    const top = Math.min(...boxes.map((b) => b.y)) - MARGIN;
+    const right = Math.max(...boxes.map((b) => b.x + b.width)) + MARGIN;
+    const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + MARGIN;
+    let step = STEP;
+    while (((right - left) / step + 1) * ((bottom - top) / step + 1) > MOST_POINTS) step *= 2;
+    this.step = step;
+    this.x0 = Math.floor(left / step) * step;
+    this.y0 = Math.floor(top / step) * step;
+    this.columns = Math.ceil((right - this.x0) / step) + 1;
+    this.rows = Math.ceil((bottom - this.y0) / step) + 1;
+    const size = this.columns * this.rows;
+    this.blocked = new Uint8Array(size);
+    this.hug = new Uint8Array(size);
+    this.level = new Uint16Array(size);
+    this.upright = new Uint16Array(size);
+    for (const box of boxes) {
+      this.fill(this.hug, box, HUG_DISTANCE);
+      this.fill(this.blocked, box, CARD_CLEARANCE);
+    }
+  }
+
+  /** The grid point at column `i`, row `j`. */
+  cell(i: number, j: number): number {
+    return j * this.columns + i;
+  }
+
+  column(cell: number): number {
+    return cell % this.columns;
+  }
+
+  row(cell: number): number {
+    return Math.floor(cell / this.columns);
+  }
+
+  /** Where a grid point is. */
+  pointOf(cell: number): Point {
+    return { x: this.x0 + this.column(cell) * this.step, y: this.y0 + this.row(cell) * this.step };
+  }
+
+  /** The column at or just before `x`, and the row at or just before `y`. */
+  columnAt(x: number): number {
+    return Math.floor((x - this.x0) / this.step + 1e-9);
+  }
+
+  rowAt(y: number): number {
+    return Math.floor((y - this.y0) / this.step + 1e-9);
+  }
+
+  /** The grid point nearest `p`, or none off the grid. */
+  cellAt(p: Point): number | undefined {
+    const i = Math.round((p.x - this.x0) / this.step);
+    const j = Math.round((p.y - this.y0) / this.step);
+    return this.inside(i, j) ? this.cell(i, j) : undefined;
+  }
+
+  inside(i: number, j: number): boolean {
+    return i >= 0 && j >= 0 && i < this.columns && j < this.rows;
+  }
+
+  /**
+   * Counts a line through every grid point along `points`, a route of level
+   * and upright runs along grid lines, each point the way the line runs
+   * through it: both ways at a bend. Points off the grid lines, such as a
+   * route's ends on its cards, are passed over.
+   */
+  markRoute(points: readonly Point[], visit?: (cell: number, level: boolean) => void): void {
+    for (let k = 1; k < points.length; k++) {
+      const [a, b] = [points[k - 1]!, points[k]!];
+      const level = a.y === b.y;
+      const length = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+      const steps = Math.floor(length / this.step + 1e-9);
+      for (let s = 0; s <= steps; s++) {
+        const t = length === 0 ? 0 : (s * this.step) / length;
+        const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        const cell = this.exactCell(p);
+        if (cell === undefined) continue;
+        (level ? this.level : this.upright)[cell]!++;
+        visit?.(cell, level);
+      }
+    }
+  }
+
+  /** The grid point exactly at `p`, or none when `p` isn't on one. */
+  private exactCell(p: Point): number | undefined {
+    const i = (p.x - this.x0) / this.step;
+    const j = (p.y - this.y0) / this.step;
+    if (Math.abs(i - Math.round(i)) > 1e-6 || Math.abs(j - Math.round(j)) > 1e-6) return undefined;
+    return this.inside(Math.round(i), Math.round(j)) ? this.cell(Math.round(i), Math.round(j)) : undefined;
+  }
+
+  /** Sets every grid point strictly within `by` of `box`. */
+  private fill(cells: Uint8Array, box: Box, by: number): void {
+    const i0 = Math.max(0, Math.floor((box.x - by - this.x0) / this.step) + 1);
+    const i1 = Math.min(this.columns - 1, Math.ceil((box.x + box.width + by - this.x0) / this.step) - 1);
+    const j0 = Math.max(0, Math.floor((box.y - by - this.y0) / this.step) + 1);
+    const j1 = Math.min(this.rows - 1, Math.ceil((box.y + box.height + by - this.y0) / this.step) - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[this.cell(i, j)] = 1;
+  }
+}

@@ -128,35 +128,35 @@
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="member" data-to="loan">
 <title>Member (1) – Loan (0..*): borrows</title>
-<path d="M212 302 L212 486" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M208 302 L208 486" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="219.5" y="316" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
+<text x="200.5" y="316" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="226.5" y="480" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
+<text x="222.5" y="480" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[1]" data-kind="association" data-from="loan" data-to="packet">
 <title>Loan (0..*) → SeedPacket (1)</title>
-<path d="M212 650 L212 762" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M207.5 753 L212 762 L216.5 753" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M208 650 L208 762" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M203.5 753 L208 762 L212.5 753" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="226.5" y="664" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
+<text x="193.5" y="664" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="219.5" y="744" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
+<text x="215.5" y="744" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
 </g>
 </g>
 <g class="line" data-id="edges[2]" data-kind="inherits" data-from="heirloom" data-to="packet">
 <title>HeirloomPacket inherits from SeedPacket</title>
-<path d="M212 998 L212 948" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M212 934 L219 948 L205 948 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M208 998 L208 948" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M208 934 L215 948 L201 948 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Member (1) – Loan (0..*): borrows</title>
-<rect x="180" y="384" width="63" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="211.5" y="398.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">borrows</text>
+<rect x="176.5" y="384" width="63" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="208" y="398.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">borrows</text>
 </g>
 </g>
 </svg>

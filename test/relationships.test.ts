@@ -15,12 +15,12 @@ import {
   distanceOutside,
   distanceToShape,
   endLabels,
+  fontsDoc,
   lineEnds,
   lineParts,
   lines,
   outlineBox,
   overlaps,
-  parseSvg,
   pathLength,
   rectBox,
   svgDoc,
@@ -447,10 +447,6 @@ function reach(mark: EndMark | undefined, band = 0): number {
   return 16 + length + band;
 }
 
-async function fontsDoc(input: object, theme: "light" | "dark" = "light"): Promise<Document> {
-  return parseSvg((await render(input, { theme })).svg);
-}
-
 describe("end labels", () => {
   /** Every kind of line, between classes stacked down or side by side. */
   const CASES = KINDS.flatMap((kind) => (["down", "right"] as const).map((direction) => [kind, direction] as const));
@@ -827,7 +823,14 @@ describe("class line ends", () => {
   it.each(["down", "right"] as const)(
     "never run past the first bend of their line: on a short loop from a class to itself, the diamond shrinks to fit, direction %s",
     async (direction) => {
-      const doc = await svgDoc(beds(direction));
+      // In an area box, so ELK draws the loops, as it does for every diagram with area boxes.
+      const input = beds(direction);
+      const doc = await svgDoc({
+        ...input,
+        groupAreas: true,
+        areas: [{ id: "garden", label: "Kitchen garden" }],
+        nodes: input.nodes.map((node) => ({ ...node, area: "garden" })),
+      });
 
       const bed = cardById(doc, "bed");
       const sizes = lines(doc).map((line) => {
@@ -840,6 +843,22 @@ describe("class line ends", () => {
       });
       // ELK puts the inner loop just 10px off the card, so its diamond is shorter than the outer one's.
       expect(Math.min(...sizes)).toBeLessThan(Math.max(...sizes));
+    },
+  );
+
+  it.each(["down", "right"] as const)(
+    "never run past the first bend of their line on loops from a class to itself drawn without area boxes, direction %s",
+    async (direction) => {
+      const doc = await svgDoc(beds(direction));
+
+      const bed = cardById(doc, "bed");
+      for (const line of lines(doc)) {
+        const { route, start } = lineParts(line);
+        expect(distanceToShape(start!.tip, bed)).toBeLessThanOrEqual(1);
+        // The line starts at the diamond's far corner: had the diamond run past the bend, the line would start at the bend instead.
+        const far = start!.corners[2]!;
+        expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
+      }
     },
   );
 

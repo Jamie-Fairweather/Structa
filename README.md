@@ -186,7 +186,7 @@ Every diagram is one JSON file with a `type` (`class`, `er`, `flow` or `architec
 - **`status`**, optional, on cards, rows and lines: `new`, `changed`, `removed` or `unchanged`. A diagram with no statuses is drawn in plain neutral colours.
 - **`areas`**, declared once, with `"area": "<id>"` on each card. Areas can nest by naming a `parent`. Set `"groupAreas": true` to draw them as boxes.
 - **`title` and `description`**, drawn at the top-left.
-- **`direction`**, `down` or `right`. This is the only layout setting; the order you list nodes in gently guides the rest.
+- **`direction`**, `down` or `right`. This is the only layout setting; the order you list nodes in gently guides where the layout starts, though class and architecture diagrams may move loosely linked cards to keep the picture compact.
 
 The best way to learn the rest is to start from `node structa.mjs example <type>` and check your file against the schema from `node structa.mjs schema`. A diagram can have up to 500 cards, 1,000 lines and 100 rows per card. Text is plain, in Latin-script letters and common symbols.
 
