@@ -58,7 +58,7 @@ export function classBody(node: ClassNode, sizes: Sizes, minWidth: number, rowBa
   // Every section up to the last one with rows, empty ones included, each row's lines set against the least width.
   const sections = drawn
     .filter((_, i) => drawn.slice(i).some((section) => node[section].length > 0))
-    .map((section) => node[section].map((member) => ({ member, kind: ROW_KINDS.get(section)!, ...rowLayout(member, least, textX, rowBadges, sizes) })));
+    .map((section) => node[section].map((member) => ({ member, kind: ROW_KINDS.get(section)!, ...rowLayout(member, section === "methods", least, textX, rowBadges, sizes) })));
   const width = Math.ceil(
     Math.max(
       least,
@@ -88,16 +88,17 @@ interface RowLayout {
 
 /**
  * A row's lines, and how wide a card must be to hold them, each whole, with
- * its badge after them. A method written with params is drawn as code is: on
- * one line when it fits a card `least` wide, otherwise one param per line.
+ * its badge after them. A method, written with params or as a whole signature
+ * in its text, is drawn as code is: on one line when it fits a card `least`
+ * wide, otherwise one param per line.
  */
-function rowLayout(member: ClassRow, least: number, textX: number, rowBadges: boolean, sizes: Sizes): Omit<RowLayout, "member" | "kind"> {
+function rowLayout(member: ClassRow, method: boolean, least: number, textX: number, rowBadges: boolean, sizes: Sizes): Omit<RowLayout, "member" | "kind"> {
   const r = sizes.row;
   const right = sizes.standardCard.paddingX;
   const badge = rowBadges && member.status !== undefined;
   const badgeRoom = badge ? measureBadge(member.status!, sizes) + r.badgeGap : 0;
   const face = member.abstract ? ABSTRACT_ROW_TEXT_FACE : ROW_TEXT_FACE;
-  const lines = rowLines(member, face, r.fontSize, least - right - textX - badgeRoom);
+  const lines = rowLines(member, method, face, r.fontSize, least - right - textX - badgeRoom);
   const longest = Math.max(...lines.map((line) => line.indent + measure(line.text, face, r.fontSize)));
   return { lines, badge, width: textX + longest + badgeRoom + right };
 }
@@ -155,21 +156,69 @@ interface RowLine {
 
 /**
  * A row's lines, none of them wrapped. Its whole text is one line; but a
- * method with params whose signature is longer than `room` px opens its
+ * method whose signature is longer than `room` px, and has params, opens its
  * bracket after its name, takes one line for each param, indented two spaces
  * as code is, and closes it, with what it returns, on a line of its own.
  */
-function rowLines(member: ClassRow, face: FaceId, size: number, room: number): RowLine[] {
+function rowLines(member: ClassRow, method: boolean, face: FaceId, size: number, room: number): RowLine[] {
   const text = rowSignature(member);
-  const params = member.params ?? [];
-  if (params.length === 0 || measure(text, face, size) <= room + FIT_TOLERANCE) return [{ text, indent: 0 }];
+  const parts = method ? signatureParts(member) : undefined;
+  if (parts === undefined || parts.params.length === 0 || measure(text, face, size) <= room + FIT_TOLERANCE) return [{ text, indent: 0 }];
+  const { name, params, after } = parts;
   const indent = measure("  ", face, size);
   return [
-    { text: `${member.text}(`, indent: 0 },
+    { text: `${name}(`, indent: 0 },
     ...params.map((param, i) => ({ text: i < params.length - 1 ? `${param},` : param, indent })),
-    { text: `)${returnPart(member)}`, indent: 0 },
+    { text: `)${after}`, indent: 0 },
   ];
 }
+
+/** A method's signature in parts: its name, its params, and what follows the closing bracket, such as what it returns. */
+interface SignatureParts {
+  readonly name: string;
+  readonly params: readonly string[];
+  readonly after: string;
+}
+
+/**
+ * A method's signature in parts: from its params and returns, or read from a
+ * signature written whole in its text, such as "find(id: int, by: Map<K, V>): T".
+ * A comma splits params only outside brackets. Text that isn't a name and
+ * one bracketed list, its brackets matched, has no parts, and stays one line.
+ */
+function signatureParts(member: ClassRow): SignatureParts | undefined {
+  if (member.params !== undefined || member.returns !== undefined) {
+    return { name: member.text, params: member.params ?? [], after: returnPart(member) };
+  }
+  const { text } = member;
+  const open = text.indexOf("(");
+  if (open < 1) return undefined;
+  const params: string[] = [];
+  const stack: string[] = [];
+  let start = open + 1;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]!;
+    const prev = text[i - 1];
+    if (ch === "(" || ch === "[" || ch === "{" || ch === "<") stack.push(CLOSERS[ch]!);
+    else if (ch === ">" && (prev === "=" || prev === "-")) continue; // an arrow, as in "(x) => y", not a closing bracket
+    else if (ch === ")" && stack.length === 0) {
+      params.push(text.slice(start, i).trim());
+      const found = params.filter((param) => param !== "");
+      // An empty param between commas means the text isn't a list we can set out.
+      if (found.length !== params.length && !(params.length === 1 && found.length === 0)) return undefined;
+      return { name: text.slice(0, open).trimEnd(), params: found, after: text.slice(i + 1) };
+    } else if (ch === ")" || ch === "]" || ch === "}" || ch === ">") {
+      if (stack.pop() !== ch) return undefined;
+    } else if (ch === "," && stack.length === 0) {
+      params.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return undefined;
+}
+
+/** The bracket that closes each opening one. */
+const CLOSERS: Readonly<Record<string, string>> = { "(": ")", "[": "]", "{": "}", "<": ">" };
 
 /** How far past its room a line may measure and still fit, for rounding in the widths. */
 const FIT_TOLERANCE = 1e-6;

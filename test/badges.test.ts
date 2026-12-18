@@ -15,7 +15,7 @@ function packet(badges?: string) {
         label: "SeedPacket",
         status: "changed",
         methods: [
-          { text: "transplant(seedlings: Seedling[]): RaisedBed", status: "new" },
+          { text: "seedlingsReadyToTransplantInto: RaisedBeds[]", status: "new" },
           { text: "stamp(): void", status: "removed" },
           { text: "sow(): void" },
         ],
