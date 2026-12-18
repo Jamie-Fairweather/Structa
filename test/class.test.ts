@@ -335,7 +335,7 @@ describe("abstract classes", () => {
 });
 
 describe("abstract rows", () => {
-  const text = "germinate(tray: SeedTray, warmth: Celsius): Seedling[]";
+  const text = "germinate(tray: SeedTray): Seedling[]";
 
   it.each(["properties", "methods"])("draws an abstract row in %s in JetBrains Mono Italic, and the other rows upright", async (section) => {
     const doc = await svgDoc(packet({ [section]: [{ text, visibility: "public", abstract: true }, { text: "count: int", visibility: "public" }] }));
@@ -798,8 +798,9 @@ describe("class card rows", () => {
   });
 
   it("keeps a long row on one line, widening the card to hold it with the same padding as the name", async () => {
-    const text = "repot(into: Pot, compost: CompostMix, water: Litres, feed: LiquidFeed, label: string): Plant";
-    const doc = await svgDoc(packet({ methods: [{ text, visibility: "public" }, { text: "water(): void", visibility: "public" }] }));
+    // A property: a method this long would set its params out a line each.
+    const text = "careInstructions: Map<GrowingStage, List<CareInstruction>> = defaultsFor(Season.EARLY_SPRING)";
+    const doc = await svgDoc(packet({ properties: [{ text, visibility: "public" }], methods: [{ text: "water(): void", visibility: "public" }] }));
 
     const card = cardById(doc, "packet");
     const [long] = rows(card);
@@ -898,6 +899,37 @@ describe("method params", () => {
     expect(outlineBox(card).width).toBeGreaterThan(MONO_ADVANCE * 12 * `repot(${params.join(", ")}): Plant`.length + 60);
     expect(memberTexts(long!)).toHaveLength(params.length + 2);
     expect(memberTexts(short!).map((t) => t.textContent)).toEqual(["split(into: int): SeedPacket[]"]);
+  });
+
+  it("splits a long signature written whole in a method's text the same way, keeping commas inside brackets", async () => {
+    const text = "repot(into: Pot, mix: Map<Soil, Ratio>, schedule: (day: Day, litres: int) => void, tags: string[]): Plant";
+    const doc = await svgDoc(packet({ methods: [{ text, visibility: "public" }] }));
+
+    const row = rows(cardById(doc, "packet"))[0]!;
+    expect(memberTexts(row).map((t) => t.textContent)).toEqual([
+      "repot(",
+      "into: Pot,",
+      "mix: Map<Soil, Ratio>,",
+      "schedule: (day: Day, litres: int) => void,",
+      "tags: string[]",
+      "): Plant",
+    ]);
+    expect(titleOf(row)).toBe(`+ ${text}`);
+  });
+
+  it("keeps on one line a short signature in text, a property, and text it can't read as one name and one bracketed list", async () => {
+    const lists = "careNotes: List<(stage: GrowingStage, note: string) => CareInstruction> = defaultCareNotesForSeason()";
+    const unmatched = "repot(into: Pot, compost: CompostMix, water: Litres, feed: LiquidFeed, label: string]: Plant";
+    const gap = "repot(into: Pot, , compost: CompostMix, water: Litres, feed: LiquidFeed, label: string): Plant";
+    const doc = await svgDoc(
+      packet({
+        properties: [{ text: lists }],
+        methods: [{ text: "split(into: int): SeedPacket[]" }, { text: unmatched }, { text: gap }, { text: "(into: Pot, compost: CompostMix, water: Litres, feed: LiquidFeed)" }],
+      }),
+    );
+
+    const drawn = rows(cardById(doc, "packet")).map((row) => memberTexts(row).map((t) => t.textContent));
+    expect(drawn).toEqual([[lists], ["split(into: int): SeedPacket[]"], [unmatched], [gap], ["(into: Pot, compost: CompostMix, water: Litres, feed: LiquidFeed)"]]);
   });
 
   it("underlines and italicises every line of a static, abstract method with params", async () => {
@@ -1026,8 +1058,8 @@ describe("row status", () => {
   });
 
   it("keeps a row's text clear of its badge, widening the card when it must", async () => {
-    // 38 characters: they fit the standard width on their own, but not beside a badge.
-    const text = "transplant(seedlings: Seedling[]): Bed";
+    // 39 characters, and no params to set out: they fit the standard width on their own, but not beside a badge.
+    const text = "seedlingsReadyForTransplant: Seedling[]";
     const alone = await svgDoc(packet({ status: "changed", methods: [{ text }] }));
     const doc = await svgDoc(packet({ status: "changed", methods: [{ text, status: "changed" }, { text }] }));
 

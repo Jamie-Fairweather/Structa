@@ -124,7 +124,7 @@ Short labels keep cards small and the layout tidy.
 - A card's `label` is a name of a few words. Put the detail in its `description`, one sentence drawn under the label.
 - A line's `label` is a few words, such as "renew a loan" or "POST /renewals".
 - A row's `text` can be a real signature, such as "renew(id: LoanId, days: int): void". A class's or table's name, its rows and its columns never wrap: a long one makes its card wider, so keep them short.
-- For a method with more than a couple of params, give `text` the name alone, list each param in `params` and put the return type in `returns`. Structa adds the brackets, commas and colon, keeps a signature that fits the standard card width on one line, and puts each param of a longer one on its own line, as code is:
+- For a method with more than a couple of params, give `text` the name alone, list each param in `params` and put the return type in `returns`. Structa adds the brackets, commas and colon, keeps a signature that fits the standard card width on one line, and puts each param of a longer one on its own line, as code is. A long signature written whole in a method's `text` is set out the same way when its brackets match, but `params` is surer. With `params`:
 
 ```json
 {

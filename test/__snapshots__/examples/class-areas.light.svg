@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="870" height="1338" viewBox="0 0 870 1338">
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="1500" viewBox="0 0 832 1500">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="870" height="1338" fill="#f4f5f7"/>
-<rect width="870" height="1338" fill="url(#structa-grid-light)"/>
+<rect width="832" height="1500" fill="#f4f5f7"/>
+<rect width="832" height="1500" fill="url(#structa-grid-light)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#1f2328">School clubs: joining a club online</text>
 </g>
@@ -14,319 +14,328 @@
 </g>
 <g class="card" data-id="screen" data-kind="class" data-status="new" data-area="app">
 <title>JoinClubScreen</title>
-<rect class="outline" x="415" y="128" width="369" height="120" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="415.75" y1="172" x2="783.25" y2="172" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="415.75" y1="184" x2="783.25" y2="184" stroke="#d1d9e0" stroke-width="1"/>
-<text x="599.5" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">JoinClubScreen</text>
+<rect class="outline" x="401" y="128" width="360" height="174" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="401.75" y1="172" x2="760.25" y2="172" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="401.75" y1="184" x2="760.25" y2="184" stroke="#d1d9e0" stroke-width="1"/>
+<text x="581" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">JoinClubScreen</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ show(club: Club): void</title>
-<rect x="421" y="191" width="357" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="407" y="191" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="429" y="207.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="415" y="207.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="443.4" y="207.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">show(club: Club): void</text>
+<text x="429.4" y="207.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">show(club: Club): void</text>
 <g class="badge">
-<rect x="733" y="195" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="733" y="195" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="751.5" y="206.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="710" y="195" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="710" y="195" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="728.5" y="206.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>+ confirm(child: Pupil, from: Term): void</title>
-<rect x="421" y="217" width="357" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="407" y="217" width="348" height="78" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="429" y="233.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="415" y="233.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="443.4" y="233.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">confirm(child: Pupil, from: Term): void</text>
+<text x="429.4" y="233.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">confirm(</text>
+<text x="443.8" y="251.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">child: Pupil,</text>
+<text x="443.8" y="269.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">from: Term</text>
+<text x="429.4" y="287.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): void</text>
 <g class="badge">
-<rect x="733" y="221" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="733" y="221" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="751.5" y="232.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="710" y="221" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="710" y="221" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="728.5" y="232.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="735" y="120" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="735" y="120" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="753.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="712" y="120" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="712" y="120" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="730.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 <g class="tag" data-area="app">
-<rect x="427" y="120" width="70" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="462" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Parents app</text>
+<rect x="413" y="120" width="70" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="448" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Parents app</text>
 </g>
 </g>
 <g class="card" data-id="office" data-kind="class" data-status="changed" data-area="clubs">
 <title>ClubOffice</title>
-<rect class="outline" x="361" y="404" width="477" height="146" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="361.75" y1="448" x2="837.25" y2="448" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="361.75" y1="460" x2="837.25" y2="460" stroke="#d1d9e0" stroke-width="1"/>
-<text x="599.5" y="431.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">ClubOffice</text>
+<rect class="outline" x="401" y="458" width="360" height="218" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="401.75" y1="502" x2="760.25" y2="502" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="401.75" y1="514" x2="760.25" y2="514" stroke="#d1d9e0" stroke-width="1"/>
+<text x="581" y="485.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">ClubOffice</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="unchanged">
 <title>+ list(term: Term): Club[]</title>
-<rect x="367" y="467" width="465" height="24" rx="4" fill="#eaeef2" fill-opacity="0.45"/>
+<rect x="407" y="521" width="348" height="24" rx="4" fill="#eaeef2" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="375" y="483.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="415" y="537.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="389.4" y="483.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">list(term: Term): Club[]</text>
+<text x="429.4" y="537.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">list(term: Term): Club[]</text>
 <g class="badge">
-<rect x="746" y="471" width="78" height="16" rx="8" fill="#ffffff"/>
-<rect x="746" y="471" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
-<text x="785" y="482.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
+<rect x="669" y="525" width="78" height="16" rx="8" fill="#ffffff"/>
+<rect x="669" y="525" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
+<text x="708" y="536.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="row" data-id="join" data-kind="method" data-status="new">
 <title>+ join(club: Club, child: Pupil, from: Term): Membership</title>
-<rect x="367" y="493" width="465" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="407" y="547" width="348" height="96" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="375" y="509.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="415" y="563.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="389.4" y="509.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">join(club: Club, child: Pupil, from: Term): Membership</text>
+<text x="429.4" y="563.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">join(</text>
+<text x="443.8" y="581.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">club: Club,</text>
+<text x="443.8" y="599.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">child: Pupil,</text>
+<text x="443.8" y="617.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">from: Term</text>
+<text x="429.4" y="635.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): Membership</text>
 <g class="badge">
-<rect x="787" y="497" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="787" y="497" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="805.5" y="508.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="710" y="551" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="710" y="551" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="728.5" y="562.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[2]" data-kind="method" data-status="removed">
 <title>- paperForms(): Form[]</title>
 <g class="faded" opacity="0.55">
-<rect x="367" y="519" width="465" height="24" rx="4" fill="#ffcecb" fill-opacity="0.45"/>
+<rect x="407" y="645" width="348" height="24" rx="4" fill="#ffcecb" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="375" y="535.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
+<text x="415" y="661.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
 </g>
-<text x="389.4" y="535.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">paperForms(): Form[]</text>
-<line class="strike" x1="389.4" y1="531.72" x2="533.4" y2="531.72" stroke="#1f2328" stroke-width="1.25"/>
-</g>
-<g class="badge">
-<rect x="761" y="523" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="761" y="523" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
-<text x="792.5" y="534.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
-</g>
+<text x="429.4" y="661.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">paperForms(): Form[]</text>
+<line class="strike" x1="429.4" y1="657.72" x2="573.4" y2="657.72" stroke="#1f2328" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="763" y="396" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="763" y="396" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="794.5" y="407.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="684" y="649" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="684" y="649" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
+<text x="715.5" y="660.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
+</g>
+</g>
+<g class="badge">
+<rect x="686" y="450" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="686" y="450" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="717.5" y="461.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 <g class="tag" data-area="clubs">
-<rect x="373" y="396" width="40" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="393" y="407.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Clubs</text>
+<rect x="413" y="450" width="40" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="433" y="461.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Clubs</text>
 </g>
 </g>
 <g class="card" data-id="membership" data-kind="class" data-status="new" data-area="clubs">
 <title>Membership: One pupil in one club from a given term.</title>
-<rect class="outline" x="420" y="706" width="360" height="126" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="420.75" y1="768" x2="779.25" y2="768" stroke="#d1d9e0" stroke-width="1"/>
-<text x="600" y="733.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Membership</text>
-<text x="600" y="752.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">One pupil in one club from a given term.</text>
+<rect class="outline" x="401" y="832" width="360" height="126" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="401.75" y1="894" x2="760.25" y2="894" stroke="#d1d9e0" stroke-width="1"/>
+<text x="581" y="859.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Membership</text>
+<text x="581" y="878.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">One pupil in one club from a given term.</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="new">
 <title>+ from: Term</title>
-<rect x="426" y="775" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="407" y="901" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="434" y="791.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="415" y="917.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="448.4" y="791.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">from: Term</text>
+<text x="429.4" y="917.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">from: Term</text>
 <g class="badge">
-<rect x="729" y="779" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="729" y="779" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="747.5" y="790.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="710" y="905" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="710" y="905" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="728.5" y="916.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property" data-status="new">
 <title>+ consentGiven: bool</title>
-<rect x="426" y="801" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="407" y="927" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="434" y="817.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="415" y="943.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="448.4" y="817.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">consentGiven: bool</text>
+<text x="429.4" y="943.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">consentGiven: bool</text>
 <g class="badge">
-<rect x="729" y="805" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="729" y="805" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="747.5" y="816.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="710" y="931" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="710" y="931" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="728.5" y="942.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="731" y="698" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="731" y="698" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="749.5" y="709.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="712" y="824" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="712" y="824" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="730.5" y="835.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 <g class="tag" data-area="clubs">
-<rect x="432" y="698" width="40" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="452" y="709.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Clubs</text>
+<rect x="413" y="824" width="40" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="433" y="835.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Clubs</text>
 </g>
 </g>
 <g class="card" data-id="club" data-kind="class" data-status="unchanged" data-area="activities">
 <title>Club</title>
-<rect class="outline" x="32" y="972" width="360" height="134" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.75" y1="1016" x2="391.25" y2="1016" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="999.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Club</text>
+<rect class="outline" x="32" y="1098" width="360" height="134" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="32.75" y1="1142" x2="391.25" y2="1142" stroke="#d1d9e0" stroke-width="1"/>
+<text x="212" y="1125.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Club</text>
 <g class="more">
-<text x="60.4" y="1091.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">… 4 more</text>
+<text x="60.4" y="1217.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">… 4 more</text>
 </g>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ name: string</title>
 <g class="symbol">
-<text x="46" y="1039.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="1165.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="60.4" y="1039.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">name: string</text>
+<text x="60.4" y="1165.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">name: string</text>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property">
 <title>+ meetsOn: Weekday</title>
 <g class="symbol">
-<text x="46" y="1065.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="1191.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="60.4" y="1065.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">meetsOn: Weekday</text>
+<text x="60.4" y="1191.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">meetsOn: Weekday</text>
 </g>
 <g class="badge">
-<rect x="302" y="964" width="78" height="16" rx="8" fill="#ffffff"/>
-<rect x="302" y="964" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
-<text x="341" y="975.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
+<rect x="302" y="1090" width="78" height="16" rx="8" fill="#ffffff"/>
+<rect x="302" y="1090" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
+<text x="341" y="1101.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
 </g>
 <g class="tag" data-area="activities">
-<rect x="44" y="964" width="58" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="73" y="975.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Activities</text>
+<rect x="44" y="1090" width="58" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="73" y="1101.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Activities</text>
 </g>
 </g>
 <g class="card" data-id="reminder" data-kind="class" data-status="new" data-area="messages">
 <title>FirstMeetingReminder</title>
-<rect class="outline" x="440" y="988" width="397" height="94" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="440.75" y1="1032" x2="836.25" y2="1032" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="440.75" y1="1044" x2="836.25" y2="1044" stroke="#d1d9e0" stroke-width="1"/>
-<text x="638.5" y="1015.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">FirstMeetingReminder</text>
+<rect class="outline" x="440" y="1114" width="360" height="130" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="440.75" y1="1158" x2="799.25" y2="1158" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="440.75" y1="1170" x2="799.25" y2="1170" stroke="#d1d9e0" stroke-width="1"/>
+<text x="620" y="1141.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">FirstMeetingReminder</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ sendDayBefore(membership: Membership): void</title>
-<rect x="446" y="1051" width="385" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="446" y="1177" width="348" height="60" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="454" y="1067.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="454" y="1193.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="468.4" y="1067.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">sendDayBefore(membership: Membership): void</text>
+<text x="468.4" y="1193.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">sendDayBefore(</text>
+<text x="482.8" y="1211.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">membership: Membership</text>
+<text x="468.4" y="1229.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): void</text>
 <g class="badge">
-<rect x="786" y="1055" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="786" y="1055" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="804.5" y="1066.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="749" y="1181" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="749" y="1181" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="767.5" y="1192.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="788" y="980" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="788" y="980" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="806.5" y="991.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="751" y="1106" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="751" y="1106" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="769.5" y="1117.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 <g class="tag" data-area="messages">
-<rect x="452" y="980" width="62" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="483" y="991.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Messages</text>
+<rect x="452" y="1106" width="62" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="483" y="1117.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Messages</text>
 </g>
 </g>
 <g class="card" data-id="clock" data-kind="class">
 <title>Clock: Shared by every part of the system.</title>
-<rect class="outline" x="459" y="1154" width="360" height="112" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="459.5" y1="1216" x2="818.5" y2="1216" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="459.5" y1="1228" x2="818.5" y2="1228" stroke="#d1d9e0" stroke-width="1"/>
-<text x="639" y="1181.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Clock</text>
-<text x="639" y="1200.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Shared by every part of the system.</text>
+<rect class="outline" x="440" y="1316" width="360" height="112" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="440.5" y1="1378" x2="799.5" y2="1378" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="440.5" y1="1390" x2="799.5" y2="1390" stroke="#d1d9e0" stroke-width="1"/>
+<text x="620" y="1343.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Clock</text>
+<text x="620" y="1362.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Shared by every part of the system.</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ today(): Date</title>
 <g class="symbol">
-<text x="473" y="1251.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="454" y="1413.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="487.4" y="1251.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">today(): Date</text>
+<text x="468.4" y="1413.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">today(): Date</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="screen" data-to="office" data-status="new">
 <title>JoinClubScreen – ClubOffice: joins through</title>
-<path d="M600 248 L600 404" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M581 302 L581 458" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="association" data-from="office" data-to="membership" data-status="new">
 <title>ClubOffice – Membership: makes</title>
-<path d="M600 550 L600 706" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M581 676 L581 832" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="association" data-from="membership" data-to="club" data-status="new">
 <title>Membership – Club: for</title>
-<path d="M561 832 L561 848 Q561 856 553 856 L220 856 Q212 856 212 864 L212 972" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M542 958 L542 974 Q542 982 534 982 L220 982 Q212 982 212 990 L212 1098" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="association" data-from="reminder" data-to="membership" data-status="new">
 <title>FirstMeetingReminder – Membership: reads</title>
-<path d="M639 988 L639 832" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M620 1114 L620 958" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="association" data-from="reminder" data-to="clock">
 <title>FirstMeetingReminder – Clock</title>
-<path d="M639 1082 L639 1154" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M620 1244 L620 1316" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>JoinClubScreen – ClubOffice: joins through</title>
-<rect x="554" y="312" width="91" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
-<text x="599.5" y="326.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">joins through</text>
+<rect x="535" y="366" width="91" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
+<text x="580.5" y="380.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">joins through</text>
 </g>
 <g class="line-label" data-line="edges[1]">
 <title>ClubOffice – Membership: makes</title>
-<rect x="573" y="614" width="54" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
-<text x="600" y="628.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">makes</text>
+<rect x="554" y="740" width="54" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
+<text x="581" y="754.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">makes</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Membership – Club: for</title>
-<rect x="195" y="880" width="33" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
-<text x="211.5" y="894.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">for</text>
+<rect x="195" y="1006" width="33" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
+<text x="211.5" y="1020.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">for</text>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>FirstMeetingReminder – Membership: reads</title>
-<rect x="615" y="896" width="48" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
-<text x="639" y="910.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">reads</text>
+<rect x="596" y="1022" width="48" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
+<text x="620" y="1036.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">reads</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="1298" x2="52" y2="1298" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="1460" x2="52" y2="1460" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="1290" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="58" y="1290" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="76.5" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="58" y="1452" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="58" y="1452" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="76.5" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="legend-item" data-status="changed">
-<line class="swatch" x1="115" y1="1298" x2="135" y2="1298" stroke="#bf8700" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="115" y1="1460" x2="135" y2="1460" stroke="#bf8700" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="141" y="1290" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="141" y="1290" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="172.5" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="141" y="1452" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="141" y="1452" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="172.5" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-status="removed">
-<line class="swatch" x1="224" y1="1298" x2="244" y2="1298" stroke="#cf222e" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="224" y1="1460" x2="244" y2="1460" stroke="#cf222e" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="250" y="1290" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="250" y="1290" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
-<text x="281.5" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
+<rect x="250" y="1452" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="250" y="1452" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
+<text x="281.5" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="legend-item" data-status="unchanged">
-<line class="swatch" x1="333" y1="1298" x2="353" y2="1298" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="333" y1="1460" x2="353" y2="1460" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="359" y="1290" width="78" height="16" rx="8" fill="#ffffff"/>
-<rect x="359" y="1290" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
-<text x="398" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
+<rect x="359" y="1452" width="78" height="16" rx="8" fill="#ffffff"/>
+<rect x="359" y="1452" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
+<text x="398" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-area="app">
 <g class="tag" data-area="app">
-<rect x="457" y="1290" width="70" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="492" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Parents app</text>
+<rect x="457" y="1452" width="70" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="492" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Parents app</text>
 </g>
 </g>
 <g class="legend-item" data-area="clubs">
 <g class="tag" data-area="clubs">
-<rect x="547" y="1290" width="40" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="567" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Clubs</text>
+<rect x="547" y="1452" width="40" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="567" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Clubs</text>
 </g>
 </g>
 <g class="legend-item" data-area="activities">
 <g class="tag" data-area="activities">
-<rect x="607" y="1290" width="58" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="636" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Activities</text>
+<rect x="607" y="1452" width="58" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="636" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Activities</text>
 </g>
 </g>
 <g class="legend-item" data-area="messages">
 <g class="tag" data-area="messages">
-<rect x="685" y="1290" width="62" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
-<text x="716" y="1301.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Messages</text>
+<rect x="685" y="1452" width="62" height="16" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1"/>
+<text x="716" y="1463.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#59636e" text-anchor="middle">Messages</text>
 </g>
 </g>
 </g>

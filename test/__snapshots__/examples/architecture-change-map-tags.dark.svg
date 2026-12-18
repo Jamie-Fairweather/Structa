@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="918" height="1802" viewBox="0 0 918 1802">
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="2036" viewBox="0 0 890 2036">
 <defs>
 <pattern id="structa-grid-dark" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#6e7681" fill-opacity="0.4"/></pattern>
 <filter id="structa-shadow-dark" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#010409" flood-opacity="0.5"/></filter>
 </defs>
-<rect width="918" height="1802" fill="#0d1117"/>
-<rect width="918" height="1802" fill="url(#structa-grid-dark)"/>
+<rect width="890" height="2036" fill="#0d1117"/>
+<rect width="890" height="2036" fill="url(#structa-grid-dark)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#e6edf3">Town museum: taking an object off display</text>
 </g>
@@ -90,229 +90,242 @@
 </g>
 <g class="card" data-id="controller" data-kind="class" data-status="changed" data-area="api">
 <title>DisplaysController</title>
-<rect class="outline" x="50" y="556" width="419" height="198" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="50.75" y1="600" x2="468.25" y2="600" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="50.75" y1="612" x2="468.25" y2="612" stroke="#30363d" stroke-width="1"/>
-<text x="259.5" y="583.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">DisplaysController</text>
+<rect class="outline" x="80" y="556" width="360" height="342" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="80.75" y1="600" x2="439.25" y2="600" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="80.75" y1="612" x2="439.25" y2="612" stroke="#30363d" stroke-width="1"/>
+<text x="260" y="583.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">DisplaysController</text>
 <g class="more">
-<text x="78.4" y="739.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#8b949e">… 2 more</text>
+<text x="108.4" y="883.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#8b949e">… 2 more</text>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="unchanged">
 <title>+ list(gallery: GalleryId): Display[]</title>
-<rect x="56" y="619" width="407" height="24" rx="4" fill="#6e7681" fill-opacity="0.12"/>
+<rect x="86" y="619" width="348" height="60" rx="4" fill="#6e7681" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="64" y="635.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="94" y="635.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="78.4" y="635.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">list(gallery: GalleryId): Display[]</text>
+<text x="108.4" y="635.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">list(</text>
+<text x="122.8" y="653.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">gallery: GalleryId</text>
+<text x="108.4" y="671.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): Display[]</text>
 <g class="badge">
-<rect x="377" y="623" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="377" y="623" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="416" y="634.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="348" y="623" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="348" y="623" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="387" y="634.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>+ takeOff(id: ObjectId, reason: string): Removal</title>
-<rect x="56" y="645" width="407" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="86" y="681" width="348" height="78" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="64" y="661.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="94" y="697.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="78.4" y="661.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">takeOff(id: ObjectId, reason: string): Removal</text>
+<text x="108.4" y="697.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">takeOff(</text>
+<text x="122.8" y="715.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">id: ObjectId,</text>
+<text x="122.8" y="733.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">reason: string</text>
+<text x="108.4" y="751.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): Removal</text>
 <g class="badge">
-<rect x="418" y="649" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="418" y="649" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="436.5" y="660.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="389" y="685" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="389" y="685" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="407.5" y="696.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[2]" data-kind="method" data-status="changed">
 <title>+ move(id: ObjectId, to: CaseId): Display</title>
-<rect x="56" y="671" width="407" height="24" rx="4" fill="#d29922" fill-opacity="0.12"/>
+<rect x="86" y="761" width="348" height="78" rx="4" fill="#d29922" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="64" y="687.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="94" y="777.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="78.4" y="687.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">move(id: ObjectId, to: CaseId): Display</text>
+<text x="108.4" y="777.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">move(</text>
+<text x="122.8" y="795.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">id: ObjectId,</text>
+<text x="122.8" y="813.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">to: CaseId</text>
+<text x="108.4" y="831.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): Display</text>
 <g class="badge">
-<rect x="392" y="675" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="392" y="675" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="423.5" y="686.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="363" y="765" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="363" y="765" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="394.5" y="776.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="row" data-id="methods[3]" data-kind="method" data-status="removed">
 <title>+ exportGuide(day: Date): Csv</title>
 <g class="faded" opacity="0.5">
-<rect x="56" y="697" width="407" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
+<rect x="86" y="841" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="64" y="713.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="94" y="857.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="78.4" y="713.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">exportGuide(day: Date): Csv</text>
-<line class="strike" x1="78.4" y1="709.72" x2="272.8" y2="709.72" stroke="#e6edf3" stroke-width="1.25"/>
-</g>
-<g class="badge">
-<rect x="392" y="701" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="392" y="701" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="423.5" y="712.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
-</g>
+<text x="108.4" y="857.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">exportGuide(day: Date): Csv</text>
+<line class="strike" x1="108.4" y1="853.72" x2="302.8" y2="853.72" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="394" y="548" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="394" y="548" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="425.5" y="559.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="363" y="845" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="363" y="845" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="394.5" y="856.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+</g>
+</g>
+<g class="badge">
+<rect x="365" y="548" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="365" y="548" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="396.5" y="559.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 <g class="tag" data-area="api">
-<rect x="62" y="548" width="29" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="76.5" y="559.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">API</text>
+<rect x="92" y="548" width="29" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="106.5" y="559.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">API</text>
 </g>
 </g>
 <g class="card" data-id="collection" data-kind="service" data-area="services">
 <title>Collection service (service): Every object the museum holds</title>
-<rect class="outline" x="112" y="1162" width="211" height="80" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<path class="icon" d="M196.05 1176.31 L200.95 1179.16 L200.95 1184.84 L196.05 1187.69 L191.15 1184.84 L191.15 1179.16 Z M193.86 1182 A2.19 2.19 0 1 1 198.24 1182 A2.19 2.19 0 1 1 193.86 1182" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="208.05" y="1186" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">service</text>
-<text x="217.5" y="1207.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Collection service</text>
-<text x="217.5" y="1226.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Every object the museum holds</text>
+<rect class="outline" x="123" y="1396" width="211" height="80" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<path class="icon" d="M207.05 1410.31 L211.95 1413.16 L211.95 1418.84 L207.05 1421.69 L202.15 1418.84 L202.15 1413.16 Z M204.86 1416 A2.19 2.19 0 1 1 209.24 1416 A2.19 2.19 0 1 1 204.86 1416" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="219.05" y="1420" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">service</text>
+<text x="228.5" y="1441.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Collection service</text>
+<text x="228.5" y="1460.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Every object the museum holds</text>
 <g class="tag" data-area="services">
-<rect x="124" y="1154" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="151.5" y="1165.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
+<rect x="135" y="1388" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="162.5" y="1399.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
 </g>
 </g>
 <g class="card" data-id="removals" data-kind="class" data-status="new" data-area="services">
 <title>RemovalService</title>
-<rect class="outline" x="371" y="894" width="477" height="146" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="371.75" y1="938" x2="847.25" y2="938" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="371.75" y1="976" x2="847.25" y2="976" stroke="#30363d" stroke-width="1"/>
-<text x="609.5" y="921.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">RemovalService</text>
+<rect class="outline" x="382" y="1038" width="360" height="236" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="382.75" y1="1082" x2="741.25" y2="1082" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="382.75" y1="1120" x2="741.25" y2="1120" stroke="#30363d" stroke-width="1"/>
+<text x="562" y="1065.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">RemovalService</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="new">
 <title>- displays: DisplayStore</title>
-<rect x="377" y="945" width="465" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="388" y="1089" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="385" y="961.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="396" y="1105.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="399.4" y="961.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">displays: DisplayStore</text>
+<text x="410.4" y="1105.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">displays: DisplayStore</text>
 <g class="badge">
-<rect x="797" y="949" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="797" y="949" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="815.5" y="960.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="691" y="1093" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="691" y="1093" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="709.5" y="1104.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ takeOff(object: MuseumObject, reason: string): Removal</title>
-<rect x="377" y="983" width="465" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="388" y="1127" width="348" height="78" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="385" y="999.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="396" y="1143.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="399.4" y="999.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">takeOff(object: MuseumObject, reason: string): Removal</text>
+<text x="410.4" y="1143.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">takeOff(</text>
+<text x="424.8" y="1161.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">object: MuseumObject,</text>
+<text x="424.8" y="1179.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">reason: string</text>
+<text x="410.4" y="1197.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): Removal</text>
 <g class="badge">
-<rect x="797" y="987" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="797" y="987" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="815.5" y="998.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="691" y="1131" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="691" y="1131" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="709.5" y="1142.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>- entriesFor(object: MuseumObject): GuideEntry[]</title>
-<rect x="377" y="1009" width="465" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="388" y="1207" width="348" height="60" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="385" y="1025.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="396" y="1223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="399.4" y="1025.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">entriesFor(object: MuseumObject): GuideEntry[]</text>
+<text x="410.4" y="1223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">entriesFor(</text>
+<text x="424.8" y="1241.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">object: MuseumObject</text>
+<text x="410.4" y="1259.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): GuideEntry[]</text>
 <g class="badge">
-<rect x="797" y="1013" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="797" y="1013" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="815.5" y="1024.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="691" y="1211" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="691" y="1211" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="709.5" y="1222.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="799" y="886" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="799" y="886" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="817.5" y="897.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="693" y="1030" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="693" y="1030" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="711.5" y="1041.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 <g class="tag" data-area="services">
-<rect x="383" y="886" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="410.5" y="897.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
+<rect x="394" y="1030" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="421.5" y="1041.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
 </g>
 </g>
 <g class="card" data-id="events" data-kind="queue" data-status="new" data-area="services">
 <title>Display events (queue)</title>
-<rect class="outline" x="453" y="1196" width="188" height="62" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<path class="icon" d="M523.84 1212.5 L532.59 1212.5 Q533.9 1212.5 533.9 1213.81 L533.9 1218.19 Q533.9 1219.5 532.59 1219.5 L523.84 1219.5 Q522.53 1219.5 522.53 1218.19 L522.53 1213.81 Q522.53 1212.5 523.84 1212.5 Z M526.32 1212.5 L526.32 1219.5 M530.11 1212.5 L530.11 1219.5" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="540.21" y="1220" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">queue</text>
-<text x="547" y="1241.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Display events</text>
+<rect class="outline" x="425" y="1430" width="188" height="62" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<path class="icon" d="M495.84 1446.5 L504.59 1446.5 Q505.9 1446.5 505.9 1447.81 L505.9 1452.19 Q505.9 1453.5 504.59 1453.5 L495.84 1453.5 Q494.53 1453.5 494.53 1452.19 L494.53 1447.81 Q494.53 1446.5 495.84 1446.5 Z M498.32 1446.5 L498.32 1453.5 M502.11 1446.5 L502.11 1453.5" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="512.21" y="1454" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">queue</text>
+<text x="519" y="1475.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Display events</text>
 <g class="badge">
-<rect x="592" y="1188" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="592" y="1188" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="610.5" y="1199.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="564" y="1422" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="564" y="1422" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="582.5" y="1433.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 <g class="tag" data-area="services">
-<rect x="465" y="1188" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="492.5" y="1199.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
+<rect x="437" y="1422" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="464.5" y="1433.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
 </g>
 </g>
 <g class="card" data-id="map" data-kind="service" data-status="new" data-area="services">
 <title>Floor map (service): Drops the object's pin</title>
-<rect class="outline" x="233" y="1398" width="172" height="80" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<path class="icon" d="M297.55 1412.31 L302.45 1415.16 L302.45 1420.84 L297.55 1423.69 L292.65 1420.84 L292.65 1415.16 Z M295.36 1418 A2.19 2.19 0 1 1 299.74 1418 A2.19 2.19 0 1 1 295.36 1418" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="309.55" y="1422" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">service</text>
-<text x="319" y="1443.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Floor map</text>
-<text x="319" y="1462.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Drops the object's pin</text>
+<rect class="outline" x="205" y="1632" width="172" height="80" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<path class="icon" d="M269.55 1646.31 L274.45 1649.16 L274.45 1654.84 L269.55 1657.69 L264.65 1654.84 L264.65 1649.16 Z M267.36 1652 A2.19 2.19 0 1 1 271.74 1652 A2.19 2.19 0 1 1 267.36 1652" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="281.55" y="1656" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">service</text>
+<text x="291" y="1677.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Floor map</text>
+<text x="291" y="1696.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Drops the object's pin</text>
 <g class="badge">
-<rect x="356" y="1390" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="356" y="1390" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="374.5" y="1401.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="328" y="1624" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="328" y="1624" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="346.5" y="1635.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 <g class="tag" data-area="services">
-<rect x="245" y="1390" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="272.5" y="1401.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
+<rect x="217" y="1624" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="244.5" y="1635.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
 </g>
 </g>
 <g class="card" data-id="entries" data-kind="service" data-status="changed" data-area="guide">
 <title>Guide entries (service): Hides the object's entry at once</title>
-<rect class="outline" x="453" y="1414" width="214" height="80" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<path class="icon" d="M538.55 1428.31 L543.45 1431.16 L543.45 1436.84 L538.55 1439.69 L533.65 1436.84 L533.65 1431.16 Z M536.36 1434 A2.19 2.19 0 1 1 540.74 1434 A2.19 2.19 0 1 1 536.36 1434" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="550.55" y="1438" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">service</text>
-<text x="560" y="1459.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Guide entries</text>
-<text x="560" y="1478.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Hides the object's entry at once</text>
+<rect class="outline" x="425" y="1648" width="214" height="80" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<path class="icon" d="M510.55 1662.31 L515.45 1665.16 L515.45 1670.84 L510.55 1673.69 L505.65 1670.84 L505.65 1665.16 Z M508.36 1668 A2.19 2.19 0 1 1 512.74 1668 A2.19 2.19 0 1 1 508.36 1668" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="522.55" y="1672" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">service</text>
+<text x="532" y="1693.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Guide entries</text>
+<text x="532" y="1712.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Hides the object's entry at once</text>
 <g class="badge">
-<rect x="592" y="1406" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="592" y="1406" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="623.5" y="1417.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="564" y="1640" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="564" y="1640" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="595.5" y="1651.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 <g class="tag" data-area="guide">
-<rect x="465" y="1406" width="71" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="500.5" y="1417.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Audio guide</text>
+<rect x="437" y="1640" width="71" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="472.5" y="1651.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Audio guide</text>
 </g>
 </g>
 <g class="card" data-id="export" data-kind="job" data-status="removed" data-area="guide">
 <title>Nightly guide export (job)</title>
 <g class="faded" opacity="0.5">
-<rect class="outline" x="716" y="1448" width="170" height="62" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<path class="icon" d="M785.03 1468 A5.47 5.47 0 1 1 795.97 1468 A5.47 5.47 0 1 1 785.03 1468 M790.5 1464.94 L790.5 1468 L792.91 1469.53" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="802.5" y="1472" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">job</text>
-<text x="801" y="1493.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Nightly guide export</text>
-<line class="strike" x1="732.23" y1="1488.89" x2="869.77" y2="1488.89" stroke="#e6edf3" stroke-width="1.25"/>
+<rect class="outline" x="688" y="1682" width="170" height="62" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<path class="icon" d="M757.03 1702 A5.47 5.47 0 1 1 767.97 1702 A5.47 5.47 0 1 1 757.03 1702 M762.5 1698.94 L762.5 1702 L764.91 1703.53" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="774.5" y="1706" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">job</text>
+<text x="773" y="1727.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Nightly guide export</text>
+<line class="strike" x1="704.23" y1="1722.89" x2="841.77" y2="1722.89" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="811" y="1440" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="811" y="1440" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="842.5" y="1451.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="783" y="1674" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="783" y="1674" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="814.5" y="1685.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 <g class="tag" data-area="guide">
-<rect x="728" y="1440" width="71" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="763.5" y="1451.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Audio guide</text>
+<rect x="700" y="1674" width="71" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="735.5" y="1685.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Audio guide</text>
 </g>
 </g>
 <g class="card" data-id="db" data-kind="database" data-status="changed" data-area="data">
 <title>Museum database (database): Adds a removals table</title>
-<rect class="outline" x="450" y="1650" width="249" height="80" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<path class="icon" d="M543.28 1666.5 A4.81 1.75 0 1 1 552.9 1666.5 A4.81 1.75 0 1 1 543.28 1666.5 M543.28 1666.5 L543.28 1673.5 A4.81 1.75 0 0 0 552.9 1673.5 L552.9 1666.5 M543.28 1670 A4.81 1.75 0 0 0 552.9 1670" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="560.09" y="1674" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">database</text>
-<text x="574.5" y="1695.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Museum database</text>
-<text x="574.5" y="1714.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Adds a removals table</text>
+<rect class="outline" x="422" y="1884" width="249" height="80" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<path class="icon" d="M515.28 1900.5 A4.81 1.75 0 1 1 524.9 1900.5 A4.81 1.75 0 1 1 515.28 1900.5 M515.28 1900.5 L515.28 1907.5 A4.81 1.75 0 0 0 524.9 1907.5 L524.9 1900.5 M515.28 1904 A4.81 1.75 0 0 0 524.9 1904" fill="none" stroke="#8b949e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="532.09" y="1908" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#8b949e">database</text>
+<text x="546.5" y="1929.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Museum database</text>
+<text x="546.5" y="1948.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">Adds a removals table</text>
 <g class="badge">
-<rect x="624" y="1642" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="624" y="1642" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="655.5" y="1653.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="596" y="1876" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="596" y="1876" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="627.5" y="1887.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 <g class="tag" data-area="data">
-<rect x="462" y="1642" width="58" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="491" y="1653.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Database</text>
+<rect x="434" y="1876" width="58" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="463" y="1887.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Database</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="call" data-from="console" data-to="gateway">
@@ -332,49 +345,49 @@
 </g>
 <g class="line" data-id="edges[3]" data-kind="call" data-from="controller" data-to="collection" data-status="changed">
 <title>DisplaysController → Collection service: move object</title>
-<path d="M218 754 L218 1153" fill="none" stroke="#d29922" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M218 1162 L213.5 1153 L222.5 1153 Z" fill="#d29922"/>
+<path d="M229 898 L229 1387" fill="none" stroke="#d29922" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M229 1396 L224.5 1387 L233.5 1387 Z" fill="#d29922"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="call" data-from="controller" data-to="removals" data-status="new">
 <title>DisplaysController → RemovalService: take off</title>
-<path d="M301 754 L301 770 Q301 778 309 778 L602 778 Q610 778 610 786 L610 885" fill="none" stroke="#3fb950" stroke-width="3" stroke-linejoin="round"/>
-<path d="M610 894 L605.5 885 L614.5 885 Z" fill="#3fb950"/>
+<path d="M291 898 L291 914 Q291 922 299 922 L554 922 Q562 922 562 930 L562 1029" fill="none" stroke="#3fb950" stroke-width="3" stroke-linejoin="round"/>
+<path d="M562 1038 L557.5 1029 L566.5 1029 Z" fill="#3fb950"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="call" data-from="removals" data-to="db" data-status="new">
 <title>RemovalService → Museum database: save removal</title>
-<path d="M663 1040 L663 1072 Q663 1080 671 1080 L683 1080 Q691 1080 691 1088 L691 1594 Q691 1602 683 1602 L588 1602 Q580 1602 580 1610 L580 1641" fill="none" stroke="#3fb950" stroke-width="3" stroke-linejoin="round"/>
-<path d="M580 1650 L575.5 1641 L584.5 1641 Z" fill="#3fb950"/>
+<path d="M596 1274 L596 1306 Q596 1314 604 1314 L655 1314 Q663 1314 663 1322 L663 1828 Q663 1836 655 1836 L560 1836 Q552 1836 552 1844 L552 1875" fill="none" stroke="#3fb950" stroke-width="3" stroke-linejoin="round"/>
+<path d="M552 1884 L547.5 1875 L556.5 1875 Z" fill="#3fb950"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="async" data-from="removals" data-to="events" data-status="new">
 <title>RemovalService → Display events (async): object removed</title>
-<path d="M556 1040 L556 1196" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M551.5 1187 L556 1196 L560.5 1187" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M528 1274 L528 1430" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M523.5 1421 L528 1430 L532.5 1421" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[7]" data-kind="async" data-from="events" data-to="entries" data-status="new">
 <title>Display events → Guide entries (async): hide its entry</title>
-<path d="M564 1258 L564 1414" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M559.5 1405 L564 1414 L568.5 1405" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M536 1492 L536 1648" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M531.5 1639 L536 1648 L540.5 1639" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[8]" data-kind="async" data-from="events" data-to="map" data-status="new">
 <title>Display events → Floor map (async): drop its pin</title>
-<path d="M548 1258 L548 1274 Q548 1282 540 1282 L336 1282 Q328 1282 328 1290 L328 1398" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M323.5 1389 L328 1398 L332.5 1389" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M520 1492 L520 1508 Q520 1516 512 1516 L308 1516 Q300 1516 300 1524 L300 1632" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M295.5 1623 L300 1632 L304.5 1623" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[9]" data-kind="call" data-from="collection" data-to="db" data-status="unchanged">
 <title>Collection service → Museum database: read objects</title>
-<path d="M218 1242 L218 1261 Q218 1266 213 1266 L213 1266 Q208 1266 208 1271 L208 1594 Q208 1602 216 1602 L539 1602 Q547 1602 547 1610 L547 1641" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M547 1650 L542.5 1641 L551.5 1641 Z" fill="#6e7681"/>
+<path d="M229 1476 L229 1492 Q229 1500 221 1500 L188 1500 Q180 1500 180 1508 L180 1828 Q180 1836 188 1836 L511 1836 Q519 1836 519 1844 L519 1875" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M519 1884 L514.5 1875 L523.5 1875 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[10]" data-kind="call" data-from="entries" data-to="db" data-status="changed">
 <title>Guide entries → Museum database: mark hidden</title>
-<path d="M564 1494 L564 1641" fill="none" stroke="#d29922" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M564 1650 L559.5 1641 L568.5 1641 Z" fill="#d29922"/>
+<path d="M536 1728 L536 1875" fill="none" stroke="#d29922" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M536 1884 L531.5 1875 L540.5 1875 Z" fill="#d29922"/>
 </g>
 <g class="line" data-id="edges[11]" data-kind="call" data-from="export" data-to="db" data-status="removed">
 <title>Nightly guide export → Museum database: read displays</title>
 <g class="faded" opacity="0.5">
-<path d="M801 1510 L801 1610 Q801 1618 793 1618 L605 1618 Q597 1618 597 1626 L597 1641" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M597 1650 L592.5 1641 L601.5 1641 Z" fill="#f85149"/>
+<path d="M773 1744 L773 1844 Q773 1852 765 1852 L577 1852 Q569 1852 569 1860 L569 1875" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M569 1884 L564.5 1875 L573.5 1875 Z" fill="#f85149"/>
 </g>
 </g>
 <g class="line-labels">
@@ -390,115 +403,115 @@
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>DisplaysController → Collection service: move object</title>
-<rect x="174" y="1070" width="87" height="20" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1"/>
-<text x="217.5" y="1084.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">move object</text>
+<rect x="185" y="1304" width="87" height="20" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1"/>
+<text x="228.5" y="1318.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">move object</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>DisplaysController → RemovalService: take off</title>
-<rect x="580" y="802" width="60" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="610" y="816.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">take off</text>
+<rect x="532" y="946" width="60" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="562" y="960.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">take off</text>
 </g>
 <g class="line-label" data-line="edges[5]">
 <title>RemovalService → Museum database: save removal</title>
-<rect x="645" y="1104" width="92" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="691" y="1118.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">save removal</text>
+<rect x="617" y="1338" width="92" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="663" y="1352.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">save removal</text>
 </g>
 <g class="line-label" data-line="edges[6]">
 <title>RemovalService → Display events (async): object removed</title>
-<rect x="503" y="1104" width="105" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="555.5" y="1118.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">object removed</text>
+<rect x="475" y="1338" width="105" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="527.5" y="1352.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">object removed</text>
 </g>
 <g class="line-label" data-line="edges[7]">
 <title>Display events → Guide entries (async): hide its entry</title>
-<rect x="519" y="1322" width="90" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="564" y="1336.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">hide its entry</text>
+<rect x="491" y="1556" width="90" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="536" y="1570.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">hide its entry</text>
 </g>
 <g class="line-label" data-line="edges[8]">
 <title>Display events → Floor map (async): drop its pin</title>
-<rect x="288" y="1306" width="80" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="328" y="1320.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">drop its pin</text>
+<rect x="260" y="1540" width="80" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="300" y="1554.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">drop its pin</text>
 </g>
 <g class="line-label" data-line="edges[9]">
 <title>Collection service → Museum database: read objects</title>
-<rect x="164" y="1306" width="87" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="207.5" y="1320.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">read objects</text>
+<rect x="136" y="1540" width="87" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="179.5" y="1554.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">read objects</text>
 </g>
 <g class="line-label" data-line="edges[10]">
 <title>Guide entries → Museum database: mark hidden</title>
-<rect x="520" y="1558" width="87" height="20" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1"/>
-<text x="563.5" y="1572.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">mark hidden</text>
+<rect x="492" y="1792" width="87" height="20" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1"/>
+<text x="535.5" y="1806.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">mark hidden</text>
 </g>
 <g class="line-label" data-line="edges[11]">
 <title>Nightly guide export → Museum database: read displays</title>
-<rect x="755" y="1574" width="92" height="20" rx="10" fill="#0d1117"/>
+<rect x="727" y="1808" width="92" height="20" rx="10" fill="#0d1117"/>
 <g class="faded" opacity="0.5">
-<rect x="755" y="1574" width="92" height="20" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1"/>
-<text x="801" y="1588.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">read displays</text>
-<line class="strike" x1="763.18" y1="1584.77" x2="838.82" y2="1584.77" stroke="#e6edf3" stroke-width="1.25"/>
+<rect x="727" y="1808" width="92" height="20" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1"/>
+<text x="773" y="1822.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">read displays</text>
+<line class="strike" x1="735.18" y1="1818.77" x2="810.82" y2="1818.77" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="1762" x2="52" y2="1762" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="1996" x2="52" y2="1996" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="1754" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="58" y="1754" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="76.5" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="58" y="1988" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="58" y="1988" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="76.5" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="legend-item" data-status="changed">
-<line class="swatch" x1="115" y1="1762" x2="135" y2="1762" stroke="#d29922" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="115" y1="1996" x2="135" y2="1996" stroke="#d29922" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="141" y="1754" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="141" y="1754" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="172.5" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="141" y="1988" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="141" y="1988" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="172.5" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-status="removed">
-<line class="swatch" x1="224" y1="1762" x2="244" y2="1762" stroke="#f85149" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="224" y1="1996" x2="244" y2="1996" stroke="#f85149" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="250" y="1754" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="250" y="1754" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="281.5" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="250" y="1988" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="250" y="1988" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="281.5" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="legend-item" data-status="unchanged">
-<line class="swatch" x1="333" y1="1762" x2="353" y2="1762" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="333" y1="1996" x2="353" y2="1996" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="359" y="1754" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="359" y="1754" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="398" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="359" y="1988" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="359" y="1988" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="398" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-area="portal">
 <g class="tag" data-area="portal">
-<rect x="457" y="1754" width="74" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="494" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Admin portal</text>
+<rect x="457" y="1988" width="74" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="494" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Admin portal</text>
 </g>
 </g>
 <g class="legend-item" data-area="api">
 <g class="tag" data-area="api">
-<rect x="551" y="1754" width="29" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="565.5" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">API</text>
+<rect x="551" y="1988" width="29" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="565.5" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">API</text>
 </g>
 </g>
 <g class="legend-item" data-area="services">
 <g class="tag" data-area="services">
-<rect x="600" y="1754" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="627.5" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
+<rect x="600" y="1988" width="55" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="627.5" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Services</text>
 </g>
 </g>
 <g class="legend-item" data-area="guide">
 <g class="tag" data-area="guide">
-<rect x="675" y="1754" width="71" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="710.5" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Audio guide</text>
+<rect x="675" y="1988" width="71" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="710.5" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Audio guide</text>
 </g>
 </g>
 <g class="legend-item" data-area="data">
 <g class="tag" data-area="data">
-<rect x="766" y="1754" width="58" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="795" y="1765.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Database</text>
+<rect x="766" y="1988" width="58" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="795" y="1999.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Database</text>
 </g>
 </g>
 </g>
