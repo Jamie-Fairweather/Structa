@@ -1,0 +1,186 @@
+/**
+ * What layout works on, shared by every stage: the cards, lines and areas it
+ * is given, and the scene it gives back, with every area, card and label
+ * placed and every line routed.
+ */
+import type { Box, Point, Size } from "../geometry";
+
+/**
+ * What layout needs from a card: its fixed size, where on that box lines may
+ * meet it, and its input path for error messages.
+ */
+export interface LayoutCard {
+  readonly width: number;
+  readonly height: number;
+  /**
+   * Where on its box lines may meet the card, measured from the box's
+   * top-left corner: across its top from `left` to `right`, and down its
+   * left and right sides from `top` to `bottom`. ELK spreads the lines it
+   * ends on each side over that stretch, and those on the bottom over the
+   * top's: it can't give them apart, so the top's stretch is only given
+   * when lines meet it there, `onTop`. A line between fixed ports goes
+   * where its ports are.
+   */
+  readonly landing: {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+    readonly onTop: boolean;
+  };
+  readonly path: string;
+  /**
+   * A note: an aside, not a step in the flow. ELK places a note joined to one
+   * card by a line beside that card, and the line straight between them.
+   */
+  readonly note?: boolean;
+  /**
+   * The id of the area it's laid out in, when areas are given. A note joined
+   * to a card must be in that card's area: ELK fails on one joined across areas.
+   */
+  readonly area?: string;
+}
+
+/**
+ * An area to lay out as a box round its cards and the areas inside it, at
+ * least `minWidth` wide, with `padding` inside its edges.
+ */
+export interface LayoutArea {
+  readonly id: string;
+  /** The id of the area it's inside. */
+  readonly parent?: string;
+  readonly minWidth: number;
+  /** The room inside its edges: at the top, room for its name. */
+  readonly padding: { readonly top: number; readonly side: number; readonly bottom: number };
+  /** The box round its name, from the box's top-left corner. */
+  readonly nameBox: Box;
+  /**
+   * How far lines keep from `nameBox`, so that neither they nor the marks at
+   * their ends touch it. When a line would come closer, everything in the
+   * box is moved that far right of the name, beside it.
+   */
+  readonly nameClearance: number;
+  readonly path: string;
+}
+
+/**
+ * A label at one end of a line: its size, and how far along the line from
+ * the card it must start, such as to be past a mark there. ELK gets a box
+ * that much longer along the line, and the label goes at its far end.
+ */
+export interface EndLabelSize extends Size {
+  readonly clear: number;
+}
+
+/**
+ * A line from one card to another, `from` and `to` being their indexes in
+ * the card list, with its labels' fixed sizes. Each of its ends is known by
+ * the card it's at, its `from` end or its `to` end, everywhere but in what
+ * ELK is given: ELK's own sources and targets, and its head and tail labels.
+ */
+export interface LayoutLine {
+  readonly from: number;
+  readonly to: number;
+  /** A label ELK centres on the line. */
+  readonly label?: Size;
+  /** Labels ELK puts beside the line, just off the card, where it leaves `from` and where it reaches `to`. */
+  readonly fromLabel?: EndLabelSize;
+  readonly toLabel?: EndLabelSize;
+  /**
+   * Its `to` card is laid out before its `from` card along the flow, as a
+   * parent class is before its child. ELK gets the line the other way round,
+   * with a high direction priority, and the rest of its part of the graph
+   * with no loops for ELK's cycle breaking to turn it back in; the route
+   * still comes back from `from` to `to`.
+   */
+  readonly toFirst?: boolean;
+  /**
+   * Its direction says nothing about where its cards go, as an association's
+   * doesn't: layout chooses which way ELK gets it, so that each card sits
+   * about as many layers from the first card as there are lines between
+   * them, and a run of such lines folds back and forth rather than
+   * stepping on one layer each. The route still goes from `from` to `to`.
+   */
+  readonly free?: boolean;
+  /**
+   * The key each of its ends shares by, for ends that may be shared. Two or
+   * more lines whose ends meet one card with the same key meet it at one
+   * point, and ELK routes them into it as one tree, as UML draws lines into
+   * one parent under one triangle. A count at a shared end is shown once, by
+   * the first of those lines.
+   */
+  readonly shareKeys?: { readonly from?: string; readonly to?: string };
+  /**
+   * For a line whose ends attach at fixed points: where on each card's side
+   * its ends may go. Layout puts each on its card's left or right side, as the
+   * side rule picks. Without it, ELK attaches the line anywhere.
+   */
+  readonly ports?: { readonly from: PortSpan; readonly to: PortSpan };
+  readonly path: string;
+}
+
+/**
+ * Where on its card's left or right side a line's end attaches: somewhere
+ * from `top` to `bottom`, measured down from the top of the card's box. A lone
+ * end sits halfway. Ends that share a span and a side each get a port of
+ * their own, spread evenly either side of its middle, `gap` apart, or closer
+ * when that many wouldn't fit: all on one point when the span has no height.
+ * They're ordered by where their lines go, so they don't cross as they leave,
+ * and a line to the same card has its two ends side by side.
+ */
+export interface PortSpan {
+  readonly top: number;
+  readonly bottom: number;
+  readonly gap: number;
+}
+
+/** A card, with the top-left corner of its box. */
+export interface PlacedCard<C> extends Point {
+  readonly card: C;
+}
+
+export interface RoutedLine<L> {
+  readonly line: L;
+  /** Start point, bend points and end point, at right angles. */
+  readonly points: readonly Point[];
+  /** The top-left corner of the line's label, and of the labels at its ends, when it has them. */
+  readonly label?: Point;
+  readonly fromLabel?: Point;
+  readonly toLabel?: Point;
+}
+
+/**
+ * The labels a line can have, named as the fields of the input line they
+ * show, each with the letter its generated id starts with: s and t for the
+ * ends, as ELK calls them source and target.
+ */
+export const LABELS = [
+  ["label", "l"],
+  ["fromLabel", "s"],
+  ["toLabel", "t"],
+] as const;
+
+export type LabelName = (typeof LABELS)[number][0];
+
+/** An area, with the box ELK sized round its cards and the areas inside it. */
+export interface PlacedArea<A> extends Box {
+  readonly area: A;
+}
+
+/** Positioned areas and cards and routed lines, with the content's top-left corner at (0, 0). */
+export interface Scene<C, L, A> {
+  readonly width: number;
+  readonly height: number;
+  /** In the order given: each parent before the areas inside it. */
+  readonly areas: readonly PlacedArea<A>[];
+  readonly cards: readonly PlacedCard<C>[];
+  readonly lines: readonly RoutedLine<L>[];
+}
+
+/** What layout is given: the cards, the lines between them and the areas round them. */
+export interface Graph<C, L, A> {
+  readonly cards: readonly C[];
+  readonly lines: readonly L[];
+  /** Each parent before the areas inside it. None: the areas, if any, don't affect the layout. */
+  readonly areas: readonly A[];
+}

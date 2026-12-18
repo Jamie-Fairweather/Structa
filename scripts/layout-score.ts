@@ -4,11 +4,13 @@
  * (large diagrams, each with areas drawn both as tags and as boxes) and every
  * example, with the built structa.mjs run with node, then measures each SVG:
  * its size, how much of it cards fill, how long and bent its lines are, how
- * often they cross or run through cards, and how often labels overlap.
+ * often they cross or run through cards, and how often labels overlap. It
+ * also times how long each one takes to draw, which is almost all layout.
  *
  * The SVGs are left in dist/layout-score/ for looking at. `--save <file>`
  * writes the scores as JSON; `--compare <file>` shows each score beside the
- * saved one.
+ * saved one. Times are only shown: they vary from run to run, so they're
+ * neither saved nor compared.
  *
  * Run with: bun run layout-score [--save before.json] [--compare before.json]
  * (it builds the skill folder first)
@@ -24,6 +26,34 @@ const structa = join(root, "dist", "structa", "structa.mjs");
 const fixturesDir = join(root, "scripts", "layout-fixtures");
 const examplesDir = join(root, "examples");
 const outDir = join(root, "dist", "layout-score");
+
+/**
+ * Run by node with a diagram's JSON file, the SVG file to write and the
+ * built structa.mjs: draws the diagram as the command line does with
+ * `--no-embed-fonts`, and prints how long `render()` took, in ms. Each
+ * diagram gets a fresh node, as each run of the tool does, so the time
+ * includes loading ELK but not starting node or loading structa.mjs.
+ * structa.mjs comes last: as node's first argument it would also run its
+ * command line.
+ */
+const DRAW = `
+import { readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const [json, svg, structa] = process.argv.slice(-3);
+const { render } = await import(pathToFileURL(structa).href);
+const input = readFileSync(json, "utf8");
+const start = performance.now();
+let result;
+try {
+  result = await render(input, { embedFonts: false });
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+const ms = performance.now() - start;
+writeFileSync(svg, result.svg);
+process.stdout.write(String(ms));
+`;
 
 interface Point {
   readonly x: number;
@@ -89,14 +119,20 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 const scores: Record<string, Score> = {};
+/** How long each diagram took to draw, in ms. */
+const times: Record<string, number> = {};
 const failures: string[] = [];
 for (const { name, input } of diagrams()) {
   const drawn = draw(name, input);
-  if (typeof drawn === "string") scores[name] = score(parse(drawn));
-  else failures.push(`${name}: ${drawn.failed}`);
+  if ("failed" in drawn) {
+    failures.push(`${name}: ${drawn.failed}`);
+    continue;
+  }
+  scores[name] = score(parse(drawn.svg));
+  times[name] = drawn.ms;
 }
 
-console.log(table(scores, before));
+console.log(table(scores, times, before));
 if (failures.length > 0) console.log(`\ncan't draw:\n${failures.map((failure) => `- ${failure}`).join("\n")}`);
 if (save !== undefined) {
   writeFileSync(save, `${JSON.stringify(scores, null, 2)}\n`);
@@ -127,15 +163,15 @@ function diagrams(): { name: string; input: Record<string, unknown> }[] {
   return [...fixtures, ...read(examplesDir).map(({ name, input }) => ({ name: `examples/${name}`, input }))];
 }
 
-/** Draws one diagram as an SVG with the built tool, and returns the SVG, or why it couldn't. */
-function draw(name: string, input: Record<string, unknown>): string | { failed: string } {
+/** Draws one diagram as an SVG with the built tool, and returns the SVG and how long it took, or why it couldn't. */
+function draw(name: string, input: Record<string, unknown>): { svg: string; ms: number } | { failed: string } {
   const base = name.replace(/[^a-z0-9-]+/gi, "-").replace(/-+$/, "");
   const json = join(outDir, `${base}.json`);
   const svg = join(outDir, `${base}.svg`);
   writeFileSync(json, JSON.stringify(input));
-  const result = spawnSync("node", [structa, json, "--no-embed-fonts", "-o", svg], { encoding: "utf8" });
+  const result = spawnSync("node", ["--input-type=module", "-e", DRAW, json, svg, structa], { encoding: "utf8" });
   if (result.error || result.status !== 0) return { failed: result.error?.message ?? result.stderr.trim() };
-  return readFileSync(svg, "utf8");
+  return { svg: readFileSync(svg, "utf8"), ms: Math.round(Number(result.stdout)) };
 }
 
 function parse(svg: string): Document {
@@ -290,8 +326,11 @@ function inside(inner: Box, outer: Box): boolean {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 }
 
-/** The scores as a Markdown table; beside each saved score, when given, how it changed. */
-function table(scores: Record<string, Score>, saved: Record<string, Score> | undefined): string {
+/**
+ * The scores as a Markdown table, with how long each diagram took to draw;
+ * beside each saved score, when given, how it changed.
+ */
+function table(scores: Record<string, Score>, times: Record<string, number>, saved: Record<string, Score> | undefined): string {
   const cell = (name: string, column: (typeof COLUMNS)[number]) => {
     const now = scores[name]![column.key];
     if (now === undefined) return "";
@@ -300,8 +339,8 @@ function table(scores: Record<string, Score>, saved: Record<string, Score> | und
     const better = column.higherIsBetter ? now > was : now < was;
     return `${now} (was ${was}, ${better ? "better" : "worse"})`;
   };
-  const header = `| diagram | ${COLUMNS.map((c) => c.title).join(" | ")} |`;
-  const rule = `| --- | ${COLUMNS.map(() => "---").join(" | ")} |`;
-  const rows = Object.keys(scores).map((name) => `| ${name} | ${COLUMNS.map((c) => cell(name, c)).join(" | ")} |`);
+  const header = `| diagram | ${COLUMNS.map((c) => c.title).join(" | ")} | time ms |`;
+  const rule = `| --- | ${COLUMNS.map(() => "---").join(" | ")} | --- |`;
+  const rows = Object.keys(scores).map((name) => `| ${name} | ${COLUMNS.map((c) => cell(name, c)).join(" | ")} | ${times[name]} |`);
   return [header, rule, ...rows].join("\n");
 }
