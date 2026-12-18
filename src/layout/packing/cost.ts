@@ -1,10 +1,13 @@
 /**
  * What packing weighs a picture by: the gaps along lines between joined
- * cards, the picture's size and how far it is from a screen's shape. Lower
+ * cards, the picture's size and how far it is from a screen's shape, and
+ * how often straight lines from card middle to card middle cross. Lower
  * is better. It's kept up to date as cards move, so trying a card at a spot
  * only weighs what moving that card changes.
  */
 import type { Box } from "../../geometry";
+import { offShape } from "../geometry";
+import type { Frame } from "../model";
 
 /** A card's box, where packing has moved it so far. */
 export interface Spot {
@@ -36,18 +39,19 @@ const SHAPE_WEIGHT = 0.15;
  */
 const CROSSING = 150;
 
-/** The widest a picture may be, for its height, before its shape counts against it: a 16:9 screen. */
-const WIDEST = 16 / 9;
-
 /**
  * The cost of a picture. Each line between two cards costs the gap between
  * their boxes, across and along, as a line runs between the sides that face
  * each other. The picture costs its width plus its height, and how far its
  * shape is from anything between square and 16:9 wide: taller than square,
- * or wider than 16:9, costs that much more.
+ * or wider than 16:9, costs that much more. Both are of the whole picture,
+ * drawn in its frame. Each two lines that would cross, run straight between
+ * their cards' middles, cost CROSSING, when crossings are counted.
  */
 export class PackingCost {
+  /** Each card's lines, by their place in the list, and the card at each one's other end. */
   private readonly byCard: number[][];
+  private readonly partners: number[][];
   private readonly gaps: Float64Array;
   private lineGaps = 0;
   private crossings = 0;
@@ -57,18 +61,25 @@ export class PackingCost {
   constructor(
     private readonly spots: readonly Spot[],
     private readonly links: readonly (readonly [number, number])[],
+    private readonly frame: Frame,
+    /** Whether crossings are counted: they take long to count, so big diagrams go without. */
+    readonly counted: boolean,
   ) {
     this.byCard = spots.map(() => []);
+    this.partners = spots.map(() => []);
     links.forEach(([a, b], k) => {
       this.byCard[a]!.push(k);
-      if (b !== a) this.byCard[b]!.push(k);
+      this.partners[a]!.push(b);
+      if (b === a) return;
+      this.byCard[b]!.push(k);
+      this.partners[b]!.push(a);
     });
     this.gaps = new Float64Array(links.length);
     links.forEach(([a, b], k) => {
       this.gaps[k] = gapBetween(spots[a]!, spots[b]!);
       this.lineGaps += this.gaps[k]!;
     });
-    this.crossings = countCrossings(spots, links);
+    this.crossings = counted ? countCrossings(spots, links) : 0;
     const weight = Math.max(1, links.length);
     this.sizeWeight = SIZE_WEIGHT * weight;
     this.shapeWeight = SHAPE_WEIGHT * weight;
@@ -79,18 +90,19 @@ export class PackingCost {
     return this.lineGaps + this.ofBounds(boundsOf(this.spots)) + CROSSING * this.crossings;
   }
 
-  /** How many crossings card `c`'s lines make with other lines, with it at (`x`, `y`). */
+  /** How many crossings card `c`'s lines make with other lines, with it at (`x`, `y`): none when they aren't counted. */
   crossingsOf(c: number, x: number, y: number): number {
-    const spot = this.spots[c]!;
+    if (!this.counted) return 0;
+    const { spots, links } = this;
+    const spot = spots[c]!;
     const mid = { x: x + spot.width / 2, y: y + spot.height / 2 };
+    const middles = spots.map(middle);
     let found = 0;
-    for (const k of this.byCard[c]!) {
-      const [a, b] = this.links[k]!;
-      const other = a === c ? b : a;
-      for (let m = 0; m < this.links.length; m++) {
-        const [p, q] = this.links[m]!;
+    for (const other of this.partners[c]!) {
+      for (let m = 0; m < links.length; m++) {
+        const [p, q] = links[m]!;
         if (p === c || q === c || p === other || q === other) continue;
-        if (crosses(mid, middle(this.spots[other]!), middle(this.spots[p]!), middle(this.spots[q]!))) found++;
+        if (crosses(mid, middles[other]!, middles[p]!, middles[q]!)) found++;
       }
     }
     return found;
@@ -108,13 +120,14 @@ export class PackingCost {
   at(c: number, x: number, y: number, others: Bounds | undefined): number {
     // Weighed for every spot tried, so it builds no objects.
     const { width, height } = this.spots[c]!;
+    const own = this.byCard[c]!;
+    const partners = this.partners[c]!;
     let lineGaps = this.lineGaps;
-    for (const k of this.byCard[c]!) {
-      const [a, b] = this.links[k]!;
-      const o = this.spots[a === c ? b : a]!;
+    for (let n = 0; n < own.length; n++) {
+      const o = this.spots[partners[n]!]!;
       const across = Math.max(0, x - (o.x + o.width), o.x - (x + width));
       const along = Math.max(0, y - (o.y + o.height), o.y - (y + height));
-      lineGaps += across + along - this.gaps[k]!;
+      lineGaps += across + along - this.gaps[own[n]!]!;
     }
     const wide = others ? Math.max(others.right, x + width) - Math.min(others.left, x) : width;
     const high = others ? Math.max(others.bottom, y + height) - Math.min(others.top, y) : height;
@@ -142,8 +155,9 @@ export class PackingCost {
   }
 
   private ofSize(width: number, height: number): number {
-    const offShape = Math.max(0, height - width) + Math.max(0, width - WIDEST * height);
-    return this.sizeWeight * (width + height) + this.shapeWeight * offShape;
+    const w = Math.max(width, this.frame.least) + this.frame.width;
+    const h = height + this.frame.height;
+    return this.sizeWeight * (w + h) + this.shapeWeight * offShape(w, h);
   }
 }
 

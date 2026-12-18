@@ -12,8 +12,11 @@
  * may cross. A shared end's straight run out of its card is kept for its
  * lines' status before any line is drawn. A line from a card to itself
  * loops out of one side (`loops.ts`). Loops are drawn first, then the other
- * lines, shortest first, each round the ones before it. Last, counts go
- * beside their ends and labels on their lines (`labels.ts`).
+ * lines, shortest first, each round the ones before it. Once every line is
+ * routed, lanes bunched in a gap between two cards are spread apart
+ * (`nudge.ts`). Last, counts go beside their ends and labels on their lines
+ * (`labels.ts`), and the gaps too narrow for the lines and labels in them
+ * are found (`busy.ts`), so that room can be made there.
  */
 import type { Point } from "../../geometry";
 import { boxOf, normalise } from "../geometry";
@@ -31,7 +34,11 @@ import { Trees } from "./trees";
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
 const SEARCH_MARGIN = 40;
 
-/** The lines drawn; or room to make first, for loops or labels with nowhere to go; or, when room can't help, nothing. */
+/**
+ * The lines drawn, with the room their busy gaps are short of (none when
+ * every gap holds its lines); or room to make first, for loops or labels
+ * with nowhere to go; or, when room can't help, nothing.
+ */
 export type Drawn<C, L> =
   | { readonly kind: "drawn"; readonly scene: Scene<C, L, never>; readonly busy: readonly Room[] }
   | { readonly kind: "room"; readonly rooms: readonly Room[] }
@@ -47,14 +54,21 @@ type EndChoice =
 
 /**
  * Routes every line round `cards`, and places its labels, keeping the
- * reading order's sides for the lines that hold it. The scene comes back
- * with its content's top-left corner at (0, 0).
+ * reading order's sides for the lines that hold it. With `quick`, each
+ * route is nearly the cheapest rather than the cheapest, found much faster
+ * (see `search.ts`). The scene comes back with its content's top-left
+ * corner at (0, 0).
  */
-export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: readonly PlacedCard<C>[], lines: readonly L[], order: ReadingOrder): Drawn<C, L> {
+export function drawLines<C extends LayoutCard, L extends LayoutLine>(
+  cards: readonly PlacedCard<C>[],
+  lines: readonly L[],
+  order: ReadingOrder,
+  quick = false,
+): Drawn<C, L> {
   const boxes = cards.map(boxOf);
   const grid = new Grid(boxes);
   const ends = new LineEnds(grid, cards, lines, order);
-  const searcher = new Searcher(grid);
+  const searcher = new Searcher(grid, quick);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
   /** How far each line's ends must run straight out of their cards, for nudging: none known for a loop. */
@@ -94,7 +108,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
     if (from.terminals.length === 0 || to.terminals.length === 0) return { kind: "failed", why: `no free end for ${line.path}` };
     // The line may end on its own trees, but never runs through them.
     const own = [from, to].flatMap((choice) => (choice.kind === "tree" ? [choice.group.owner] : []));
-    const keeps = { lane, closed: (cell: number) => own.some((owner) => trees.holds(owner, cell)) };
+    const keeps = { lane, closed: own.length === 0 ? undefined : (cell: number) => own.some((owner) => trees.holds(owner, cell)) };
     const search = (window: Window) => searcher.route(from.terminals, to.terminals, window, keeps);
     const found =
       search(windowRound(grid, [...from.terminals, ...to.terminals])) ?? search({ i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 });
@@ -122,7 +136,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(cards: rea
     if (to.group) trees.grow(to.group.owner, [...cells].reverse(), IN[goal.side]);
   }
 
-  const shorts = nudge(boxes, routes, endRuns);
+  const shorts = nudge(boxes, routes, endRuns, grid.step);
   const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end));
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));

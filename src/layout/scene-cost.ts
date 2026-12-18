@@ -1,37 +1,50 @@
 /**
  * How good a drawn picture is, for choosing between pictures of one
- * diagram: lower is better. It weighs what a reader sees: the picture's
- * size and shape, how long its lines are, and how often they cross and bend.
+ * diagram: lower is better. It weighs what a reader sees: the whole
+ * picture's size and shape, its title and padding included, how long its
+ * lines are, how often they cross and bend, and how short of room its busy
+ * gaps are.
  */
 import type { Point } from "../geometry";
-import { routeLength } from "./geometry";
-import type { Scene } from "./model";
+import { offShape, pictureSize, routeLength } from "./geometry";
+import type { Frame, Room, Scene } from "./model";
 
 /** How much each px of the picture's width plus height costs, per line: as in packing, a picture with more lines may spread a little to keep them short. */
-const SIZE = 0.15;
+export const SIZE = 0.15;
 
-/** How much each px the picture is taller than square, or wider than 16:9, costs, per line. */
-const SHAPE = 0.15;
+/**
+ * How much each px the picture is taller than square, or wider than 16:9,
+ * costs, per line: three times what a px of size does, so a picture in
+ * that range wins over one a little smaller outside it. A picture is only
+ * taller than square in the end when every picture drawn was, as when the
+ * reading order forces it.
+ */
+const SHAPE = 0.45;
+
+/**
+ * How much each px a busy gap is short of the room its lines need costs:
+ * lines bunched in a gap are hard to tell apart, so a picture with room for
+ * them may be a little bigger.
+ */
+const CRAMPED = 20;
 
 /** How much a crossing costs, and a bend, as px of line. */
 const CROSSING = 200;
 const BEND = 30;
 
-const WIDEST = 16 / 9;
-
-/** The cost of a drawn picture. */
-export function sceneCost(scene: Scene<unknown, unknown, unknown>): number {
+/** The cost of a drawn picture, the whole picture drawn round it in `frame`. */
+export function sceneCost(scene: Scene<unknown, unknown, unknown>, frame: Frame): number {
   const routes = scene.lines.map(({ points }) => points);
   const weight = Math.max(1, routes.length);
-  const { width, height } = scene;
+  const picture = pictureSize(scene.width, scene.height, frame);
   const length = routes.reduce((sum, route) => sum + routeLength(route), 0);
   const bends = routes.reduce((sum, route) => sum + Math.max(0, route.length - 2), 0);
-  return weight * (SIZE * (width + height) + SHAPE * offShape(scene)) + length + CROSSING * crossings(routes) + BEND * bends;
+  return weight * (SIZE * (picture.width + picture.height) + SHAPE * offShape(picture.width, picture.height)) + length + CROSSING * crossings(routes) + BEND * bends;
 }
 
-/** How far a picture is from a good shape: how much taller it is than square, or wider than 16:9, in px. */
-function offShape({ width, height }: { readonly width: number; readonly height: number }): number {
-  return Math.max(0, height - width) + Math.max(0, width - WIDEST * height);
+/** What a drawing's busy gaps cost: how much room they're short of, in all. */
+export function crampedCost(busy: readonly Room[]): number {
+  return CRAMPED * busy.reduce((sum, room) => sum + room.size, 0);
 }
 
 /** How many times two routes cross: one's level run through another's upright run, inside both. */

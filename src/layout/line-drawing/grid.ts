@@ -51,6 +51,7 @@ export function laneOf(status: Status | undefined): number {
 }
 
 export class Grid {
+  /** How far apart the grid's points are: STEP, or more for a picture too big for that. Its lines are this far apart from 0. */
   readonly step: number;
   readonly x0: number;
   readonly y0: number;

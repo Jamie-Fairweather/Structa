@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1009" height="1088" viewBox="0 0 1009 1088">
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="930" viewBox="0 0 1240 930">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="1009" height="1088" fill="#f4f5f7"/>
-<rect width="1009" height="1088" fill="url(#structa-grid-light)"/>
+<rect width="1240" height="930" fill="#f4f5f7"/>
+<rect width="1240" height="930" fill="url(#structa-grid-light)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Greenhouse sensors</text>
 </g>
@@ -14,213 +14,213 @@
 </g>
 <g class="card" data-id="sensor" data-kind="class">
 <title>«interface» Sensor</title>
-<rect class="outline" x="448" y="128" width="360" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="448.5" y1="188" x2="807.5" y2="188" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="448.5" y1="200" x2="807.5" y2="200" stroke="#d1d9e0" stroke-width="1"/>
-<text x="628" y="152.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«interface»</text>
-<text x="628" y="171.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Sensor</text>
+<rect class="outline" x="420" y="128" width="360" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="420.5" y1="188" x2="779.5" y2="188" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="420.5" y1="200" x2="779.5" y2="200" stroke="#d1d9e0" stroke-width="1"/>
+<text x="600" y="152.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«interface»</text>
+<text x="600" y="171.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Sensor</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ read(): Reading</title>
 <g class="symbol">
-<text x="462" y="223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="434" y="223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="476.4" y="223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">read(): Reading</text>
+<text x="448.4" y="223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">read(): Reading</text>
 </g>
 </g>
 <g class="card" data-id="calibratable" data-kind="class">
 <title>«interface» Calibratable</title>
-<rect class="outline" x="448" y="302" width="360" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="448.5" y1="362" x2="807.5" y2="362" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="448.5" y1="374" x2="807.5" y2="374" stroke="#d1d9e0" stroke-width="1"/>
-<text x="628" y="326.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«interface»</text>
-<text x="628" y="345.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Calibratable</text>
+<rect class="outline" x="828" y="128" width="360" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="828.5" y1="188" x2="1187.5" y2="188" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="828.5" y1="200" x2="1187.5" y2="200" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1008" y="152.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«interface»</text>
+<text x="1008" y="171.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Calibratable</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ calibrate(against: Reading): void</title>
 <g class="symbol">
-<text x="462" y="397.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="842" y="223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="476.4" y="397.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">calibrate(against: Reading): void</text>
+<text x="856.4" y="223.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">calibrate(against: Reading): void</text>
 </g>
 </g>
 <g class="card" data-id="analogue" data-kind="class">
 <title>«abstract» AnalogueSensor: Turns a voltage into a reading.</title>
-<rect class="outline" x="200.5" y="476" width="360" height="180" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="201" y1="554" x2="560" y2="554" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="201" y1="592" x2="560" y2="592" stroke="#d1d9e0" stroke-width="1"/>
-<text x="380.5" y="500.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«abstract»</text>
-<text x="380.5" y="519.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" font-style="italic" fill="#1f2328" text-anchor="middle">AnalogueSensor</text>
-<text x="380.5" y="538.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Turns a voltage into a reading.</text>
+<rect class="outline" x="440" y="310" width="360" height="180" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="440.5" y1="388" x2="799.5" y2="388" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="440.5" y1="426" x2="799.5" y2="426" stroke="#d1d9e0" stroke-width="1"/>
+<text x="620" y="334.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«abstract»</text>
+<text x="620" y="353.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" font-style="italic" fill="#1f2328" text-anchor="middle">AnalogueSensor</text>
+<text x="620" y="372.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Turns a voltage into a reading.</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title># offset: float</title>
 <g class="symbol">
-<text x="214.5" y="577.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
+<text x="454" y="411.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
 </g>
-<text x="228.9" y="577.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">offset: float</text>
+<text x="468.4" y="411.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">offset: float</text>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ read(): Reading</title>
 <g class="symbol">
-<text x="214.5" y="615.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="454" y="449.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="228.9" y="615.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">read(): Reading</text>
+<text x="468.4" y="449.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">read(): Reading</text>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method">
 <title># convert(volts: float): float</title>
 <g class="symbol">
-<text x="214.5" y="641.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
+<text x="454" y="475.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
 </g>
-<text x="228.9" y="641.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">convert(volts: float): float</text>
+<text x="468.4" y="475.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">convert(volts: float): float</text>
 </g>
 </g>
 <g class="card" data-id="thermometer" data-kind="class">
 <title>Thermometer</title>
-<rect class="outline" x="448" y="720" width="360" height="94" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="448.5" y1="764" x2="807.5" y2="764" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="448.5" y1="776" x2="807.5" y2="776" stroke="#d1d9e0" stroke-width="1"/>
-<text x="628" y="747.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Thermometer</text>
+<rect class="outline" x="848" y="546" width="360" height="94" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="848.5" y1="590" x2="1207.5" y2="590" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="848.5" y1="602" x2="1207.5" y2="602" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1028" y="573.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Thermometer</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title># convert(volts: float): float</title>
 <g class="symbol">
-<text x="462" y="799.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
+<text x="862" y="625.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
 </g>
-<text x="476.4" y="799.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">convert(volts: float): float</text>
+<text x="876.4" y="625.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">convert(volts: float): float</text>
 </g>
 </g>
 <g class="card" data-id="moisture" data-kind="class">
 <title>SoilMoistureProbe</title>
-<rect class="outline" x="32" y="720" width="360" height="120" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.5" y1="764" x2="391.5" y2="764" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="32.5" y1="802" x2="391.5" y2="802" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="747.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">SoilMoistureProbe</text>
+<rect class="outline" x="440" y="562" width="360" height="120" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="440.5" y1="606" x2="799.5" y2="606" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="440.5" y1="644" x2="799.5" y2="644" stroke="#d1d9e0" stroke-width="1"/>
+<text x="620" y="589.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">SoilMoistureProbe</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>- depth: Centimetres</title>
 <g class="symbol">
-<text x="46" y="787.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
+<text x="454" y="629.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
 </g>
-<text x="60.4" y="787.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">depth: Centimetres</text>
+<text x="468.4" y="629.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">depth: Centimetres</text>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title># convert(volts: float): float</title>
 <g class="symbol">
-<text x="46" y="825.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
+<text x="454" y="667.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">#</text>
 </g>
-<text x="60.4" y="825.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">convert(volts: float): float</text>
+<text x="468.4" y="667.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">convert(volts: float): float</text>
 </g>
 </g>
 <g class="card" data-id="deep-probe" data-kind="class">
 <title>DeepRootProbe: Reaches down to a fruit tree's roots.</title>
-<rect class="outline" x="32" y="904" width="360" height="112" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.5" y1="966" x2="391.5" y2="966" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="32.5" y1="978" x2="391.5" y2="978" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="931.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">DeepRootProbe</text>
-<text x="212" y="950.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Reaches down to a fruit tree's roots.</text>
+<rect class="outline" x="440" y="746" width="360" height="112" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="440.5" y1="808" x2="799.5" y2="808" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="440.5" y1="820" x2="799.5" y2="820" stroke="#d1d9e0" stroke-width="1"/>
+<text x="620" y="773.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">DeepRootProbe</text>
+<text x="620" y="792.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Reaches down to a fruit tree's roots.</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ extend(cm: int): void</title>
 <g class="symbol">
-<text x="46" y="1001.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="454" y="843.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="60.4" y="1001.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">extend(cm: int): void</text>
+<text x="468.4" y="843.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">extend(cm: int): void</text>
 </g>
 </g>
 <g class="card" data-id="light" data-kind="class" data-status="new">
 <title>LightMeter</title>
-<rect class="outline" x="616.5" y="476" width="360" height="120" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="617.25" y1="520" x2="975.75" y2="520" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="617.25" y1="532" x2="975.75" y2="532" stroke="#d1d9e0" stroke-width="1"/>
-<text x="796.5" y="503.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">LightMeter</text>
+<rect class="outline" x="848" y="310" width="360" height="120" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="848.75" y1="354" x2="1207.25" y2="354" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="848.75" y1="366" x2="1207.25" y2="366" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1028" y="337.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">LightMeter</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ read(): Reading</title>
-<rect x="622.5" y="539" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="854" y="373" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="630.5" y="555.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="862" y="389.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="644.9" y="555.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">read(): Reading</text>
+<text x="876.4" y="389.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">read(): Reading</text>
 <g class="badge">
-<rect x="925.5" y="543" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="925.5" y="543" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="944" y="554.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="1157" y="377" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="1157" y="377" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="1175.5" y="388.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>+ calibrate(against: Reading): void</title>
-<rect x="622.5" y="565" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="854" y="399" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="630.5" y="581.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="862" y="415.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="644.9" y="581.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">calibrate(against: Reading): void</text>
+<text x="876.4" y="415.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">calibrate(against: Reading): void</text>
 <g class="badge">
-<rect x="925.5" y="569" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="925.5" y="569" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="944" y="580.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="1157" y="403" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="1157" y="403" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="1175.5" y="414.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="927.5" y="468" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="927.5" y="468" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="946" y="479.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="1159" y="302" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="1159" y="302" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="1177.5" y="313.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="vent" data-kind="class">
 <title>VentSwitch</title>
-<rect class="outline" x="32" y="302" width="360" height="94" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.5" y1="346" x2="391.5" y2="346" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="32.5" y1="358" x2="391.5" y2="358" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="329.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">VentSwitch</text>
+<rect class="outline" x="32" y="294" width="360" height="94" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="32.5" y1="338" x2="391.5" y2="338" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="32.5" y1="350" x2="391.5" y2="350" stroke="#d1d9e0" stroke-width="1"/>
+<text x="212" y="321.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">VentSwitch</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ read(): Reading</title>
 <g class="symbol">
-<text x="46" y="381.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="373.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="60.4" y="381.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">read(): Reading</text>
+<text x="60.4" y="373.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">read(): Reading</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="implements" data-from="analogue" data-to="sensor">
 <title>AnalogueSensor implements Sensor</title>
-<path d="M417 476 L417 272 Q417 264 425 264 L457 264 Q465 264 465 256 L465 252" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="0.03"/>
-<path d="M465 238 L472 252 L458 252 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M456 310 L456 272 Q456 264 448 264 L448 264 Q440 264 440 256 L440 252" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="8.03"/>
+<path d="M440 238 L447 252 L433 252 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="implements" data-from="analogue" data-to="calibratable">
 <title>AnalogueSensor implements Calibratable</title>
-<path d="M497 476 L497 426" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="6"/>
-<path d="M497 412 L504 426 L490 426 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M784 310 L784 272 Q784 264 792 264 L840 264 Q848 264 848 256 L848 252" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="0.03"/>
+<path d="M848 238 L855 252 L841 252 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="inherits" data-from="thermometer" data-to="analogue">
 <title>Thermometer inherits from AnalogueSensor</title>
-<path d="M465 720 L465 704 Q465 696 457 696 L425 696 Q417 696 417 688 L417 670" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M417 656 L424 670 L410 670 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M864 546 L864 528 Q864 520 856 520 L792 520 Q784 520 784 512 L784 504" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M784 490 L791 504 L777 504 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="inherits" data-from="moisture" data-to="analogue">
 <title>SoilMoistureProbe inherits from AnalogueSensor</title>
-<path d="M369 720 L369 688 Q369 680 377 680 L409 680 Q417 680 417 672 L417 670" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M417 656 L424 670 L410 670 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M784 562 L784 504" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M784 490 L791 504 L777 504 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="inherits" data-from="deep-probe" data-to="moisture">
 <title>DeepRootProbe inherits from SoilMoistureProbe</title>
-<path d="M209 904 L209 854" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M209 840 L216 854 L202 854 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M616 746 L616 696" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M616 682 L623 696 L609 696 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="implements" data-from="light" data-to="sensor" data-status="new">
 <title>LightMeter implements Sensor</title>
-<path d="M833 476 L833 272 Q833 264 825 264 L793 264 Q785 264 785 256 L785 252" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="0.03"/>
-<path d="M785 238 L792 252 L778 252 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M912 310 L912 288 Q912 280 904 280 L768 280 Q760 280 760 272 L760 252" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="2.03"/>
+<path d="M760 238 L767 252 L753 252 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="implements" data-from="light" data-to="calibratable" data-status="new">
 <title>LightMeter implements Calibratable</title>
-<path d="M785 476 L785 426" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="6"/>
-<path d="M785 412 L792 426 L778 426 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1008 310 L1008 252" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="8"/>
+<path d="M1008 238 L1015 252 L1001 252 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[7]" data-kind="implements" data-from="vent" data-to="sensor">
 <title>VentSwitch implements Sensor</title>
-<path d="M369 302 L369 272 Q369 264 377 264 L457 264 Q465 264 465 256 L465 252" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="6.03"/>
-<path d="M465 238 L472 252 L458 252 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M376 294 L376 272 Q376 264 384 264 L432 264 Q440 264 440 256 L440 252" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="6.03"/>
+<path d="M440 238 L447 252 L433 252 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="1048" x2="52" y2="1048" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="890" x2="52" y2="890" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="1040" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="58" y="1040" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="76.5" y="1051.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="58" y="882" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="58" y="882" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="76.5" y="893.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 </g>

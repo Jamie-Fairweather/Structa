@@ -15,6 +15,13 @@ import { DX, DY, reverse, type Dir, type Grid } from "./grid";
  */
 export const STEP_COSTS = { bend: 10, share: 6, cross: 9, hug: 0.5 } as const;
 
+/**
+ * How much a quick search weighs its guess of what a route still costs: a
+ * route it finds costs at most this many times the cheapest, and in
+ * practice about as much, after looking at about a third as many points.
+ */
+const QUICK_TRUST = 1.5;
+
 /** One place a route may start or end: a grid point, the way the route runs there, and what using it costs. */
 export interface Terminal {
   readonly cell: number;
@@ -37,7 +44,8 @@ export interface Window {
  */
 export interface Keeps {
   readonly lane: number;
-  readonly closed: (cell: number) => boolean;
+  /** None when the route may run through every free point. */
+  readonly closed?: (cell: number) => boolean;
 }
 
 /** The route found: the grid points it runs through, and which start and which goal it uses, by their place in the lists. */
@@ -57,17 +65,35 @@ export class Searcher {
   private readonly stamps: Uint32Array;
   private stamp = 0;
 
-  constructor(private readonly grid: Grid) {
+  /**
+   * A search over `grid`. With `quick`, it trusts its guess of what a route
+   * still costs more than the guess deserves: it then finds a route nearly
+   * as cheap as the cheapest, after looking at far fewer grid points, which
+   * keeps big diagrams quick.
+   */
+  constructor(
+    private readonly grid: Grid,
+    quick = false,
+  ) {
     const states = grid.columns * grid.rows * 4;
     this.cost = new Float64Array(states);
     this.prev = new Int32Array(states);
     this.stamps = new Uint32Array(states);
+    this.goalStamps = new Uint32Array(grid.columns * grid.rows);
+    this.trust = quick ? QUICK_TRUST : 1;
   }
+
+  /** Which grid points are goals of the search under way: those marked with its stamp. */
+  private readonly goalStamps: Uint32Array;
+
+  /** How much the guess of what a route still costs is weighed, at least 1. */
+  private readonly trust: number;
 
   /**
    * The cheapest route from one of `starts` to one of `goals` within
-   * `window`, or none. A route reaches a goal running the goal's way, or
-   * across it, turning there for the cost of a bend; never against it.
+   * `window`, or none: with a quick search, one nearly as cheap. A route
+   * reaches a goal running the goal's way, or across it, turning there for
+   * the cost of a bend; never against it.
    */
   route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, { lane, closed }: Keeps): Found | undefined {
     const { grid } = this;
@@ -75,7 +101,10 @@ export class Searcher {
     const stamp = ++this.stamp;
     const heap = new Heap();
     const goalsAt = new Map<number, number[]>();
-    goals.forEach((goal, k) => goalsAt.set(goal.cell, [...(goalsAt.get(goal.cell) ?? []), k]));
+    goals.forEach((goal, k) => {
+      goalsAt.set(goal.cell, [...(goalsAt.get(goal.cell) ?? []), k]);
+      this.goalStamps[goal.cell] = stamp;
+    });
     const gi = goals.map((g) => grid.column(g.cell));
     const gj = goals.map((g) => grid.row(g.cell));
     const [gi0, gi1, gj0, gj1] = [Math.min(...gi), Math.max(...gi), Math.min(...gj), Math.max(...gj)];
@@ -91,7 +120,9 @@ export class Searcher {
     const finished = goals.map(() => ({ cost: Infinity, from: -1 }));
     // A route may reach a goal running across the goal's way, turning there, as it may leave a start.
     const offerGoals = (cell: number, dir: Dir, state: number, cost: number) => {
-      for (const k of goalsAt.get(cell) ?? []) {
+      // Asked at every step, so most cells are turned away without a lookup.
+      if (this.goalStamps[cell] !== stamp) return;
+      for (const k of goalsAt.get(cell)!) {
         const goal = goals[k]!;
         if (dir === reverse(goal.dir)) continue;
         const total = cost + goal.cost + (dir === goal.dir ? 0 : STEP_COSTS.bend);
@@ -108,7 +139,7 @@ export class Searcher {
       this.cost[state] = start.cost;
       this.prev[state] = -1;
       startOf.set(state, k);
-      heap.push(start.cost + ahead(start.cell), state);
+      heap.push(start.cost + this.trust * ahead(start.cell), state);
       offerGoals(start.cell, start.dir, state, start.cost);
     });
 
@@ -129,7 +160,7 @@ export class Searcher {
       const cell = state >> 2;
       const dir = (state & 3) as Dir;
       const cost = this.cost[state]!;
-      if (key > cost + ahead(cell) + 1e-9) continue;
+      if (key > cost + this.trust * ahead(cell) + 1e-9) continue;
       const i = cell % columns;
       const j = (cell - i) / columns;
       for (let turn = 0; turn < 4; turn++) {
@@ -142,7 +173,7 @@ export class Searcher {
         const level = next === 1 || next === 3;
         if (!grid.inLane(to, level, lane)) continue;
         // A closed point is on the route's own tree: meeting the lines there joins them, so costs nothing more.
-        const stop = closed(to);
+        const stop = closed !== undefined && closed(to);
         const along = stop ? 0 : level ? grid.level[to]! : grid.upright[to]!;
         const across = stop ? 0 : level ? grid.upright[to]! : grid.level[to]!;
         const step =
@@ -158,7 +189,7 @@ export class Searcher {
         this.cost[nextState] = nextCost;
         this.prev[nextState] = state;
         // A closed point may end the route, but the route never runs on from it.
-        if (!stop) heap.push(nextCost + ahead(to), nextState);
+        if (!stop) heap.push(nextCost + this.trust * ahead(to), nextState);
         offerGoals(to, next, nextState, nextCost);
       }
     }

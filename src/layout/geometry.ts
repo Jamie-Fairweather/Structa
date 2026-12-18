@@ -1,10 +1,27 @@
 /**
  * Geometry every layout stage shares: boxes that touch or hold one another,
- * the room lines keep out of round an area's name, and moving a scene so its
- * content's top-left corner is at (0, 0).
+ * the room lines keep out of round an area's name, how far a picture is
+ * from a screen's shape, and moving a scene so its content's top-left
+ * corner is at (0, 0).
  */
-import type { Box, Point } from "../geometry";
-import { LABELS, type LayoutArea, type LayoutCard, type LayoutLine, type PlacedArea, type PlacedCard, type RoutedLine, type Scene } from "./model";
+import type { Box, Point, Size } from "../geometry";
+import { LABELS, type Frame, type LayoutArea, type LayoutCard, type LayoutLine, type PlacedArea, type PlacedCard, type RoutedLine, type Scene } from "./model";
+
+/** The widest a picture may be, for its height, before its shape counts against it: a 16:9 screen. */
+const WIDEST = 16 / 9;
+
+/** The size of the whole picture round a layout `width` by `height`, drawn in `frame`. */
+export function pictureSize(width: number, height: number, frame: Frame): Size {
+  return { width: Math.max(width, frame.least) + frame.width, height: height + frame.height };
+}
+
+/**
+ * How far a picture is from a screen's shape, in px: how much taller it is
+ * than square, or wider than 16:9. Anything between is a good shape.
+ */
+export function offShape(width: number, height: number): number {
+  return Math.max(0, height - width) + Math.max(0, width - WIDEST * height);
+}
 
 /** The room round an area's name that lines keep out of, from the box's top-left corner: its name's box and the clearance all round. */
 export function nameRoom({ nameBox, nameClearance }: LayoutArea): Box {

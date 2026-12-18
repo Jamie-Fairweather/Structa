@@ -5,11 +5,11 @@
 import type { Direction } from "../input";
 import { routeLength } from "./geometry";
 import { drawLines } from "./line-drawing";
-import type { Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
+import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
 import { makeRoom, pack } from "./packing";
 import type { LayoutProfile } from "./profiles";
 import { readingOrder, type ReadingOrder } from "./reading-order";
-import { sceneCost } from "./scene-cost";
+import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
 /** The most times line drawing may ask for room for loops and labels before the arrangement is given up on. */
 const MOST_ROUNDS = 6;
@@ -24,66 +24,105 @@ export function isCompact(graph: Graph<LayoutCard, LayoutLine, LayoutArea>, prof
 }
 
 /**
- * With more cards than this, drawing every line takes long, so only the
- * arrangement that packing rates best is drawn, and its busy gaps are left
- * as they are.
+ * Drawing every line round an arrangement takes about as long as packing
+ * it, so arrangements are drawn cheapest first, and a diagram with more
+ * cards than FEW_CARDS stops at the first whose drawing is kept, and routes
+ * its lines quickly (see `search.ts`). One with up to that many goes on to
+ * every arrangement whose packing cost is within DRAW_MARGIN of the
+ * cheapest.
+ */
+const FEW_CARDS = 40;
+const DRAW_MARGIN = 0.1;
+
+/**
+ * With more cards than this, busy gaps are left as they are: drawing every
+ * line again with room made in them takes too long.
  */
 const MANY_CARDS = 150;
+
+/** What every drawing of one diagram shares: its lines, its reading order, the frame its picture is drawn in and how its lines are routed. */
+interface Drawer<L> {
+  readonly lines: readonly L[];
+  readonly order: ReadingOrder;
+  readonly frame: Frame;
+  /** Whether each line is routed quickly, nearly the cheapest way rather than the cheapest. */
+  readonly quick: boolean;
+}
 
 /** A picture drawn round some cards: the scene, where the cards were placed for it, and the busy gaps it has. */
 interface Drawing<C, L> {
   readonly scene: Scene<C, L, never>;
   readonly placed: readonly PlacedCard<C>[];
   readonly busy: readonly Room[];
+  /** What the picture costs, its busy gaps included (see `scene-cost.ts`). */
+  readonly cost: number;
 }
 
 /**
- * The compact picture of what ELK `arranged`. Packing gives a few
- * arrangements of the cards, and every line is drawn round each; of those
- * no bigger than ELK's picture and with lines no longer in all, the one
- * that costs least (see `scene-cost.ts`) is kept. When none is, the lines
- * are drawn again round ELK's own arrangement instead; and when that's no
- * better either, ELK's picture stays as it is. Last, the picture kept gets
- * room in its busy gaps, as long as it stays no worse than ELK's. A diagram
- * with more than MANY_CARDS cards has only one arrangement drawn, and no
- * room made after.
+ * The compact picture of what ELK `arranged`, to be drawn in `frame`.
+ * Packing gives a few arrangements of the cards, cheapest first, and every
+ * line is drawn round the best of them (see FEW_CARDS); of the drawings no
+ * bigger than ELK's picture and with lines no longer in all, the one that
+ * costs least, busy gaps and all (see `scene-cost.ts`), is kept. When none
+ * is, the lines are drawn again round ELK's own arrangement instead; and
+ * when that's no better either, ELK's picture stays as it is. Last, the
+ * picture kept gets room in its busy gaps when that could pay (see
+ * `relieved`).
  */
-export function compact<C extends LayoutCard, L extends LayoutLine, A>(arranged: Scene<C, L, A>, direction: Direction): Scene<C, L, A> {
+export function compact<C extends LayoutCard, L extends LayoutLine, A>(arranged: Scene<C, L, A>, direction: Direction, frame: Frame): Scene<C, L, A> {
   const order = readingOrder(arranged, direction);
-  const lines = arranged.lines.map(({ line }) => line);
-  const packings = pack(arranged.cards, lines, order);
+  const few = arranged.cards.length <= FEW_CARDS;
+  const drawer: Drawer<L> = { lines: arranged.lines.map(({ line }) => line), order, frame, quick: !few };
   const kept = (cards: readonly PlacedCard<C>[]) => {
-    const drawing = drawWithRoom(cards, lines, order);
+    const drawing = drawWithRoom(cards, drawer);
     return drawing && notWorse(drawing.scene, arranged) ? drawing : undefined;
   };
-  let best: { drawing: Drawing<C, L>; cost: number } | undefined;
-  const many = arranged.cards.length > MANY_CARDS;
-  for (const cards of many ? packings.slice(0, 1) : packings) {
+  const packings = pack(arranged.cards, drawer.lines, order, frame);
+  const least = packings[0]!.cost;
+  let best: Drawing<C, L> | undefined;
+  for (const { cards, cost } of packings) {
+    if (best && (!few || cost > least + DRAW_MARGIN * Math.abs(least))) break;
     const drawing = kept(cards);
-    if (!drawing) continue;
-    const cost = sceneCost(drawing.scene);
-    if (!best || cost < best.cost) best = { drawing, cost };
+    if (drawing && (!best || drawing.cost < best.cost)) best = drawing;
   }
-  const chosen = best?.drawing ?? kept(arranged.cards);
+  const chosen = best ?? kept(arranged.cards);
   if (!chosen) return arranged;
-  return many ? chosen.scene : relieved(chosen, lines, order, arranged);
+  return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer, arranged)).scene;
 }
 
 /**
- * A drawing's picture with room made in its busy gaps and the lines drawn
- * again, when it has any and that picture stays no worse than ELK's, `elk`.
- * Once is enough: widening the gaps a second time rarely helps, and costs
- * as much again.
+ * The drawing to keep of `drawing` and the same with room made in its busy
+ * gaps and its lines drawn again. Room makes the picture bigger and the
+ * lines across it longer, so it's tried only when the busy gaps cost more
+ * than that adds (see `growthCost`); and the drawing with room is kept
+ * only when it costs less than the one it came from, crosses no more, and
+ * is still no bigger than ELK's picture, `elk`. Once is enough: widening
+ * the gaps a second time rarely helps, and costs as much again.
  */
-function relieved<C extends LayoutCard, L extends LayoutLine>(
-  drawing: Drawing<C, L>,
-  lines: readonly L[],
-  order: ReadingOrder,
-  elk: Scene<unknown, unknown, unknown>,
-): Scene<C, L, never> {
-  if (drawing.busy.length === 0) return drawing.scene;
-  const next = drawWithRoom(makeRoom(drawing.placed, drawing.busy), lines, order);
-  return next && notWorse(next.scene, elk) ? next.scene : drawing.scene;
+function relieved<C extends LayoutCard, L extends LayoutLine>(drawing: Drawing<C, L>, drawer: Drawer<L>, elk: Scene<unknown, unknown, unknown>): Drawing<C, L> {
+  if (drawing.busy.length === 0 || growthCost(drawing) >= crampedCost(drawing.busy)) return drawing;
+  const next = drawWithRoom(makeRoom(drawing.placed, drawing.busy), drawer);
+  if (!next || next.cost >= drawing.cost || next.scene.width * next.scene.height > elk.width * elk.height) return drawing;
+  const routes = (d: Drawing<C, L>) => d.scene.lines.map(({ points }) => points);
+  return crossings(routes(next)) <= crossings(routes(drawing)) ? next : drawing;
+}
+
+/**
+ * The least that making room in a drawing's busy gaps adds to its cost:
+ * the picture grows by each room's size, and so does every line that runs
+ * across the place the room opens.
+ */
+function growthCost(drawing: Drawing<unknown, unknown>): number {
+  const { scene, placed, busy } = drawing;
+  // The scene was moved so its top-left corner is at (0, 0); the rooms are where the cards were placed.
+  const shift = { x: placed[0]!.x - scene.cards[0]!.x, y: placed[0]!.y - scene.cards[0]!.y };
+  return busy.reduce((sum, { axis, at, size }) => {
+    const where = at - shift[axis];
+    const across = scene.lines.filter(({ points }) =>
+      points.some((p, k) => k > 0 && Math.min(p[axis], points[k - 1]![axis]) < where && Math.max(p[axis], points[k - 1]![axis]) > where),
+    );
+    return sum + size * (SIZE * Math.max(1, scene.lines.length) + across.length);
+  }, 0);
 }
 
 /**
@@ -91,11 +130,14 @@ function relieved<C extends LayoutCard, L extends LayoutLine>(
  * loop or a label has nowhere to go, as often as it takes up to
  * MOST_ROUNDS: none when they can't all be drawn.
  */
-function drawWithRoom<C extends LayoutCard, L extends LayoutLine>(cards: readonly PlacedCard<C>[], lines: readonly L[], order: ReadingOrder): Drawing<C, L> | undefined {
+function drawWithRoom<C extends LayoutCard, L extends LayoutLine>(
+  cards: readonly PlacedCard<C>[],
+  { lines, order, frame, quick }: Drawer<L>,
+): Drawing<C, L> | undefined {
   let placed = cards;
   for (let round = 0; round <= MOST_ROUNDS; round++) {
-    const drawn = drawLines(placed, lines, order);
-    if (drawn.kind === "drawn") return { scene: drawn.scene, placed, busy: drawn.busy };
+    const drawn = drawLines(placed, lines, order, quick);
+    if (drawn.kind === "drawn") return { scene: drawn.scene, placed, busy: drawn.busy, cost: sceneCost(drawn.scene, frame) + crampedCost(drawn.busy) };
     if (drawn.kind === "failed") return undefined;
     placed = makeRoom(placed, drawn.rooms);
   }

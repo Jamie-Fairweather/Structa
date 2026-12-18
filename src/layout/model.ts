@@ -210,6 +210,21 @@ export interface Room {
   readonly size: number;
 }
 
+/**
+ * What the picture draws round the layout: the padding all round and the
+ * title above it. The picture is `width` and `height` bigger than the
+ * layout, and the layout's part of it at least `least` wide, as wide as the
+ * title. Shape is judged on the whole picture, as a reader sees it.
+ */
+export interface Frame {
+  readonly width: number;
+  readonly height: number;
+  readonly least: number;
+}
+
+/** No frame: the picture is just the layout. */
+export const NO_FRAME: Frame = { width: 0, height: 0, least: 0 };
+
 /** What layout is given: the cards, the lines between them and the areas round them. */
 export interface Graph<C, L, A> {
   readonly cards: readonly C[];

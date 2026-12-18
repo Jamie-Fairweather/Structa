@@ -92,6 +92,35 @@ function systems(direction: Direction) {
   };
 }
 
+/**
+ * A garden's tools: six kinds under one parent, four of them sharpenable
+ * too, kept in a shed a gardener keeps. Two trees and an aggregation line
+ * all run through the gap beside the parent.
+ */
+function tools(direction: Direction) {
+  const kinds = ["Spade", "Rake", "Hoe", "Trowel", "Shears", "Loppers"];
+  const sharp = ["spade", "hoe", "shears", "loppers"];
+  return {
+    type: "class",
+    direction,
+    nodes: [
+      { id: "tool", label: "Tool", abstract: true, properties: [{ text: "name: string" }, { text: "weight: Grams" }] },
+      { id: "sharpenable", label: "Sharpenable", stereotype: "interface", methods: [{ text: "sharpen(stone: Whetstone): void" }] },
+      ...kinds.map((label) => ({ id: label.toLowerCase(), label, properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
+      { id: "shed", label: "Shed", properties: [{ text: "padlock: Code" }] },
+      { id: "gardener", label: "Gardener", properties: [{ text: "name: string" }] },
+      { id: "whetstone", label: "Whetstone" },
+    ],
+    edges: [
+      ...kinds.map((label) => ({ from: label.toLowerCase(), to: "tool", kind: "inherits" })),
+      ...sharp.map((id) => ({ from: id, to: "sharpenable", kind: "implements" })),
+      { from: "shed", to: "tool", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" },
+      { from: "gardener", to: "shed", kind: "association", label: "keeps", fromLabel: "1", toLabel: "1..2" },
+      { from: "gardener", to: "whetstone", kind: "dependency", label: "sharpens with" },
+    ],
+  };
+}
+
 /** A gateway calling eight services: more calls than fit on its one side facing along the flow. */
 function gateway(direction: Direction) {
   const services = ["Loans", "Holds", "Search", "Fines", "Events", "Members", "Rooms", "Printing"];
@@ -289,46 +318,6 @@ function sharedFromEnd(a: readonly Point[], b: readonly Point[]): number {
 }
 
 describe("the compact layout's gaps", () => {
-  /**
-   * A garden's tools: six kinds under one parent, four of them sharpenable
-   * too, kept in a shed a gardener keeps. Two trees and an aggregation line
-   * all run through the gap beside the parent.
-   */
-  function tools(direction: Direction) {
-    const kinds = ["Spade", "Rake", "Hoe", "Trowel", "Shears", "Loppers"];
-    const sharp = ["spade", "hoe", "shears", "loppers"];
-    return {
-      type: "class",
-      direction,
-      nodes: [
-        { id: "tool", label: "Tool", abstract: true, properties: [{ text: "name: string" }, { text: "weight: Grams" }] },
-        { id: "sharpenable", label: "Sharpenable", stereotype: "interface", methods: [{ text: "sharpen(stone: Whetstone): void" }] },
-        ...kinds.map((label) => ({ id: label.toLowerCase(), label, properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
-        { id: "shed", label: "Shed", properties: [{ text: "padlock: Code" }] },
-        { id: "gardener", label: "Gardener", properties: [{ text: "name: string" }] },
-        { id: "whetstone", label: "Whetstone" },
-      ],
-      edges: [
-        ...kinds.map((label) => ({ from: label.toLowerCase(), to: "tool", kind: "inherits" })),
-        ...sharp.map((id) => ({ from: id, to: "sharpenable", kind: "implements" })),
-        { from: "shed", to: "tool", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" },
-        { from: "gardener", to: "shed", kind: "association", label: "keeps", fromLabel: "1", toLabel: "1..2" },
-        { from: "gardener", to: "whetstone", kind: "dependency", label: "sharpens with" },
-      ],
-    };
-  }
-
-  /** Each straight run of a route: level or upright, where it sits across, and where it starts and ends along. */
-  function runsOf(route: readonly Point[]) {
-    const runs: { level: boolean; at: number; from: number; to: number }[] = [];
-    for (let k = 1; k < route.length; k++) {
-      const [a, b] = [route[k - 1]!, route[k]!];
-      if (a.y === b.y && a.x !== b.x) runs.push({ level: true, at: a.y, from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) });
-      if (a.x === b.x && a.y !== b.y) runs.push({ level: false, at: a.x, from: Math.min(a.y, b.y), to: Math.max(a.y, b.y) });
-    }
-    return runs;
-  }
-
   /** Every two lines that run side by side, closer than a lane apart, for longer than a lane: none when each gap has room for its lines. */
   function crowded(doc: Document, lane = 16): string[] {
     const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id"), runs: runsOf(lineParts(line).route) }));
@@ -347,8 +336,9 @@ describe("the compact layout's gaps", () => {
     return found;
   }
 
-  // Going right, the tools' trees and the systems' calls still bunch: widening their gap makes the
-  // lines longer in all than ELK's, so the picture with room is given up on.
+  // Going right, the tools' two trees still bunch beside the parent: with room made there they're
+  // drawn with more crossings, so the picture with room loses. The systems' calls bunch where five
+  // lines leave the API's one short side, not in a gap between two cards.
   it.each<[string, object]>([
     ["the tools going down", tools("down")],
     ["the library going down", library("down")],
@@ -360,31 +350,6 @@ describe("the compact layout's gaps", () => {
 });
 
 describe("the compact layout's inheritance trees", () => {
-  /** A garden's tools: kinds of tool under one parent, some sharpenable, kept in a shed by a gardener. */
-  function tools(direction: Direction) {
-    const kinds = ["Spade", "Rake", "Hoe", "Trowel", "Shears", "Loppers"];
-    const sharp = ["spade", "hoe", "shears", "loppers"];
-    return {
-      type: "class",
-      direction,
-      nodes: [
-        { id: "tool", label: "Tool", abstract: true, properties: [{ text: "name: string" }, { text: "weight: Grams" }] },
-        { id: "sharpenable", label: "Sharpenable", stereotype: "interface", methods: [{ text: "sharpen(stone: Whetstone): void" }] },
-        ...kinds.map((label) => ({ id: label.toLowerCase(), label, properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
-        { id: "shed", label: "Shed", properties: [{ text: "padlock: Code" }] },
-        { id: "gardener", label: "Gardener", properties: [{ text: "name: string" }] },
-        { id: "whetstone", label: "Whetstone" },
-      ],
-      edges: [
-        ...kinds.map((label) => ({ from: label.toLowerCase(), to: "tool", kind: "inherits" })),
-        ...sharp.map((id) => ({ from: id, to: "sharpenable", kind: "implements" })),
-        { from: "shed", to: "tool", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" },
-        { from: "gardener", to: "shed", kind: "association", label: "keeps", fromLabel: "1", toLabel: "1..2" },
-        { from: "gardener", to: "whetstone", kind: "dependency", label: "sharpens with" },
-      ],
-    };
-  }
-
   it.each<Direction>(["down", "right"])(
     "joins the lines into each parent under one triangle and runs them in as one tree, clear of the cards, %s",
     async (direction) => {

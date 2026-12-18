@@ -17,9 +17,6 @@ import { crossings } from "../scene-cost";
 import { CARD_CLEARANCE } from "../spacing";
 import { gapsAcross, LANE, type Gap, type Short } from "./busy";
 
-/** The least room between two lanes, once spread: a grid step. */
-const CLOSEST = 8;
-
 /** One run of a route along a gap: the route, and the run's first point. */
 interface Run {
   readonly route: number;
@@ -43,14 +40,16 @@ export interface EndRuns {
 /**
  * Spreads the lanes in every gap among `cards`, changing `routes` in place,
  * keeping each line's ends running out of their cards as far as `endRuns`
- * says, or as far as they do now when it doesn't say. What comes back is
- * how much wider each gap too narrow to spread its lanes would need to be.
+ * says, or as far as they do now when it doesn't say. Lanes stay on the
+ * grid the lines were routed on, `step` apart from 0, the least room
+ * between two lanes. What comes back is how much wider each gap too narrow
+ * to spread its lanes would need to be.
  */
-export function nudge(cards: readonly Box[], routes: Point[][], endRuns: readonly (EndRuns | undefined)[]): Short[] {
+export function nudge(cards: readonly Box[], routes: Point[][], endRuns: readonly (EndRuns | undefined)[], step: number): Short[] {
   const shorts: Short[] = [];
   for (const axis of ["x", "y"] as const) {
     for (const gap of joined(gapsAcross(cards, axis))) {
-      const short = spread(gap, axis, cards, routes, endRuns);
+      const short = spread(gap, axis, cards, routes, endRuns, step);
       if (short > 0) shorts.push({ axis, gap, size: short });
     }
   }
@@ -79,23 +78,23 @@ function joined(gaps: readonly Gap[]): Gap[] {
  * any one of them, may move in is too narrow, nothing moves, and what comes
  * back is how much more room they'd need: else 0.
  */
-function spread(gap: Gap, axis: "x" | "y", cards: readonly Box[], routes: Point[][], endRuns: readonly (EndRuns | undefined)[]): number {
+function spread(gap: Gap, axis: "x" | "y", cards: readonly Box[], routes: Point[][], endRuns: readonly (EndRuns | undefined)[], step: number): number {
   const lanes = lanesIn(gap, axis, cards, routes, endRuns);
   if (lanes.length < 2 || lanes.every((lane, i) => i === 0 || lane.at - lanes[i - 1]!.at >= LANE)) return 0;
   const span = LANE * (lanes.length - 1);
   // The grid lines the first and last lanes may move to, at the furthest.
-  const lo = Math.ceil(Math.max(lanes[0]!.lo, gap.from + CARD_CLEARANCE) / CLOSEST) * CLOSEST;
-  const hi = Math.floor(Math.min(lanes.at(-1)!.hi, gap.to - CARD_CLEARANCE) / CLOSEST) * CLOSEST;
+  const lo = Math.ceil(Math.max(lanes[0]!.lo, gap.from + CARD_CLEARANCE) / step) * step;
+  const hi = Math.floor(Math.min(lanes.at(-1)!.hi, gap.to - CARD_CLEARANCE) / step) * step;
   if (span > hi - lo) return Math.max(LANE, span - (hi - lo));
   // Centred where the lanes are now, then moved inside their room as a whole, on the grid lines run on.
   const middle = lanes.reduce((sum, lane) => sum + lane.at, 0) / lanes.length;
   const first = Math.min(Math.max(middle - span / 2, lo), hi - span);
   const at: number[] = [];
   for (const [i, lane] of lanes.entries()) {
-    const [least, most] = lane.lo === lane.hi ? [lane.lo, lane.hi] : [Math.ceil(lane.lo / CLOSEST) * CLOSEST, Math.floor(lane.hi / CLOSEST) * CLOSEST];
-    const place = Math.max(Math.min(onGrid(first + i * LANE), most), least, i === 0 ? -Infinity : at[i - 1]! + LANE);
+    const [least, most] = lane.lo === lane.hi ? [lane.lo, lane.hi] : [Math.ceil(lane.lo / step) * step, Math.floor(lane.hi / step) * step];
+    const place = Math.max(Math.min(onGrid(first + i * LANE, step), most), least, i === 0 ? -Infinity : at[i - 1]! + LANE);
     // A lane held back by its own bends: the gap needs to be as much wider as it falls short.
-    if (place > most) return Math.max(LANE, Math.ceil((place - most) / CLOSEST) * CLOSEST);
+    if (place > most) return Math.max(LANE, Math.ceil((place - most) / step) * step);
     at.push(place);
   }
   const touched = [...new Set(lanes.flatMap((lane) => lane.runs.map(({ route }) => route)))];
@@ -108,13 +107,13 @@ function spread(gap: Gap, axis: "x" | "y", cards: readonly Box[], routes: Point[
       points[k + 1] = { ...points[k + 1]!, [axis]: at[i]! };
     }
   });
-  if (crossingsWith(touched, routes) > crossedBefore || overlapsOthers(lanes, at, axis, routes)) touched.forEach((r, i) => (routes[r] = before[i]!));
+  if (crossingsWith(touched, routes) > crossedBefore || overlapsOthers(lanes, at, axis, routes, step)) touched.forEach((r, i) => (routes[r] = before[i]!));
   return 0;
 }
 
-/** The grid line nearest `at`: lines run on grid lines CLOSEST apart, from 0. */
-function onGrid(at: number): number {
-  return Math.round(at / CLOSEST) * CLOSEST;
+/** The grid line nearest `at`: lines run on grid lines `step` apart, from 0. */
+function onGrid(at: number, step: number): number {
+  return Math.round(at / step) * step;
 }
 
 /**
@@ -197,7 +196,7 @@ function crossingsWith(touched: readonly number[], routes: readonly Point[][]): 
 }
 
 /** Whether a lane, moved, runs along another route's run that isn't in a lane being moved. */
-function overlapsOthers(lanes: readonly Lane[], at: readonly number[], axis: "x" | "y", routes: readonly Point[][]): boolean {
+function overlapsOthers(lanes: readonly Lane[], at: readonly number[], axis: "x" | "y", routes: readonly Point[][], step: number): boolean {
   const c = axis;
   const a = axis === "x" ? "y" : "x";
   const moved = new Set(lanes.flatMap((lane) => lane.runs.map(({ route, k }) => `${route} ${k}`)));
@@ -207,7 +206,7 @@ function overlapsOthers(lanes: readonly Lane[], at: readonly number[], axis: "x"
       return routes.some((points, r) =>
         points.slice(1).some((q, j) => {
           const p = points[j]!;
-          if (moved.has(`${r} ${j}`) || p[c] !== q[c] || Math.abs(p[c] - at[i]!) >= CLOSEST) return false;
+          if (moved.has(`${r} ${j}`) || p[c] !== q[c] || Math.abs(p[c] - at[i]!) >= step) return false;
           return Math.min(hi, Math.max(p[a], q[a])) - Math.max(lo, Math.min(p[a], q[a])) > 0;
         }),
       );
