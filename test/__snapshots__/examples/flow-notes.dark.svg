@@ -29,8 +29,8 @@ Keep about 50 g in the jar</title>
 </g>
 <g class="card" data-id="stir" data-kind="step">
 <title>Stir and cover loosely</title>
-<rect class="outline" x="513.38" y="416" width="179" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="602.88" y="443.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Stir and cover loosely</text>
+<rect class="outline" x="384.2" y="416" width="179" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="473.7" y="443.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Stir and cover loosely</text>
 </g>
 <g class="card" data-id="doubled" data-kind="decision">
 <title>Doubled in six hours?</title>
@@ -40,13 +40,13 @@ Keep about 50 g in the jar</title>
 </g>
 <g class="card" data-id="warmer" data-kind="step">
 <title>Move it somewhere warmer</title>
-<rect class="outline" x="246.57" y="696" width="221" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="357.07" y="723.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Move it somewhere warmer</text>
+<rect class="outline" x="112.2" y="696" width="221" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="222.7" y="723.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Move it somewhere warmer</text>
 </g>
 <g class="card" data-id="ready" data-kind="end">
 <title>Ready to bake with</title>
-<rect class="outline" x="527.55" y="690" width="169" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="612.05" y="717.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Ready to bake with</text>
+<rect class="outline" x="391.55" y="690" width="169" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="476.05" y="717.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Ready to bake with</text>
 </g>
 <g class="card" data-id="pancakes" data-kind="note">
 <title>The discard makes good pancakes</title>
@@ -89,44 +89,44 @@ Keep about 50 g in the jar</title>
 </g>
 <g class="line" data-id="edges[2]" data-kind="flow" data-from="weigh" data-to="stir">
 <title>Weigh out flour and water → Stir and cover loosely</title>
-<path d="M596.05 359 L596.05 407" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M596.05 416 L591.55 407 L600.55 407 Z" fill="#6e7681"/>
+<path d="M540.05 359 L540.05 407" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M540.05 416 L535.55 407 L544.55 407 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="flow" data-from="stir" data-to="doubled">
 <title>Stir and cover loosely → Doubled in six hours?</title>
-<path d="M532.05 460 L532.05 480 Q532.05 488 524.05 488 L372.05 488 Q364.05 488 364.05 496 L364.05 507" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M364.05 516 L359.55 507 L368.55 507 Z" fill="#6e7681"/>
+<path d="M404.05 460 L404.05 527" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M404.05 536 L399.55 527 L408.55 527 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="flow" data-from="doubled" data-to="ready">
 <title>Doubled in six hours? → Ready to bake with: yes</title>
-<path d="M380.05 612 L380.05 656 Q380.05 664 388.05 664 L540.05 664 Q548.05 664 548.05 672 L548.05 681.05" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M548.05 690.05 L543.55 681.05 L552.55 681.05 Z" fill="#6e7681"/>
+<path d="M364.05 620 L364.05 704 Q364.05 712 372.05 712 L382.55 712" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M391.55 712 L382.55 716.5 L382.55 707.5 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="flow" data-from="doubled" data-to="warmer">
 <title>Doubled in six hours? → Move it somewhere warmer: no</title>
-<path d="M364.05 620 L364.05 687" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M364.05 696 L359.55 687 L368.55 687 Z" fill="#6e7681"/>
+<path d="M316.05 596 L316.05 687" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M316.05 696 L311.55 687 L320.55 687 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="flow" data-from="warmer" data-to="doubled">
 <title>Move it somewhere warmer → Doubled in six hours?: an hour later</title>
-<path d="M246.57 712 L236.05 712 Q228.05 712 228.05 704 L228.05 576 Q228.05 568 236.05 568 L251.05 568" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M236.05 696 L236.05 576 Q236.05 568 244.05 568 L251.05 568" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M260.05 568 L251.05 572.5 L251.05 563.5 Z" fill="#6e7681"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[4]">
 <title>Doubled in six hours? → Ready to bake with: yes</title>
-<rect x="437.55" y="654" width="37" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="456.05" y="668.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">yes</text>
+<rect x="345.55" y="670" width="37" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="364.05" y="684.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">yes</text>
 </g>
 <g class="line-label" data-line="edges[5]">
 <title>Doubled in six hours? → Move it somewhere warmer: no</title>
-<rect x="348.55" y="648" width="31" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="364.05" y="662.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">no</text>
+<rect x="300.55" y="630" width="31" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="316.05" y="644.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">no</text>
 </g>
 <g class="line-label" data-line="edges[6]">
 <title>Move it somewhere warmer → Doubled in six hours?: an hour later</title>
-<rect x="184.05" y="626" width="88" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="228.05" y="640.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">an hour later</text>
+<rect x="192.05" y="626" width="88" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="236.05" y="640.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">an hour later</text>
 </g>
 </g>
 </svg>

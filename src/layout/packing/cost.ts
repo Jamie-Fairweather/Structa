@@ -42,9 +42,10 @@ const CROSSING = 150;
 /**
  * The cost of a picture. Each line between two cards costs the gap between
  * their boxes, across and along, as a line runs between the sides that face
- * each other. The picture costs its width plus its height, and how far its
- * shape is from anything between square and 16:9 wide: taller than square,
- * or wider than 16:9, costs that much more. Both are of the whole picture,
+ * each other: for a card packed with its notes, the box of the card itself
+ * within its block (its `core`). The picture costs its width plus its
+ * height, and how far its shape is from anything between square and 16:9
+ * wide: taller than square, or wider than 16:9, costs that much more. Both are of the whole picture,
  * drawn in its frame. Each two lines that would cross, run straight between
  * their cards' middles, cost CROSSING, when crossings are counted.
  */
@@ -64,6 +65,8 @@ export class PackingCost {
     private readonly frame: Frame,
     /** Whether crossings are counted: they take long to count, so big diagrams go without. */
     readonly counted: boolean,
+    /** Where in each card's box the card its lines join is, from the box's top-left corner: none for the whole box. */
+    private readonly cores: readonly (Box | undefined)[] = [],
   ) {
     this.byCard = spots.map(() => []);
     this.partners = spots.map(() => []);
@@ -76,10 +79,10 @@ export class PackingCost {
     });
     this.gaps = new Float64Array(links.length);
     links.forEach(([a, b], k) => {
-      this.gaps[k] = gapBetween(spots[a]!, spots[b]!);
+      this.gaps[k] = gapBetween(this.coreOf(a), this.coreOf(b));
       this.lineGaps += this.gaps[k]!;
     });
-    this.crossings = counted ? countCrossings(spots, links) : 0;
+    this.crossings = counted ? countCrossings(spots.map((_, i) => this.coreOf(i)), links) : 0;
     const weight = Math.max(1, links.length);
     this.sizeWeight = SIZE_WEIGHT * weight;
     this.shapeWeight = SHAPE_WEIGHT * weight;
@@ -94,9 +97,9 @@ export class PackingCost {
   crossingsOf(c: number, x: number, y: number): number {
     if (!this.counted) return 0;
     const { spots, links } = this;
-    const spot = spots[c]!;
-    const mid = { x: x + spot.width / 2, y: y + spot.height / 2 };
-    const middles = spots.map(middle);
+    const core = this.coreAt(c, x, y);
+    const mid = middle(core);
+    const middles = spots.map((_, i) => middle(this.coreOf(i)));
     let found = 0;
     for (const other of this.partners[c]!) {
       for (let m = 0; m < links.length; m++) {
@@ -118,15 +121,17 @@ export class PackingCost {
    * of every other card: none when it's the only one.
    */
   at(c: number, x: number, y: number, others: Bounds | undefined): number {
-    // Weighed for every spot tried, so it builds no objects.
+    // Weighed for every spot tried, so it builds no objects but for cards packed with notes.
     const { width, height } = this.spots[c]!;
     const own = this.byCard[c]!;
     const partners = this.partners[c]!;
+    const core = this.cores[c];
+    const [cx, cy, cw, ch] = core ? [x + core.x, y + core.y, core.width, core.height] : [x, y, width, height];
     let lineGaps = this.lineGaps;
     for (let n = 0; n < own.length; n++) {
-      const o = this.spots[partners[n]!]!;
-      const across = Math.max(0, x - (o.x + o.width), o.x - (x + width));
-      const along = Math.max(0, y - (o.y + o.height), o.y - (y + height));
+      const o = this.cores[partners[n]!] ? this.coreOf(partners[n]!) : this.spots[partners[n]!]!;
+      const across = Math.max(0, cx - (o.x + o.width), o.x - (cx + cw));
+      const along = Math.max(0, cy - (o.y + o.height), o.y - (cy + ch));
       lineGaps += across + along - this.gaps[own[n]!]!;
     }
     const wide = others ? Math.max(others.right, x + width) - Math.min(others.left, x) : width;
@@ -139,10 +144,22 @@ export class PackingCost {
     this.crossings += crossed;
     for (const k of this.byCard[c]!) {
       const [a, b] = this.links[k]!;
-      const gap = gapBetween(this.spots[a]!, this.spots[b]!);
+      const gap = gapBetween(this.coreOf(a), this.coreOf(b));
       this.lineGaps += gap - this.gaps[k]!;
       this.gaps[k] = gap;
     }
+  }
+
+  /** The box of the card card `c`'s lines join, where it is now. */
+  private coreOf(c: number): Box {
+    const spot = this.spots[c]!;
+    return this.coreAt(c, spot.x, spot.y);
+  }
+
+  /** The box of the card card `c`'s lines join, with `c` at (`x`, `y`). */
+  private coreAt(c: number, x: number, y: number): Box {
+    const core = this.cores[c];
+    return core ? { x: x + core.x, y: y + core.y, width: core.width, height: core.height } : { x, y, width: this.spots[c]!.width, height: this.spots[c]!.height };
   }
 
   /** The bounds of every card but `c`: none when it's the only one. */
@@ -181,7 +198,7 @@ export function boundsOf(boxes: readonly Box[]): Bounds | undefined {
   return { left, top, right, bottom };
 }
 
-function middle(s: Spot): { x: number; y: number } {
+function middle(s: Box): { x: number; y: number } {
   return { x: s.x + s.width / 2, y: s.y + s.height / 2 };
 }
 
@@ -192,7 +209,7 @@ function crosses(a: { x: number; y: number }, b: { x: number; y: number }, c: { 
 }
 
 /** How many pairs of lines with no card in common cross, run straight between their cards' middles. */
-function countCrossings(spots: readonly Spot[], links: readonly (readonly [number, number])[]): number {
+function countCrossings(spots: readonly Box[], links: readonly (readonly [number, number])[]): number {
   let found = 0;
   for (let i = 0; i < links.length; i++) {
     const [a, b] = links[i]!;

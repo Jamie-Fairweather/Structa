@@ -8,7 +8,7 @@
 import type { Box, Point, Size } from "../../geometry";
 import { BoxIndex, grown, overlaps, segmentBox } from "../geometry";
 import type { EndLabelSize, LayoutLine, MarkSize, Room } from "../model";
-import { COUNT_OFFSET, COUNT_SLIDE, END_RUN, LABEL_MARGIN } from "../spacing";
+import { COUNT_OFFSET, COUNT_SLIDE, END_RUN, LABEL_MARGIN, PILL_GAP } from "../spacing";
 import type { End } from "./ends";
 
 /** Where each of a line's labels goes: the top-left corner of its box. */
@@ -26,13 +26,6 @@ export type Labelled =
 
 /** How much worse a spot is for each other line it covers. */
 const COVERS_LINE = 30;
-
-/**
- * How far apart lines' labels keep in a picture that asks for it, such as
- * a flowchart's: far enough to read as two, rather than stacked one
- * against the other, as a loop's two lines' labels would be.
- */
-const PILL_GAP = 16;
 
 /** How much further than its first spot, along its run, a count is tried, so it stays beside its end. */
 const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;

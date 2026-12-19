@@ -2,19 +2,32 @@
  * Notes in the compact layout. ELK places each note beside the card it's
  * about, a short way off, joined by its connector. Packing moves the card
  * and its notes as one: each such card and its notes become one block, the
- * box round them, with the notes kept where ELK put them beside the card,
- * or on its other side when a loop comes back round theirs (see
- * `givingWay`). So a note always sits beside its card, its connector short
- * and straight, and packing makes room for both. A note about nothing
- * packs on its own.
+ * box round them, with the notes kept where ELK put them beside the card.
+ * Packing weighs a block's lines by the card itself, not the box round its
+ * notes, so the lines to it run as straight as they would without them. So
+ * a note always sits beside its card, its connector short and straight, and
+ * packing makes room for both. A note about nothing packs on its own.
+ *
+ * A note across the flow from its card may stand in the way of a loop
+ * coming back round that side to the card, and which side the loop comes
+ * round is only known once the cards are packed. So when a line runs back
+ * against the flow to or from a card with notes on one side across the
+ * flow, its blocks are given a second way too, with those notes on the
+ * card's other side (see `givingWay`), and both are packed.
  */
+import type { Box } from "../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard } from "./model";
 import type { ReadingOrder } from "./reading-order";
 
-/** A block packing moves as one: a card with its notes, or a card alone. */
+/**
+ * A block packing moves as one: a card with its notes, or a card alone,
+ * with where the card itself is in it, from its top-left corner, for a
+ * card with notes.
+ */
 export interface Block {
   readonly width: number;
   readonly height: number;
+  readonly core?: Box;
 }
 
 /**
@@ -31,31 +44,45 @@ export interface NoteBlocks<C, L> {
 }
 
 /**
- * The blocks to pack `cards` in, joined by `lines` in reading order
+ * The ways to pack `cards` in blocks, joined by `lines` in reading order
  * `order`: none when no card is a note joined to another, so packing works
- * on the cards themselves. A note's connector is a line from the note to
- * the card it's about.
+ * on the cards themselves; else the blocks with the notes where ELK put
+ * them, and when some stand where a loop may come back round, the blocks
+ * with those notes on their cards' other sides too. A note's connector is
+ * a line from the note to the card it's about.
  */
 export function noteBlocks<C extends LayoutCard, L extends LayoutLine>(
-  elkCards: readonly PlacedCard<C>[],
+  cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
-): NoteBlocks<C, L> | undefined {
-  const about = elkCards.map((): number | undefined => undefined);
-  for (const line of lines) if (isConnector(elkCards, line) && elkCards[line.to]!.card.note !== true) about[line.from] = line.to;
-  if (about.every((owner) => owner === undefined)) return undefined;
-  const cards = givingWay(elkCards, lines, order, about);
+): NoteBlocks<C, L>[] {
+  const about = cards.map((): number | undefined => undefined);
+  for (const line of lines) if (isConnector(cards, line) && cards[line.to]!.card.note !== true) about[line.from] = line.to;
+  if (about.every((owner) => owner === undefined)) return [];
+  const moved = givingWay(cards, lines, order, about);
+  return [cards, ...(moved ? [moved] : [])].map((placed) => blocksOf(placed, lines, order, about));
+}
 
+/** The blocks of `cards`, placed as they are, each note in the block of the card it's `about`. */
+function blocksOf<C extends LayoutCard, L extends LayoutLine>(
+  cards: readonly PlacedCard<C>[],
+  lines: readonly L[],
+  order: ReadingOrder,
+  about: readonly (number | undefined)[],
+): NoteBlocks<C, L> {
   // Each card's block, by the card its block is built round: its own, or the card it's a note about.
   const owners = [...new Set(cards.map((_, i) => about[i] ?? i))].sort((a, b) => a - b);
   const blockOf = new Map(owners.map((owner, b) => [owner, b]));
   const members = owners.map((owner) => cards.flatMap((_, i) => ((about[i] ?? i) === owner ? [i] : [])));
-  const blocks = members.map((inside): PlacedCard<Block> => {
+  const blocks = members.map((inside, b): PlacedCard<Block> => {
     const left = Math.min(...inside.map((i) => cards[i]!.x));
     const top = Math.min(...inside.map((i) => cards[i]!.y));
     const right = Math.max(...inside.map((i) => cards[i]!.x + cards[i]!.card.width));
     const bottom = Math.max(...inside.map((i) => cards[i]!.y + cards[i]!.card.height));
-    return { card: { width: right - left, height: bottom - top }, x: left, y: top };
+    const size = { width: right - left, height: bottom - top };
+    if (inside.length === 1) return { card: size, x: left, y: top };
+    const { card, x, y } = cards[owners[b]!]!;
+    return { card: { ...size, core: { x: x - left, y: y - top, width: card.width, height: card.height } }, x: left, y: top };
   });
   const block = (i: number) => blockOf.get(about[i] ?? i)!;
 
@@ -83,37 +110,32 @@ export function isConnector(cards: readonly PlacedCard<LayoutCard>[], line: Layo
 }
 
 /**
- * The cards with the notes on the side of their card that a loop comes
- * back round moved to the card's other side, mirrored across it: a line
+ * The cards with the notes that may stand in a loop's way moved to their
+ * card's other side, mirrored across it: none when no note may. A line
  * running back against the flow meets its cards on their sides across the
- * flow (see `ReadingOrder`), and a note there would stand in its way. A
- * card's notes stay where they are when loops come back round both sides,
- * or when its notes sit on both.
+ * flow (see `ReadingOrder`), so a note may stand in its way when it's
+ * about one of the line's cards, and every note about that card sits on
+ * one side across the flow. A card's notes move together, so they keep
+ * clear of each other as ELK placed them.
  */
 function givingWay<C extends LayoutCard>(
   cards: readonly PlacedCard<C>[],
   lines: readonly LayoutLine[],
   order: ReadingOrder,
   about: readonly (number | undefined)[],
-): PlacedCard<C>[] {
+): PlacedCard<C>[] | undefined {
+  const { back } = order;
+  if (!back) return undefined;
   const axis = order.direction === "down" ? "x" : "y";
   const size = axis === "x" ? "width" : "height";
   const middle = (c: number) => cards[c]![axis] + cards[c]!.card[size] / 2;
-  const { back } = order;
-  if (!back) return [...cards];
-  /** Whether the notes about `owner` all sit on the one side across the flow that every loop at it comes back round. */
+  const looped = new Set(lines.flatMap((line, k) => (back[k] ? [line.from, line.to] : [])));
   const inTheWay = (owner: number) => {
+    if (!looped.has(owner)) return false;
     const sides = new Set(cards.flatMap((_, i) => (about[i] === owner ? [Math.sign(middle(i) - middle(owner))] : [])));
-    const loops = lines.flatMap((line, k) =>
-      back[k] && (line.from === owner || line.to === owner) ? [Math.sign(middle(line.from === owner ? line.to : line.from) - middle(owner))] : [],
-    );
-    const [side] = sides;
-    return sides.size === 1 && side !== 0 && loops.length > 0 && loops.every((way) => way === side);
+    return sides.size === 1 && !sides.has(0);
   };
-  // A card's notes move together, so they keep clear of each other as ELK placed them.
-  return cards.map((placed, i) => {
-    const owner = about[i];
-    if (owner === undefined || !inTheWay(owner)) return placed;
-    return { ...placed, [axis]: 2 * middle(owner) - middle(i) - placed.card[size] / 2 };
-  });
+  const moving = cards.map((_, i) => about[i] !== undefined && inTheWay(about[i]));
+  if (!moving.includes(true)) return undefined;
+  return cards.map((placed, i) => (moving[i] ? { ...placed, [axis]: 2 * middle(about[i]!) - middle(i) - placed.card[size] / 2 } : placed));
 }
