@@ -36,10 +36,11 @@ const SIZE_WEIGHT = 0.15;
 const SHAPE_WEIGHT = 0.15;
 
 /**
- * How much each crossing costs, as px of gap: two lines whose straight runs
- * between their cards' middles cross will likely cross when drawn.
+ * How much each crossing costs, as px of gap, unless said: two lines whose
+ * straight runs between their cards' middles cross will likely cross when
+ * drawn.
  */
-const CROSSING = 150;
+export const CROSSING = 150;
 
 /** How far past the further of two tables, one above the other, packing reckons a line between them runs round. */
 const ROUND = 24;
@@ -89,9 +90,9 @@ export type LinkEnds = readonly (readonly [Box | undefined, Box | undefined] | u
  * side by side with their rows level. The picture costs its width plus its height, and how far its
  * shape is from anything between square and 16:9 wide: taller than square,
  * or wider than 16:9, costs that much more. Both are of the whole picture,
- * drawn in its frame. Each two lines that would cross cost CROSSING, when
- * crossings are counted: lines run straight between their cards' middles,
- * and lines between tables as `runsOf` says.
+ * drawn in its frame. Each two lines that would cross cost `crossing`,
+ * CROSSING unless said, when crossings are counted: lines run straight
+ * between their cards' middles, and lines between tables as `runsOf` says.
  */
 export class PackingCost {
   /** Each card's lines, by their place in the list, and the card at each one's other end. */
@@ -112,6 +113,8 @@ export class PackingCost {
     private readonly rows: LinkRows = [],
     private readonly ends: LinkEnds = [],
     private readonly sizing: Sizing = PICTURE,
+    /** What each crossing costs, as px of gap. */
+    private readonly crossing: number = CROSSING,
   ) {
     this.byCard = spots.map(() => []);
     this.partners = spots.map(() => []);
@@ -135,7 +138,7 @@ export class PackingCost {
 
   /** The cost of the picture as it is. */
   get total(): number {
-    return this.lineGaps + this.ofBounds(boundsOf(this.spots)) + CROSSING * this.crossings;
+    return this.lineGaps + this.ofBounds(boundsOf(this.spots)) + this.crossing * this.crossings;
   }
 
   /** How many crossings card `c`'s lines make with other lines, and with each other, with it at (`x`, `y`): none when they aren't counted. */
@@ -160,7 +163,7 @@ export class PackingCost {
 
   /** The weight of `crossings` crossings. */
   crossingCost(crossings: number): number {
-    return CROSSING * crossings;
+    return this.crossing * crossings;
   }
 
   /**
@@ -189,7 +192,7 @@ export class PackingCost {
     }
     const wide = others ? Math.max(others.right, x + width) - Math.min(others.left, x) : width;
     const high = others ? Math.max(others.bottom, y + height) - Math.min(others.top, y) : height;
-    return lineGaps + this.ofSize(wide, high) + CROSSING * this.crossings;
+    return lineGaps + this.ofSize(wide, high) + this.crossing * this.crossings;
   }
 
   /** Brings the cost up to date once card `c` has moved, its lines crossing others `crossed` more times than before. */

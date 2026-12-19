@@ -76,6 +76,8 @@ export class Searcher {
   constructor(
     private readonly grid: Grid,
     quick = false,
+    /** What a step across a line costs beyond 1: STEP_COSTS.cross unless said. */
+    private readonly cross: number = STEP_COSTS.cross,
   ) {
     const states = grid.columns * grid.rows * 4;
     this.cost = new Float64Array(states);
@@ -183,7 +185,7 @@ export class Searcher {
           (next === dir ? 0 : STEP_COSTS.bend) +
           (grid.hug[to] ? STEP_COSTS.hug : 0) +
           STEP_COSTS.share * along +
-          STEP_COSTS.cross * across;
+          this.cross * across;
         const nextState = to * 4 + next;
         const nextCost = cost + step;
         if (this.stamps[nextState] === stamp && this.cost[nextState]! <= nextCost) continue;

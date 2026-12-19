@@ -25,7 +25,7 @@ import type { Box } from "../../geometry";
 import { BoxIndex } from "../geometry";
 import type { Frame, LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
-import { PackingCost, PICTURE, type Bounds, type LinkEnds, type LinkRows, type Sizing, type Spot } from "./cost";
+import { CROSSING, PackingCost, PICTURE, type Bounds, type LinkEnds, type LinkRows, type Sizing, type Spot } from "./cost";
 import { freshStarts, type Fresh } from "./fresh";
 import { labelGaps, plainGap, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
@@ -95,18 +95,20 @@ export interface PackedLine extends LayoutLine {
  * the others and the reading order (see `Packer.spread`): blocks packed in
  * place of cards, such as areas' boxes, are bigger or smaller than ELK
  * made them, so they may overlap where ELK put them. `sizing` says how the
- * picture's size and shape are weighed: as a whole picture's, unless said.
+ * picture's size and shape are weighed: as a whole picture's, unless said;
+ * and `crossing` what each two lines that would cross cost, as px of gap
+ * (see `cost.ts`).
  */
 export function pack<C extends { readonly width: number; readonly height: number; readonly core?: Box }, L extends PackedLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
   frame: Frame,
-  { spread = false, sizing = PICTURE }: { readonly spread?: boolean; readonly sizing?: Sizing } = {},
+  { spread = false, sizing = PICTURE, crossing = CROSSING }: { readonly spread?: boolean; readonly sizing?: Sizing; readonly crossing?: number } = {},
 ): Packing<C>[] {
   if (cards.length < 2) return [{ cards: [...cards], cost: 0 }];
   const effort = EFFORT.find((e) => cards.length <= e.cards)!;
-  const packer = new Packer(cards, lines, order, frame, effort, sizing);
+  const packer = new Packer(cards, lines, order, frame, effort, sizing, crossing);
   if (spread) packer.spread();
   const packings = [packer.packed()];
   const ranked = (effort.fresh > 0 ? freshStarts(packer.fresh()) : [])
@@ -150,6 +152,7 @@ class Packer {
     private readonly frame: Frame,
     private readonly effort: Effort,
     private readonly sizing: Sizing,
+    private readonly crossing: number,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
     const joining = lines.filter((line) => line.from !== line.to);
@@ -202,7 +205,7 @@ class Packer {
   }
 
   private costAt(spots: readonly Spot[]): PackingCost {
-    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows, this.ends, this.sizing);
+    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows, this.ends, this.sizing, this.crossing);
   }
 
   /** Moves every card to `spots`, to settle from there. */

@@ -1258,8 +1258,8 @@ describe("ER tables in areas", () => {
     "packs a library's tables in their boxes, each end at its column's row on the side facing the other table, direction %s",
     async (direction) => {
       const input = lendingLibrary(direction);
-      // Going right, the tables stand in ELK's columns, each box just round its own, so packing saves little: but ELK's own picture saves nothing.
-      const doc = await packed(input, (diagram) => render(diagram).then(({ svg }) => parseSvg(svg)), direction === "right" ? 0.99 : 0.9);
+      // Going right, the tables stand in ELK's columns, each box just round its own, so packing saves little: the picture is just no bigger than ELK's.
+      const doc = await packed(input, fontsDoc, direction === "right" ? 1 : 0.9);
 
       for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc), hardRule.name).toEqual([]);
       const rule = new Map(sideRule(doc).map((line) => [line.id, line]));

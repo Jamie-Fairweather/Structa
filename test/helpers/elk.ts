@@ -17,8 +17,14 @@ export interface ElkBox {
   readonly height: number;
 }
 
-/** What ELK last laid out: the box round all its cards and areas' boxes, as ELK placed them. None until it's laid one out. */
-const last: { bounds?: ElkBox } = {};
+/** What ELK placed in a layout: every card, by its place in the list, and every area's box. */
+export interface ElkLayout {
+  readonly cards: readonly ElkBox[];
+  readonly areas: readonly ElkBox[];
+}
+
+/** What ELK last laid out: none until it's laid one out. */
+const last: { layout?: ElkLayout } = {};
 
 /** The loader's module, with ELK wrapped to remember where each layout puts its cards and areas. */
 export function watchedElk(real: { createElk: () => ELK }): { createElk: () => ELK } {
@@ -29,7 +35,7 @@ export function watchedElk(real: { createElk: () => ELK }): { createElk: () => E
         ...elk,
         layout: async (graph, args) => {
           const result = await elk.layout(graph, args);
-          last.bounds = boundsOf(result);
+          last.layout = layoutOf(result);
           return result;
         },
       } as ELK;
@@ -37,29 +43,28 @@ export function watchedElk(real: { createElk: () => ELK }): { createElk: () => E
   };
 }
 
-/**
- * The box round every card and every area's box ELK placed in its last
- * layout: what ELK's own picture of the diagram holds, but for its lines.
- */
-export function elkBounds(): ElkBox {
-  if (!last.bounds) throw new Error("ELK hasn't laid anything out: mock src/layout/elk with watchedElk in this test file");
-  return last.bounds;
+/** Where ELK placed every card and area's box in its last layout, the cards in the order they're drawn. */
+export function elkLayout(): ElkLayout {
+  if (!last.layout) throw new Error("ELK hasn't laid anything out: mock src/layout/elk with watchedElk in this test file");
+  return last.layout;
 }
 
 /**
- * The box round every card and area in ELK's result. Cards are the nodes
- * named n0, n1, …, and areas a0, a1, …, at any depth inside the areas'
- * boxes, every position relative to the root, as Structa asks ELK for them.
+ * Every card's and area's box in ELK's result. Cards are the nodes named
+ * n0, n1, …, by their place in the list, and areas a0, a1, …, at any depth
+ * inside the areas' boxes, every position relative to the root, as Structa
+ * asks ELK for them.
  */
-function boundsOf(root: ElkNode): ElkBox {
-  const boxes: ElkBox[] = [];
+function layoutOf(root: ElkNode): ElkLayout {
+  const cards: ElkBox[] = [];
+  const areas: ElkBox[] = [];
   const visit = (node: ElkNode) => {
     for (const child of node.children ?? []) {
-      if (/^[na]\d+$/.test(child.id)) boxes.push({ x: child.x!, y: child.y!, width: child.width!, height: child.height! });
+      const [, kind, place] = /^([na])(\d+)$/.exec(child.id) ?? [];
+      if (kind) (kind === "n" ? cards : areas)[Number(place)] = { x: child.x!, y: child.y!, width: child.width!, height: child.height! };
       visit(child);
     }
   };
   visit(root);
-  const [left, top] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
-  return { x: left, y: top, width: Math.max(...boxes.map((b) => b.x + b.width)) - left, height: Math.max(...boxes.map((b) => b.y + b.height)) - top };
+  return { cards, areas };
 }

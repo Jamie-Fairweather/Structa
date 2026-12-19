@@ -46,7 +46,7 @@ import { loopRoom, loopsMargin, routeLoop, routeTableLoop, type TableLoop } from
 import { decisionLoops } from "../decision-loops";
 import { isConnector } from "../notes";
 import { routeConnector, routeShortGap } from "./straight";
-import { Searcher, type Found, type Keeps, type Terminal, type Window } from "./search";
+import { Searcher, STEP_COSTS, type Found, type Keeps, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
@@ -77,7 +77,8 @@ type EndChoice =
  * (see `search.ts`). Lines and labels keep out of the room round the
  * names of `areas`, boxes round the cards, as cards' clearance keeps them
  * off cards (see `areas.ts`); they may cross the boxes' edges anywhere
- * else. The scene comes back with its content's top-left corner at (0, 0).
+ * else. A step across another line costs `cross` (see `search.ts`). The
+ * scene comes back with its content's top-left corner at (0, 0).
  */
 export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea = never>(
   cards: readonly PlacedCard<C>[],
@@ -85,6 +86,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
   order: ReadingOrder,
   quick = false,
   areas: readonly PlacedArea<A>[] = [],
+  cross: number = STEP_COSTS.cross,
 ): Drawn<C, L, A> {
   const boxes = cards.map(boxOf);
   const names = nameRooms(areas);
@@ -92,7 +94,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
   const obstacles = [...boxes, ...names];
   const grid = new Grid(boxes, loopsMargin(lines), names, areas);
   const ends = new LineEnds(grid, cards, lines, order);
-  const searcher = new Searcher(grid, quick);
+  const searcher = new Searcher(grid, quick, cross);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
   /** How far each line's ends must run straight out of their cards, for nudging: none known for a loop. */

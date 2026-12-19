@@ -13,8 +13,9 @@
  * up near each other across the boxes; and a line along the flow keeps
  * its two cards in order, which may let their blocks sit side by side
  * (see `Ordered`). A line is weighed where it first joins two blocks or
- * cards: inside the innermost area that holds both its cards. A note packs
- * with its card, in that card's area (see `notes.ts`).
+ * cards: inside the innermost area that holds both its cards. Crossings
+ * weigh more than between cards in no box (see BOXES_CROSSING). A note
+ * packs with its card, in that card's area (see `notes.ts`).
  *
  * Each area keeps the arrangement of what it holds that costs least, its
  * box weighed by its size, with its padding round it, but not by its
@@ -45,6 +46,18 @@ const LEANS: readonly Sizing[] = [
   { across: 0.5, down: 1.5, shape: false },
   { across: 1.5, down: 0.5, shape: false },
 ];
+
+/**
+ * What each two lines that would cross cost, as px of gap, as every level
+ * is packed: several times what they cost between cards in no box (see
+ * `cost.ts`). Lines between boxes run a long way through the gaps between
+ * them, side by side, so blocks packed where two of them cross likely have
+ * every line between those blocks cross every line between the other two,
+ * which line drawing can't go round. Turning areas over weighs crossings
+ * as packing any cards does: weighed more there too, the large test
+ * diagrams came out with longer lines that crossed no less, or more.
+ */
+const BOXES_CROSSING = 700;
 
 /** With more cards than this, crossings aren't counted when areas are turned over (see `turnedOver`). */
 const COUNTED_CARDS = 150;
@@ -203,9 +216,10 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
   const { joining, kept, back } = linesBetween(items, itemOf, cards, lines, order);
   const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(back ? { back } : {}) };
   const ways = noteBlocks(items, joining, levelOrder);
-  if (ways.length === 0) return pack(items, joining, levelOrder, frame, { spread: true, sizing });
+  const options = { spread: true, sizing, crossing: BOXES_CROSSING };
+  if (ways.length === 0) return pack(items, joining, levelOrder, frame, options);
   return ways
-    .flatMap((way) => pack(way.blocks, way.lines, way.order, frame, { spread: true, sizing }).map(({ cards: placed, cost }) => ({ cards: way.place(placed), cost })))
+    .flatMap((way) => pack(way.blocks, way.lines, way.order, frame, options).map(({ cards: placed, cost }) => ({ cards: way.place(placed), cost })))
     .sort((a, b) => a.cost - b.cost);
 }
 

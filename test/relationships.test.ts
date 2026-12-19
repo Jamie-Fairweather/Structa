@@ -862,6 +862,21 @@ describe("class line ends", () => {
     },
   );
 
+  it("shrink a diamond to fit a loop from a class to itself too short for it", async () => {
+    // The compact layout's loops run further out, which makes this one class's picture bigger than
+    // ELK's, so ELK's picture stays, with its inner loop just 10px off the card.
+    const doc = await svgDoc(beds("down"));
+
+    const sizes = lines(doc).map((line) => {
+      const { route, start } = lineParts(line);
+      const far = start!.corners[2]!;
+      // The line starts at the diamond's far corner, so the diamond stops at the loop's first bend.
+      expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
+      return Math.hypot(far.x - start!.tip.x, far.y - start!.tip.y);
+    });
+    expect(Math.min(...sizes)).toBeLessThan(Math.max(...sizes));
+  });
+
   it.each(["composition", "aggregation"])("put a %s line's diamond at from, the owner, its tip on the card, the line starting behind it", async (kind) => {
     const doc = await svgDoc(shed({ kind }));
 

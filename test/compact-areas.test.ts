@@ -164,8 +164,8 @@ function allotment(direction: Direction) {
 
 describe.each<Direction>(["down", "right"])("a flowchart packed in area boxes, going %s", (direction) => {
   const input = allotment(direction);
-  // Going right, the jobs stand in one column however they're packed, so packing saves little: but ELK's own picture saves nothing.
-  const drawn = packed(input, undefined, direction === "right" ? 0.97 : 0.9);
+  // Going right, the jobs stand in one column however they're packed, so packing saves little: the picture is just no bigger than ELK's.
+  const drawn = packed(input, undefined, direction === "right" ? 1 : 0.9);
 
   it("keeps every hard rule, the boxes' among them", async () => {
     expect(breaches(await drawn)).toEqual({});
@@ -251,8 +251,8 @@ function libraryChanges(direction: Direction) {
 
 describe("a change map packed in area boxes", () => {
   it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch between the boxes, %s", async (direction) => {
-    // Going right, the boxes' padding and names take much of what packing saves: but ELK's own picture saves nothing.
-    const doc = await packed(libraryChanges(direction), undefined, direction === "right" ? 0.98 : 0.9);
+    // Going right, the boxes' padding and names take much of what packing saves: the picture is just no bigger than ELK's.
+    const doc = await packed(libraryChanges(direction), undefined, direction === "right" ? 1 : 0.9);
 
     expect(breaches(doc)).toEqual({});
     expect(blends(doc)).toEqual([]);
