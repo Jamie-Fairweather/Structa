@@ -32,6 +32,7 @@ import type { Box, Point } from "../../geometry";
 import { boxSize, type AreaBoxes, type AreaContent } from "../areas";
 import type { Frame, LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard } from "../model";
 import { noteBlocks, type Noted } from "../notes";
+import { onFlowEnds, edgesOf, type Edge } from "../hints";
 import type { Ordered, ReadingOrder } from "../reading-order";
 import { PackingCost, PICTURE, type Sizing, type Spot } from "./cost";
 import { pack, type PackedLine, type Packing } from "./index";
@@ -89,6 +90,10 @@ interface Diagram<C extends LayoutCard, A extends LayoutArea> {
   readonly lines: readonly LayoutLine[];
   readonly order: ReadingOrder;
   readonly boxes: AreaBoxes<A>;
+  /** Each card's placement hint, by its place in the list: at that edge of its own area's box, or of the picture for a card in no area. */
+  readonly edges: readonly (Edge | undefined)[];
+  /** Whether each level settles, or stays as ELK put it, spread apart and with its placed cards at their edges (see `pack`). */
+  readonly settle: boolean;
 }
 
 /**
@@ -96,7 +101,8 @@ interface Diagram<C extends LayoutCard, A extends LayoutArea> {
  * `elkAreas`, packed inside out in `boxes`, once for each of LEANS, each
  * with where every card goes and what the whole picture costs, every line
  * weighed (see `cost.ts`), the one that costs least first. The picture's
- * shape is weighed with `frame` round it.
+ * shape is weighed with `frame` round it. Without `settle`, no level
+ * settles (see `pack`).
  */
 export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
@@ -105,8 +111,9 @@ export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
   order: ReadingOrder,
   frame: Frame,
   boxes: AreaBoxes<A>,
+  settle = true,
 ): Packing<C>[] {
-  const diagram: Diagram<C, A> = { cards, elkAreas, lines, order, boxes };
+  const diagram: Diagram<C, A> = { cards, elkAreas, lines, order, boxes, edges: edgesOf(cards.map(({ card }) => card)), settle };
   const seen = new Set<string>();
   const packings: Packing<C>[] = [];
   for (const lean of LEANS) {
@@ -136,7 +143,7 @@ export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
  * weighs any (see `cost.ts`). Moves `spots`, and gives what they cost
  * where they end up.
  */
-function turnedOver<C extends LayoutCard, A extends LayoutArea>(spots: Spot[], { lines, order, boxes }: Diagram<C, A>, frame: Frame): number {
+function turnedOver<C extends LayoutCard, A extends LayoutArea>(spots: Spot[], { lines, order, boxes, edges }: Diagram<C, A>, frame: Frame): number {
   const joining = lines.filter((line) => line.from !== line.to);
   const links = joining.map(({ from, to }) => [from, to] as const);
   const middle = (span: { top: number; bottom: number }) => (span.top + span.bottom) / 2;
@@ -151,7 +158,8 @@ function turnedOver<C extends LayoutCard, A extends LayoutArea>(spots: Spot[], {
     turnedAny = false;
     for (const a of boxes.insideOut().reverse()) {
       const within = boxes.cardsWithin(a);
-      if (within.length < 2) continue;
+      // Turned over, a card placed at an edge beside the flow would sit at the other one.
+      if (within.length < 2 || within.some((c) => edges[c] && !onFlowEnds(edges[c], order.direction))) continue;
       const low = Math.min(...within.map((c) => spots[c]![across]));
       const high = Math.max(...within.map((c) => spots[c]![across] + spots[c]![size]));
       const turn = () => {
@@ -196,7 +204,7 @@ function packAreas<C extends LayoutCard, A extends LayoutArea>(diagram: Diagram<
  * `notes.ts`).
  */
 function packLevel<C extends LayoutCard, A extends LayoutArea>(
-  { cards, elkAreas, lines, order }: Diagram<C, A>,
+  { cards, elkAreas, lines, order, edges, settle }: Diagram<C, A>,
   content: AreaContent,
   blocks: readonly Packed[],
   frame: Frame,
@@ -205,7 +213,7 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
   const items: PlacedCard<Item>[] = [
     ...content.cards.map((c) => {
       const { card, x, y } = cards[c]!;
-      return { card: { width: card.width, height: card.height, note: card.note, holds: new Map([[c, { x: 0, y: 0 }]]), block: false }, x, y };
+      return { card: { width: card.width, height: card.height, note: card.note, ...(card.outline ? { outline: card.outline } : {}), holds: new Map([[c, { x: 0, y: 0 }]]), block: false }, x, y };
     }),
     ...content.areas.map((a) => ({ card: { width: blocks[a]!.width, height: blocks[a]!.height, holds: blocks[a]!.cards, block: true }, x: elkAreas[a]!.x, y: elkAreas[a]!.y })),
   ];
@@ -216,10 +224,17 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
   const { joining, kept, back } = linesBetween(items, itemOf, cards, lines, order);
   const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(back ? { back } : {}) };
   const ways = noteBlocks(items, joining, levelOrder);
-  const options = { spread: true, sizing, crossing: BOXES_CROSSING };
-  if (ways.length === 0) return pack(items, joining, levelOrder, frame, options);
+  // A card's hint is at an edge of this level's box; an inner area's block has none.
+  const itemEdges = items.map(({ card }) => (card.block ? undefined : edges[card.holds.keys().next().value!]));
+  const options = { spread: true, sizing, crossing: BOXES_CROSSING, settle };
+  if (ways.length === 0) return pack(items, joining, levelOrder, frame, { ...options, edges: itemEdges });
   return ways
-    .flatMap((way) => pack(way.blocks, way.lines, way.order, frame, options).map(({ cards: placed, cost }) => ({ cards: way.place(placed), cost })))
+    .flatMap((way) =>
+      pack(way.blocks, way.lines, way.order, frame, { ...options, edges: way.owners.map((owner) => itemEdges[owner]) }).map(({ cards: placed, cost }) => ({
+        cards: way.place(placed),
+        cost,
+      })),
+    )
     .sort((a, b) => a.cost - b.cost);
 }
 

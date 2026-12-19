@@ -4,7 +4,7 @@
  * placed and every line routed.
  */
 import type { Box, Point, Size } from "../geometry";
-import type { Status } from "../input";
+import type { Place, Status } from "../input";
 import type { Outline } from "../shapes";
 
 /**
@@ -47,6 +47,12 @@ export interface LayoutCard {
    * to a card must be in that card's area: ELK fails on one joined across areas.
    */
   readonly area?: string;
+  /**
+   * The edge it's placed at: of the whole picture, or with area boxes, of
+   * its own area's box. Nothing else there lies further that way, but the
+   * notes about it, which go with it (see `hints.ts`).
+   */
+  readonly place?: Place;
 }
 
 /**

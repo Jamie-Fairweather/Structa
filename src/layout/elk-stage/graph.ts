@@ -59,7 +59,9 @@ export interface Ends {
  * its lines use, and the ports its lines share, `shared`, which ELK puts
  * where it likes. In a pass that keeps the arrangement of the pass
  * `earlier`, each card starts where that one put it. Everything in the areas
- * `beside` goes right of their names.
+ * `beside` goes right of their names. Each card in `layers` goes in its
+ * part of the graph's first or last layer, as its placement hint asks (see
+ * `hints.ts`).
  */
 export function buildGraph(
   graph: Graph<LayoutCard, LayoutLine, LayoutArea>,
@@ -69,6 +71,7 @@ export function buildGraph(
   ends: readonly Ends[],
   earlier: Scene<unknown, unknown, unknown> | undefined,
   beside: ReadonlySet<number>,
+  layers: ReadonlyMap<number, "FIRST" | "LAST"> = new Map(),
 ): ElkNode {
   const root = { id: "root", children: [] as ElkNode[], edges: [] as ElkExtendedEdge[] };
   const index = new Map(graph.areas.map((area, i) => [area.id, i]));
@@ -90,9 +93,11 @@ export function buildGraph(
     const own = elkPorts(ports.get(i) ?? []);
     const sharedPorts = (shared.get(i) ?? []).map((id) => ({ id, width: 0, height: 0 }));
     const all = [...(own.ports ?? []), ...sharedPorts];
-    // Which nodes are notes, the ports a card has and where lines may meet it are part of the graph, not of the profile, so they go on each card.
+    // Which nodes are notes, the ports a card has, where lines may meet it and its layer are part of the graph, not of the profile, so they go on each card.
+    const layer = layers.get(i);
     const layoutOptions = {
       ...(card.note ? { "elk.commentBox": "true" } : {}),
+      ...(layer ? { "elk.layered.layering.layerConstraint": layer } : {}),
       ...landingOptions(card, direction),
       ...own.layoutOptions,
     };

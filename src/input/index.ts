@@ -16,6 +16,7 @@ import {
   type ComponentKind,
   type Flat,
   type ObjectDef,
+  type Place,
   type SharedEdgeDefinition,
   type Status,
   type STEREOTYPES,
@@ -54,6 +55,7 @@ export {
   type ComponentKind,
   type Direction,
   type FlowShape,
+  type Place,
   type Status,
 } from "./definitions";
 export { fieldPath, type Result } from "./check";
@@ -147,6 +149,8 @@ export interface DiagramNode {
   /** The id of the innermost area its card is in. */
   readonly area?: string;
   readonly status?: Status;
+  /** The edge its card is placed at, of the picture or of its own area's box. */
+  readonly place?: Place;
 }
 
 /** What every edge has, whatever its diagram's type: the fields every type's edges share, and its id. */

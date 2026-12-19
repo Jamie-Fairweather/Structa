@@ -463,7 +463,7 @@ describe("ER input", () => {
       {
         path: "nodes[0].properties",
         message: 'unknown field "properties"',
-        hint: "allowed fields: id, label, description, area, status, columns, more",
+        hint: "allowed fields: id, label, description, area, place, status, columns, more",
       },
     ]);
   });
