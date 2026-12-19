@@ -1,0 +1,283 @@
+/**
+ * Placement hints next to another card. A card placed `below` another has
+ * its drawn top edge at or below the other's drawn bottom edge; the two
+ * overlap side to side by at least SHARED of the narrower one's width; and
+ * nothing lies in the band between them, where they overlap: no other
+ * card, but the notes about the two, which go with them, and no area box.
+ * `above`, `left` and `right` are the same, turned round. Cards are
+ * measured by their outlines, as they're drawn, as edge hints measure them.
+ *
+ * Packing keeps the hints by packing each card next to others as one block
+ * with them, as it packs a card with its notes (see `notes.ts`): the cards
+ * are first moved next to each other here (see `besideEachOther`), a gap
+ * apart, the usual one or as wide as a label on a line between them needs,
+ * and then never move apart. Making room moves each block as one too (see
+ * `packing/room.ts`), and the compact layout keeps no picture that breaks a
+ * hint (see `compact.ts`).
+ *
+ * Validation keeps the hints from asking the impossible: each side of a
+ * card holds one card, the hints don't go round in a loop, and none goes
+ * further toward an edge than the card at the end of its hints, when that
+ * card is placed at that edge. So each block is a tree, grown out from the
+ * card at the end of its hints, its root. Cards next to the root and next
+ * to those could still crowd into the same spot, so each is placed where
+ * it fits, pushed further out if it must be; when none fits, layout fails.
+ */
+import type { Box } from "../geometry";
+import type { Side } from "../input";
+import { StructaError } from "../errors";
+import { reach, LEEWAY, type Edge } from "./hints";
+import { STEP } from "./line-drawing/grid";
+import type { LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedCard, Scene } from "./model";
+import type { Gap } from "./packing/gaps";
+
+/** Each side, as the edge it faces toward: the axis it's across, and whether it's at that axis's far end. */
+export const SIDE_EDGES: Readonly<Record<Side, Edge>> = {
+  above: { axis: "y", far: false },
+  below: { axis: "y", far: true },
+  left: { axis: "x", far: false },
+  right: { axis: "x", far: true },
+};
+
+/** How much of the narrower card's span across the side two cards next to each other share, at least. */
+export const SHARED = 0.5;
+
+/**
+ * How much more than SHARED cards are placed sharing, where they can: lines
+ * meeting a diamond or a pill move it less than a grid step to put its
+ * middle on the routing grid (see `middlesOnGrid`), and a card placed at an
+ * edge may be moved out to it by less than two (see `keptAtEdges`).
+ */
+const SPARE = 2 * STEP;
+
+/** How far out from the card it's next to a card may be pushed, a grid step at a time, to find room beside the others. */
+const MOST_PUSHES = 60;
+
+/** What's needed of a card, or of a block packed in place of cards, to place it next to another. */
+export type Sized = { readonly width: number; readonly height: number; readonly outline?: Box };
+
+/** The span of a box along `axis`: where it starts and ends. */
+function span(box: Box, axis: "x" | "y"): { start: number; end: number } {
+  return axis === "x" ? { start: box.x, end: box.x + box.width } : { start: box.y, end: box.y + box.height };
+}
+
+/** The other axis. */
+function across(axis: "x" | "y"): "x" | "y" {
+  return axis === "x" ? "y" : "x";
+}
+
+/** What's drawn of a card at (`x`, `y`): its outline, or its whole box. */
+function drawn(card: Sized, x: number, y: number): Box {
+  const { outline } = card;
+  return outline ? { x: x + outline.x, y: y + outline.y, width: outline.width, height: outline.height } : { x, y, width: card.width, height: card.height };
+}
+
+/** Whether two boxes overlap by more than rounding, both ways. */
+function overlap(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width - LEEWAY && b.x < a.x + a.width - LEEWAY && a.y < b.y + b.height - LEEWAY && b.y < a.y + a.height - LEEWAY;
+}
+
+/** Whether two boxes are at least `gap` apart, side by side or one above the other. */
+function apart(a: Box, b: Box, gap: Gap): boolean {
+  return a.x + a.width + gap.x <= b.x + LEEWAY || b.x + b.width + gap.x <= a.x + LEEWAY || a.y + a.height + gap.y <= b.y + LEEWAY || b.y + b.height + gap.y <= a.y + LEEWAY;
+}
+
+/**
+ * The band between card `a`'s drawn box, placed on `side` of card `b`'s,
+ * where they overlap across that side: none when they don't, or `a` isn't
+ * on that side of `b`.
+ */
+export function band(a: Box, b: Box, side: Side): Box | undefined {
+  const { axis, far } = SIDE_EDGES[side];
+  const other = across(axis);
+  const [sa, sb] = [span(a, other), span(b, other)];
+  const [from, to] = [Math.max(sa.start, sb.start), Math.min(sa.end, sb.end)];
+  const [near, beyond] = far ? [span(b, axis).end, span(a, axis).start] : [span(a, axis).end, span(b, axis).start];
+  if (to - from <= LEEWAY || beyond - near < -LEEWAY) return undefined;
+  const length = Math.max(0, beyond - near);
+  return axis === "y" ? { x: from, y: near, width: to - from, height: length } : { x: near, y: from, width: length, height: to - from };
+}
+
+/**
+ * Whether card `a`'s drawn box, placed on `side` of card `b`'s, keeps the
+ * hint, but for what lies between them: it's on that side, and the two
+ * overlap across it by at least SHARED of the narrower one, less `spare`.
+ */
+function besideBy(a: Box, b: Box, side: Side, spare = 0): boolean {
+  const { axis, far } = SIDE_EDGES[side];
+  const other = across(axis);
+  const onSide = far ? span(a, axis).start >= span(b, axis).end - LEEWAY : span(a, axis).end <= span(b, axis).start + LEEWAY;
+  const [sa, sb] = [span(a, other), span(b, other)];
+  const shared = Math.min(sa.end, sb.end) - Math.max(sa.start, sb.start);
+  return onSide && shared >= needed(sa.end - sa.start, sb.end - sb.start) + spare - LEEWAY;
+}
+
+/** How much two spans `a` and `b` long must share for their cards to be next to each other. */
+function needed(a: number, b: number): number {
+  return SHARED * Math.min(a, b);
+}
+
+/**
+ * The card at the end of each card's hints, its block's root, by its place
+ * in the list: itself for a card next to no other. Validation keeps the
+ * hints from going round in a loop; should they, the loop ends where it
+ * comes back round.
+ */
+export function rootsOf(hints: readonly (NextTo | undefined)[]): number[] {
+  return hints.map((_, c) => {
+    const seen = new Set<number>();
+    let at = c;
+    for (let hint = hints[at]; hint !== undefined && !seen.has(at); hint = hints[at]) {
+      seen.add(at);
+      at = hint.of;
+    }
+    return at;
+  });
+}
+
+/** What `besideEachOther` places cards by. */
+export interface Neighbours {
+  /** Each card's hint, by its place in the list: none for a card next to no other. */
+  readonly hints: readonly (NextTo | undefined)[];
+  /** The card each note is about, by the note's place in the list: none for a card that isn't a note, or a note about nothing. */
+  readonly about: readonly (number | undefined)[];
+  /** The gap each two cards keep, as packing keeps them (see `packing/gaps.ts`). */
+  readonly gapOf: (a: number, b: number) => Gap;
+  /** Each card's edge hint, by its place in the list: only a block's root can have one. */
+  readonly edges: readonly (Edge | undefined)[];
+  /** Each card's input path, for a card that can't be placed: none for a block packed in place of cards. */
+  readonly paths: readonly (string | undefined)[];
+}
+
+/**
+ * `cards` with each card placed next to another moved there, with the
+ * notes about it, which keep where they sit beside it: its root's cards
+ * stay where they are, and the others are placed in turn, each after the
+ * card it's next to, nearest the root first and then in the order listed.
+ * Each goes its gap from that card on its side, lined up with the card's
+ * middle across that side; else, where that would bring it near a card of
+ * the block placed already, the nearest place across that side that
+ * shares enough of it and doesn't; else a grid step further out, and so
+ * on, up to MOST_PUSHES. A place is taken only when nothing of the block
+ * lies between the two cards, it lies between no two cards placed already,
+ * and, with the root placed at an edge, it goes no further toward that
+ * edge. When a card fits nowhere, layout fails, naming it.
+ */
+export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[], { hints, about, gapOf, edges, paths }: Neighbours): PlacedCard<C>[] {
+  const at = cards.map(({ x, y }) => ({ x, y }));
+  const roots = rootsOf(hints);
+  const owner = (c: number) => about[c] ?? c;
+  // Each card's notes, and itself: the cards that move with it.
+  const group = cards.map((_, c) => cards.flatMap((__, n) => (owner(n) === c ? [n] : [])));
+  const children = cards.map(() => [] as number[]);
+  hints.forEach((hint, c) => {
+    if (hint && hint.of !== c) children[hint.of]!.push(c);
+  });
+  const boxOf = (c: number): Box => ({ x: at[c]!.x, y: at[c]!.y, width: cards[c]!.card.width, height: cards[c]!.card.height });
+  const drawnOf = (c: number): Box => drawn(cards[c]!.card, at[c]!.x, at[c]!.y);
+
+  cards.forEach((_, root) => {
+    if (roots[root] !== root || children[root]!.length === 0) return;
+    const edge = edges[root];
+    const rootReach = edge && Math.max(...group[root]!.map((c) => reach(drawnOf(c), edge)));
+    // The cards of the block placed so far, and each two next to each other, by the card placed later.
+    const placed = [...group[root]!];
+    const pairs: number[] = [];
+    const queue = [...children[root]!];
+    for (let a = queue.shift(); a !== undefined; a = queue.shift()) {
+      const { side, of: b } = hints[a]!;
+      if (!place(a, b, side, placed, pairs, rootReach, edge)) {
+        const path = paths[a];
+        throw new StructaError("LAYOUT_FAILED", [
+          {
+            path: path === undefined ? "$" : `${path}.place`,
+            message: "the layout couldn't fit this card next to the card it names: the other cards placed next to the same cards take its room",
+            hint: "put it on another side, or next to another card",
+          },
+        ]);
+      }
+      placed.push(...group[a]!);
+      pairs.push(a);
+      queue.push(...children[a]!);
+    }
+  });
+  return cards.map(({ card }, c) => ({ card, x: at[c]!.x, y: at[c]!.y }));
+
+  /**
+   * Moves card `a`, with its notes, to the first place on `side` of card
+   * `b` that keeps the hint and fits beside the block's cards `placed` and
+   * the cards next to each other in it, `pairs`: whether it found one.
+   */
+  function place(a: number, b: number, side: Side, placed: readonly number[], pairs: readonly number[], rootReach: number | undefined, edge: Edge | undefined): boolean {
+    const { axis, far } = SIDE_EDGES[side];
+    const other = across(axis);
+    const size = axis === "x" ? "width" : "height";
+    const gap = gapOf(a, b)[axis];
+    const own = drawn(cards[a]!.card, 0, 0);
+    const [ownStart, ownLength] = [span(own, other).start, span(own, other).end - span(own, other).start];
+    const target = drawnOf(b);
+    const { start, end } = span(target, other);
+    const share = Math.min(ownLength, end - start, needed(ownLength, end - start) + SPARE);
+    // Where the card's drawn box may start across the side: lined up with the middle first, then nearest it, a grid step at a time.
+    const middle = (start + end) / 2 - ownLength / 2;
+    const [low, high] = [start - ownLength + share, end - share];
+    const steps = Math.floor((high - low) / STEP);
+    const starts = [middle, ...Array.from({ length: 2 * steps + 2 }, (_, k) => middle + (k % 2 === 0 ? 1 : -1) * STEP * Math.ceil((k + 1) / 2)), low, high]
+      .filter((s) => s >= low - LEEWAY && s <= high + LEEWAY)
+      .filter((s, k, all) => all.findIndex((t) => Math.abs(t - s) < LEEWAY) === k);
+    const outer = span(boxOf(b), axis);
+    const moving = group[a]!.map((c) => ({ c, dx: at[c]!.x - at[a]!.x, dy: at[c]!.y - at[a]!.y }));
+    for (let push = 0; push <= MOST_PUSHES; push++) {
+      const along = far ? outer.end + gap + push * STEP : outer.start - gap - cards[a]!.card[size] - push * STEP;
+      for (const s of starts) {
+        const x = axis === "x" ? along : s - ownStart;
+        const y = axis === "y" ? along : s - ownStart;
+        const boxes = moving.map(({ c, dx, dy }) => ({ c, box: { x: x + dx, y: y + dy, width: cards[c]!.card.width, height: cards[c]!.card.height } }));
+        const mine = drawn(cards[a]!.card, x, y);
+        const between = band(mine, target, side);
+        const fits =
+          between !== undefined &&
+          boxes.every(({ c, box }) => placed.every((p) => apart(box, boxOf(p), gapOf(c, p)))) &&
+          placed.every((p) => group[b]!.includes(p) || !overlap(boxOf(p), between)) &&
+          pairs.every((q) => {
+            const lying = band(drawnOf(q), drawnOf(hints[q]!.of), hints[q]!.side);
+            return !lying || boxes.every(({ box }) => !overlap(box, lying));
+          }) &&
+          (edge === undefined || boxes.every(({ c, box }) => reach(drawn(cards[c]!.card, box.x, box.y), edge) <= rootReach! + LEEWAY));
+        if (!fits) continue;
+        for (const { c, box } of boxes) at[c] = { x: box.x, y: box.y };
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+/** What next-to hints are checked on: the cards where they're placed, the lines between them, and the boxes round the areas, if drawn. */
+type Placed = Pick<Scene<LayoutCard, LayoutLine, LayoutArea>, "cards" | "areas"> & { readonly lines: readonly LayoutLine[] };
+
+/**
+ * Whether every next-to hint holds in a picture: each card placed next to
+ * another is on its side, overlapping it across that side by at least
+ * SHARED of the narrower one, and no other card, but the notes about the
+ * two, and no area box but those round both of them, lies in the band
+ * between them.
+ */
+export function nextToHolds({ cards, lines, areas }: Placed): boolean {
+  if (!cards.some(({ card }) => card.nextTo !== undefined)) return true;
+  const owners = cards.map((): number | undefined => undefined);
+  for (const { from, to } of lines) if (from !== to && cards[from]!.card.note === true && cards[to]!.card.note !== true) owners[from] = to;
+  const boxOf = (c: number) => drawn(cards[c]!.card, cards[c]!.x, cards[c]!.y);
+  const holding = (area: { x: number; y: number; width: number; height: number }, box: Box) =>
+    area.x <= box.x + LEEWAY && area.y <= box.y + LEEWAY && area.x + area.width >= box.x + box.width - LEEWAY && area.y + area.height >= box.y + box.height - LEEWAY;
+  return cards.every(({ card }, a) => {
+    if (!card.nextTo) return true;
+    const { side, of: b } = card.nextTo;
+    const [mine, theirs] = [boxOf(a), boxOf(b)];
+    const between = band(mine, theirs, side);
+    if (!between || !besideBy(mine, theirs, side)) return false;
+    const ours = (c: number) => c === a || c === b || owners[c] === a || owners[c] === b;
+    if (cards.some((_, c) => !ours(c) && overlap(boxOf(c), between))) return false;
+    return areas.every((area) => (holding(area, mine) && holding(area, theirs)) || !overlap(area, between));
+  });
+}

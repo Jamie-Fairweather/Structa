@@ -4,7 +4,7 @@
  * placed and every line routed.
  */
 import type { Box, Point, Size } from "../geometry";
-import type { Place, Status } from "../input";
+import type { Place, Side, Status } from "../input";
 import type { Outline } from "../shapes";
 
 /**
@@ -53,6 +53,18 @@ export interface LayoutCard {
    * notes about it, which go with it (see `hints.ts`).
    */
   readonly place?: Place;
+  /**
+   * The card it's placed next to, by that card's place in the list, and
+   * on which side of it: it overlaps that card across that side, with
+   * nothing between them (see `next-to.ts`).
+   */
+  readonly nextTo?: NextTo;
+}
+
+/** Where a card is placed next to another: on `side` of card `of`, by its place in the list. */
+export interface NextTo {
+  readonly side: Side;
+  readonly of: number;
 }
 
 /**

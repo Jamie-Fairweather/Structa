@@ -8,6 +8,7 @@
 import type { Problem } from "../errors";
 import type { FaceId } from "../text";
 import { THEME_NAMES } from "../theme";
+import { FlowLevels, type Reason, type Way } from "./flow-levels";
 
 /** One kind of text, with its length limit. Limits are set here once and shown in the schema. */
 export interface TextKind {
@@ -53,7 +54,7 @@ export const ID_PATTERN = "^[A-Za-z0-9_.:-]+$";
 /** How deep areas may nest: an area with no parent is 1 level deep. */
 export const MAX_AREA_DEPTH = 4;
 
-export type Def = ObjectDef | ListDef | TextDef | IdDef | RefDef | ChoiceDef | BooleanDef | CountDef | ConstDef | ColorDef | FractionDef | AnyDef;
+export type Def = ObjectDef | ListDef | TextDef | IdDef | RefDef | ChoiceDef | EitherDef | BooleanDef | CountDef | ConstDef | ColorDef | FractionDef | AnyDef;
 
 /** Node and edge ids are unique across the diagram; a row's id only within its card, and an area's among the areas. */
 export interface IdDef {
@@ -106,6 +107,8 @@ interface ObjectSpec<F extends Field> {
   readonly otherFields?: "allowed";
   /** Checks across its fields, run once its fields have been checked. */
   readonly rules?: readonly Rule[];
+  /** Exactly one of its fields must be given: none or several is a problem. */
+  readonly exactlyOne?: true;
 }
 
 /** An object, with its fields. `F` keeps each field's name and definition, for its checked type. */
@@ -161,6 +164,18 @@ export interface ChoiceDef<V extends string = string> {
   readonly kind: "choice";
   readonly values: readonly V[];
   readonly later: boolean;
+}
+
+/**
+ * Either one of a fixed list of words, `word`, or an object, `object`: a
+ * value that's an object is checked as one, and anything else as a word.
+ * `hint` says how to write the object, for a value that's neither.
+ */
+export interface EitherDef<W extends ChoiceDef = ChoiceDef, O extends ObjectDef = ObjectDef> {
+  readonly kind: "either";
+  readonly word: W;
+  readonly object: O;
+  readonly hint: string;
 }
 
 /** A field's default, filled in when it's left out. */
@@ -237,6 +252,8 @@ export type Checked<D extends Def> =
       ? readonly Checked<I>[]
       : D extends ChoiceDef<infer V>
         ? V
+        : D extends EitherDef<infer W, infer O>
+          ? Checked<W> | Checked<O>
         : D extends ConstDef<infer V>
           ? V
           : D extends BooleanDef
@@ -381,17 +398,68 @@ export const PLACES = ["top", "bottom", "left", "right"] as const;
 export type Place = (typeof PLACES)[number];
 
 /**
- * Where a card is placed. Every type of node shares this one definition, so
- * that a later kind of placement widens it in one place.
+ * The sides of another card a card can be placed next to. Each faces
+ * toward one edge: a card below another is toward the bottom.
  */
-const PLACE: ChoiceDef<Place> = { kind: "choice", values: PLACES, later: false };
+export const SIDES = ["above", "below", "left", "right"] as const;
+export type Side = (typeof SIDES)[number];
+
+/** The edge each side faces toward. */
+const TOWARD: Readonly<Record<Side, Place>> = { above: "top", below: "bottom", left: "left", right: "right" };
+
+/** The side across a card from each side. */
+const OPPOSITE: Readonly<Record<Side, Side>> = { above: "below", below: "above", left: "right", right: "left" };
+
+/** How a side reads between two cards' names: "below", or "left of". */
+function sideWords(side: Side): string {
+  return side === "left" || side === "right" ? `${side} of` : side;
+}
+
+const NEXT_TO_DESCRIPTION =
+  'Puts the card next to another, on one side of it: give one of "above", "below", "left" or "right", naming the other card. ' +
+  '"below" means the card\'s top edge is below the other\'s bottom edge, the two overlap side to side by at least half the narrower one\'s width, ' +
+  'and no other card or area box lies in the band between them; "above", "left" and "right" likewise. The gap between them is the usual gap ' +
+  "between cards, wider only for a line's label between them or where other cards next to them need room, and the notes about either card " +
+  "go with it. Each side of a card can have one card next to it; the hints can't go round in a loop; a note about a shape can't be named; " +
+  "with groupAreas both cards must be in the same area; a card next to one placed at an edge, or next to such a card, can't go further " +
+  "toward that edge; and lines along the flow keep their order, so the two can't be placed against a line's order, side by side when the " +
+  "lines put one before the other, or apart when the lines lead from one through another card to the other, unless the lines close a loop; " +
+  "nor can the hints together, through the cards next to each other and those placed at edges, put a line's cards out of order";
+
+/** Placing a card next to another: exactly one side, naming the other card. */
+const NEXT_TO = object({
+  noun: "place",
+  description: NEXT_TO_DESCRIPTION,
+  exactlyOne: true,
+  fields: [
+    optional("above", { kind: "ref", to: "node" }, "the id of the card this one sits above"),
+    optional("below", { kind: "ref", to: "node" }, "the id of the card this one sits below"),
+    optional("left", { kind: "ref", to: "node" }, "the id of the card this one sits left of"),
+    optional("right", { kind: "ref", to: "node" }, "the id of the card this one sits right of"),
+  ],
+});
+
+/** A card placed next to another, as checked: one side, naming the other card's id. */
+export type NextToPlace = Checked<typeof NEXT_TO>;
+
+/**
+ * Where a card is placed: at an edge, or next to another card. Every type
+ * of node shares this one definition.
+ */
+const PLACE: EitherDef<ChoiceDef<Place>, typeof NEXT_TO> = {
+  kind: "either",
+  word: { kind: "choice", values: PLACES, later: false },
+  object: NEXT_TO,
+  hint: 'or {"below": "<id>"} to put it next to another card',
+};
 
 const PLACE_DESCRIPTION =
-  "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, " +
-  "though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow " +
-  "(every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line " +
-  'comes into can\'t be "top", nor one it leaves "bottom" (going right, "left" and "right"), unless the line closes a loop or, with groupAreas, ' +
-  "joins it to a card outside its area";
+  'an edge, "top", "bottom", "left" or "right", puts the card at that edge of the picture, or with groupAreas of its own area\'s box: ' +
+  "nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. " +
+  "Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and " +
+  'dependencies) still do, so going down a card such a line comes into can\'t be "top", nor one it leaves "bottom" (going right, "left" and ' +
+  '"right"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area. An object such as {"below": "<id>"} ' +
+  "puts the card next to another instead";
 
 /** A card's place field, shared by every type of node. */
 function placeField() {
@@ -401,11 +469,74 @@ function placeField() {
 /** The ends of an edge that keep their order along the flow: the field naming the card that comes first, then the other's. */
 type OrderedEnds = readonly ["from", "to"] | readonly ["to", "from"];
 
-/** A node as checked, for the rule on where cards are placed. */
+/** A node as checked, for the rules on where cards are placed. */
 interface CheckedPlaced {
   readonly id?: string;
   readonly area?: string;
-  readonly place?: string;
+  readonly place?: string | Partial<Record<Side, string>>;
+  readonly shape?: string;
+  readonly about?: string;
+}
+
+/**
+ * The lines along the flow between a diagram's nodes, as `orderOf` orders
+ * them, and which cards each card leads to along them. A line whose ends
+ * name no node was reported already, and a line from a card to itself
+ * orders nothing.
+ */
+function flowLines(nodes: readonly CheckedPlaced[], edges: readonly Fields[], orderOf: (edge: Fields) => OrderedEnds | undefined) {
+  const index = new Map<string, number>();
+  nodes.forEach((node, i) => {
+    if (typeof node.id === "string" && !index.has(node.id)) index.set(node.id, i);
+  });
+  const lines = edges.flatMap((edge, k) => {
+    const ends = orderOf(edge);
+    if (ends === undefined) return [];
+    const [first, then] = [index.get(edge[ends[0]] as string), index.get(edge[ends[1]] as string)];
+    return first === undefined || then === undefined || first === then ? [] : [{ k, first, then }];
+  });
+  const next = nodes.map(() => [] as { k: number; then: number }[]);
+  for (const { k, first, then } of lines) next[first]!.push({ k, then });
+  const reach = new Map<number, ReadonlySet<number>>();
+  /** Every card `from` leads to along the flow, itself included. */
+  const reachedFrom = (from: number): ReadonlySet<number> => {
+    const known = reach.get(from);
+    if (known) return known;
+    const seen = new Set([from]);
+    const stack = [from];
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+      for (const { then: n } of next[at]!) {
+        if (seen.has(n)) continue;
+        seen.add(n);
+        stack.push(n);
+      }
+    }
+    reach.set(from, seen);
+    return seen;
+  };
+  /** Whether card `a` comes before card `b` along the flow: the lines lead from `a` to `b`, and not back, as they would round a loop. */
+  const before = (a: number, b: number) => a !== b && reachedFrom(a).has(b) && !reachedFrom(b).has(a);
+  /** The lines, by their index, along a shortest way from card `a` to card `b`: none when there's none. */
+  const way = (a: number, b: number): number[] => {
+    const came = new Map<number, { from: number; k: number }>();
+    const queue = [a];
+    for (let at = queue.shift(); at !== undefined && at !== b; at = queue.shift()) {
+      for (const { k, then } of next[at]!) {
+        if (then === a || came.has(then)) continue;
+        came.set(then, { from: at, k });
+        queue.push(then);
+      }
+    }
+    const found: number[] = [];
+    for (let at = b; at !== a; ) {
+      const step = came.get(at);
+      if (!step) return [];
+      found.unshift(step.k);
+      at = step.from;
+    }
+    return found;
+  };
+  return { index, lines, reachedFrom, before, way };
 }
 
 /**
@@ -424,80 +555,316 @@ interface CheckedPlaced {
  */
 const placeRule =
   (orderOf: (edge: Fields) => OrderedEnds | undefined): Rule =>
+  (checked) =>
+    placeProblems(checked, orderOf).map(({ problem }) => problem);
+
+/** A card placed at an edge the flow starts or ends at, and the cards in its frame. */
+interface PlacedOnFlow {
+  readonly card: number;
+  readonly atStart: boolean;
+  /** Its area, with area boxes: the frame it's at the edge of. None for the whole picture. */
+  readonly area: string | undefined;
+  /** Whether another card is in its frame: in its area, at any depth, with area boxes, or else any other card. */
+  readonly inFrame: (other: number) => boolean;
+}
+
+/**
+ * The cards placed at the edge the flow starts or ends at: top and bottom
+ * going down, left and right going right. A card whose area names nothing
+ * was reported already, so it's left out.
+ */
+function placedOnFlow(checked: Fields, direction: Direction): PlacedOnFlow[] {
+  const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
+  const parents = new Map<string, string | undefined>();
+  for (const area of (checked.areas ?? []) as readonly CheckedArea[]) if (typeof area.id === "string" && !parents.has(area.id)) parents.set(area.id, area.parent);
+  /** Whether card `other` is in `area` or an area inside it, at any depth. */
+  const inArea = (other: number, area: string) => {
+    const seen = new Set<string>();
+    for (let a = nodes[other]!.area; a !== undefined && !seen.has(a); a = parents.get(a)) {
+      if (a === area) return true;
+      seen.add(a);
+    }
+    return false;
+  };
+  const boxes = checked.groupAreas === true;
+  const [start, end] = direction === "down" ? ["top", "bottom"] : ["left", "right"];
+  return nodes.flatMap((node, card) => {
+    if (node.place !== start && node.place !== end) return [];
+    const area = boxes ? node.area : undefined;
+    if (area !== undefined && !parents.has(area)) return [];
+    return [{ card, atStart: node.place === start, area, inFrame: (other: number) => other !== card && (area === undefined || inArea(other, area)) }];
+  });
+}
+
+/** What `placeRule` finds, each problem with its card's place in the list. */
+function placeProblems(checked: Fields, orderOf: (edge: Fields) => OrderedEnds | undefined): { card: number; problem: Required<Problem> }[] {
+  const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
+  const direction = checked.direction as Direction | undefined;
+  if (direction === undefined || !nodes.some((node) => typeof node.place === "string")) return [];
+  const { lines, reachedFrom } = flowLines(nodes, (checked.edges ?? []) as readonly Fields[], orderOf);
+  const [before, after] = direction === "down" ? ["above", "below"] : ["left of", "right of"];
+  const name = (i: number) => JSON.stringify(nodes[i]!.id);
+  const found: { card: number; problem: Required<Problem> }[] = [];
+  for (const { card: x, atStart, area, inFrame } of placedOnFlow(checked, direction)) {
+    const place = nodes[x]!.place as string;
+    const edge = area === undefined ? `the ${place}` : `the ${place} of its area ${JSON.stringify(area)}`;
+    for (const { k, first, then } of lines) {
+      if ((atStart ? then : first) !== x) continue;
+      const other = atStart ? first : then;
+      // A line that closes a loop may run back against the flow.
+      if (reachedFrom(x).has(other) && reachedFrom(other).has(x)) continue;
+      // The card in the way: the line's other card, or one in the frame that leads to it (or, at the end, that it leads to).
+      const inWay = inFrame(other) ? other : nodes.findIndex((_, w) => inFrame(w) && (atStart ? reachedFrom(w).has(other) : reachedFrom(other).has(w)));
+      if (inWay === -1) continue;
+      const side = atStart ? before : after;
+      const how = inWay === other ? `edges[${k}] puts ${name(other)} ${side} it` : `${name(inWay)} is ${side} it along the lines, through edges[${k}]`;
+      const hint = `remove "place": lines along the flow keep their order, so ${name(inWay)} stays ${side} ${name(x)}`;
+      found.push({ card: x, problem: { path: `nodes[${x}].place`, message: `can't put ${name(x)} at ${edge}: ${how}`, hint } });
+      break;
+    }
+  }
+  return found;
+}
+
+/** A card's hint to sit next to another, by the two cards' places in the list. */
+interface NextToHint {
+  readonly card: number;
+  readonly side: Side;
+  readonly of: number;
+}
+
+/**
+ * What a card placed next to another can't ask for, each card reported
+ * once, at the first thing wrong with its hint. It can't name itself, or a
+ * note about a shape, which sits beside that shape; with area boxes, it
+ * can't name a card in another box. Each side of a card holds one card,
+ * so a hint whose side of either card another hint already holds, in the
+ * order the nodes are listed, is refused; and the hints can't go round in
+ * a loop, reported once, at the first card on it. A card next to one
+ * placed at an edge, or next to such a card, can't go further toward that
+ * edge than it. Last, lines along the flow keep their order, as `orderOf`
+ * says: two cards one beside the other across the flow can't have the
+ * lines put one before the other, and two next to each other along the
+ * flow can't have them put the second first, nor lead from the first
+ * through some other card to the second, which would have to sit between
+ * them. Lines round a loop may run back, so they don't count. Nor can the
+ * hints break the order together, through the cards next to each other
+ * and the cards placed at edges: each hint, in the order the nodes are
+ * listed, is weighed with the lines, those cards and the hints kept before
+ * it (see `hintLevels`). A reference that names no node was reported
+ * already.
+ */
+const nextToRule =
+  (orderOf: (edge: Fields) => OrderedEnds | undefined): Rule =>
   (checked) => {
     const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
+    const asked = nodes.flatMap((node, card) => {
+      const place = node.place;
+      if (typeof place !== "object") return [];
+      const sides = SIDES.filter((side) => typeof place[side] === "string");
+      return sides.length === 1 ? [{ card, side: sides[0]!, id: place[sides[0]!]! }] : [];
+    });
+    if (asked.length === 0) return [];
     const direction = checked.direction as Direction | undefined;
-    if (direction === undefined || !nodes.some((node) => node.place !== undefined)) return [];
-    const index = new Map<string, number>();
-    nodes.forEach((node, i) => {
-      if (typeof node.id === "string" && !index.has(node.id)) index.set(node.id, i);
-    });
-    const lines = ((checked.edges ?? []) as readonly Fields[]).flatMap((edge, k) => {
-      const ends = orderOf(edge);
-      if (ends === undefined) return [];
-      const [first, then] = [index.get(edge[ends[0]] as string), index.get(edge[ends[1]] as string)];
-      return first === undefined || then === undefined || first === then ? [] : [{ k, first, then }];
-    });
-    const next = nodes.map(() => [] as number[]);
-    for (const { first, then } of lines) next[first]!.push(then);
-    const reach = new Map<number, ReadonlySet<number>>();
-    /** Every card `from` leads to along the flow, itself included. */
-    const reachedFrom = (from: number): ReadonlySet<number> => {
-      const known = reach.get(from);
-      if (known) return known;
-      const seen = new Set([from]);
-      const stack = [from];
-      for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
-        for (const n of next[at]!) {
-          if (seen.has(n)) continue;
-          seen.add(n);
-          stack.push(n);
+    const { index, before, way } = flowLines(nodes, (checked.edges ?? []) as readonly Fields[], orderOf);
+    const areaIds = new Set(((checked.areas ?? []) as readonly CheckedArea[]).map((area) => area.id));
+    const name = (i: number) => JSON.stringify(nodes[i]!.id);
+    const found = new Map<number, Required<Problem>>();
+    const refuse = ({ card, side, of }: NextToHint, why: string, hint: string) =>
+      found.set(card, { path: `nodes[${card}].place`, message: `can't put ${name(card)} ${sideWords(side)} ${name(of)}: ${why}`, hint });
+
+    // The card on each side of each card, as `${card}:${side}`, from the hints kept so far.
+    const holder = new Map<string, number>();
+    const kept: NextToHint[] = [];
+    for (const { card, side, id } of asked) {
+      if (id === nodes[card]!.id) {
+        found.set(card, { path: `nodes[${card}].place`, message: `can't put ${name(card)} ${sideWords(side)} itself`, hint: 'name another card, or remove "place"' });
+        continue;
+      }
+      const of = index.get(id);
+      if (of === undefined) continue;
+      const hint = { card, side, of };
+      const [mine, theirs] = [nodes[card]!.area, nodes[of]!.area];
+      if (nodes[of]!.shape === "note" && nodes[of]!.about !== undefined) {
+        refuse(hint, "a note about a shape sits beside that shape", `put it ${sideWords(side)} ${JSON.stringify(nodes[of]!.about)} instead`);
+      } else if (checked.groupAreas === true && mine !== theirs && [mine, theirs].every((area) => area === undefined || areaIds.has(area))) {
+        const where = (area: string | undefined) => (area === undefined ? "in no area" : `in the area ${JSON.stringify(area)}`);
+        refuse(hint, `with groupAreas they're in different boxes: ${name(card)} is ${where(mine)}, ${name(of)} ${where(theirs)}`, 'put them in the same area, or remove "place"');
+      } else if (holder.has(`${of}:${side}`)) {
+        const other = holder.get(`${of}:${side}`)!;
+        refuse(hint, `${name(other)} is already ${sideWords(side)} ${name(of)}`, `put ${name(card)} ${sideWords(side)} ${name(other)} instead, or on another side of ${name(of)}`);
+      } else if (holder.has(`${card}:${OPPOSITE[side]}`)) {
+        const other = holder.get(`${card}:${OPPOSITE[side]}`)!;
+        refuse(hint, `${name(other)} is already ${sideWords(OPPOSITE[side])} ${name(card)}`, `put ${name(card)} on another side of ${name(of)}, or remove one of the two hints`);
+      } else {
+        holder.set(`${of}:${side}`, card);
+        holder.set(`${card}:${OPPOSITE[side]}`, of);
+        kept.push(hint);
+      }
+    }
+
+    // Hints that go round in a loop, each loop reported at its first card.
+    const hintOf = new Map(kept.map((hint) => [hint.card, hint]));
+    const looped = new Set<number>();
+    for (const { card } of kept) {
+      const chain: number[] = [];
+      let at: number | undefined = card;
+      while (at !== undefined && hintOf.has(at) && !chain.includes(at) && !looped.has(at)) {
+        chain.push(at);
+        at = hintOf.get(at)!.of;
+      }
+      if (at === undefined || !chain.includes(at)) continue;
+      const loop = chain.slice(chain.indexOf(at));
+      const first = Math.min(...loop);
+      const from = loop.indexOf(first);
+      const said = [...loop.slice(from), ...loop.slice(0, from)].map((c) => `${name(c)} is ${sideWords(hintOf.get(c)!.side)} ${name(hintOf.get(c)!.of)}`);
+      refuse(hintOf.get(first)!, `the hints go round in a loop: ${said.join(", ")}`, 'remove "place" from one of them');
+      for (const c of loop) looped.add(c);
+    }
+
+    /** The card at the end of `card`'s hints, next to no other: none for a card whose hints lead into a loop. */
+    const rootOf = (card: number): number | undefined => {
+      let at = card;
+      for (let hint = hintOf.get(at); hint !== undefined; hint = hintOf.get(at)) {
+        if (looped.has(at)) return undefined;
+        at = hint.of;
+      }
+      return at;
+    };
+    const along = (side: Side) => (direction === "down" ? side === "above" || side === "below" : side === "left" || side === "right");
+    const [ahead, behind] = direction === "down" ? ["above", "below"] : ["left of", "right of"];
+    const levels = direction === undefined ? undefined : hintLevels(checked, orderOf, direction, hintOf);
+    const through = (ks: readonly number[]) => (ks.length === 1 ? `edges[${ks[0]}]` : `${ks.slice(0, -1).map((k) => `edges[${k}]`).join(", ")} and edges[${ks.at(-1)}]`);
+    /** How the lines put card `a` before card `b`. */
+    const order = (a: number, b: number) => {
+      const ks = way(a, b);
+      return ks.length === 1 ? `edges[${ks[0]}] puts ${name(a)} ${ahead} ${name(b)}` : `${name(a)} is ${ahead} ${name(b)} along the lines, through ${through(ks)}`;
+    };
+    for (const hint of kept) {
+      const { card, side, of } = hint;
+      if (looped.has(card)) continue;
+      const root = rootOf(card);
+      const edge = root === undefined ? undefined : nodes[root]!.place;
+      if (root !== undefined && edge === TOWARD[side]) {
+        const at = root === of ? `${name(of)} is placed at the ${edge}` : `${name(of)} is next to ${name(root)}, which is placed at the ${edge}`;
+        refuse(hint, `${at}, so no card next to it can go further that way`, `put ${name(card)} on another side of ${name(of)}, or remove "place" from ${name(root)}`);
+        continue;
+      }
+      if (direction === undefined || levels === undefined) continue;
+      if (along(side)) {
+        const [first, then] = side === "below" || side === "right" ? [of, card] : [card, of];
+        const between = nodes.findIndex((_, w) => w !== card && w !== of && before(first, w) && before(w, then));
+        if (before(then, first)) {
+          refuse(hint, order(then, first), `remove "place": lines along the flow keep their order, so ${name(then)} stays ${ahead} ${name(first)}`);
+        } else if (between >= 0) {
+          const why = `${name(between)} comes between them along the lines, through ${through([...way(first, between), ...way(between, then)])}`;
+          refuse(hint, why, `put ${name(card)} ${sideWords(side)} ${name(between)} instead, or remove "place"`);
         }
+      } else {
+        const pair = before(card, of) ? ([card, of] as const) : before(of, card) ? ([of, card] as const) : undefined;
+        if (pair) refuse(hint, `${order(...pair)}, so they can't sit side by side`, `put ${name(card)} ${pair[0] === card ? ahead : behind} ${name(of)} instead: lines along the flow keep their order`);
       }
-      reach.set(from, seen);
-      return seen;
-    };
-    const parents = new Map<string, string | undefined>();
-    for (const area of (checked.areas ?? []) as readonly CheckedArea[]) if (typeof area.id === "string" && !parents.has(area.id)) parents.set(area.id, area.parent);
-    /** Whether card `other` is in `area` or an area inside it, at any depth. */
-    const inArea = (other: number, area: string) => {
-      const seen = new Set<string>();
-      for (let a = nodes[other]!.area; a !== undefined && !seen.has(a); a = parents.get(a)) {
-        if (a === area) return true;
-        seen.add(a);
+      if (found.has(card)) continue;
+      // Last, the hint with the lines, the edges and the hints kept before it: together they mustn't break the order.
+      const rise = along(side) ? (side === "below" || side === "right" ? 1 : -1) : 0;
+      const clash = levels.clash(card, of, rise);
+      if (clash) {
+        refuse(hint, clash, 'remove "place", or another hint it names: lines along the flow keep their order');
+        continue;
       }
-      return false;
-    };
-    const boxes = checked.groupAreas === true;
-    const [start, end] = direction === "down" ? (["top", "bottom"] as const) : (["left", "right"] as const);
-    const [before, after] = direction === "down" ? ["above", "below"] : ["left of", "right of"];
-    const found: Required<Problem>[] = [];
-    nodes.forEach((node, x) => {
-      if (node.place !== start && node.place !== end) return;
-      const area = boxes ? node.area : undefined;
-      // An area that names nothing was reported already.
-      if (area !== undefined && !parents.has(area)) return;
-      const inFrame = (w: number) => w !== x && (area === undefined || inArea(w, area));
-      const name = (i: number) => JSON.stringify(nodes[i]!.id);
-      const edge = area === undefined ? `the ${node.place}` : `the ${node.place} of its area ${JSON.stringify(area)}`;
-      const atStart = node.place === start;
-      for (const { k, first, then } of lines) {
-        if ((atStart ? then : first) !== x) continue;
-        const other = atStart ? first : then;
-        // A line that closes a loop may run back against the flow.
-        if (reachedFrom(x).has(other) && reachedFrom(other).has(x)) continue;
-        // The card in the way: the line's other card, or one in the frame that leads to it (or, at the end, that it leads to).
-        const inWay = inFrame(other) ? other : nodes.findIndex((_, w) => inFrame(w) && (atStart ? reachedFrom(w).has(other) : reachedFrom(other).has(w)));
-        if (inWay === -1) continue;
-        const side = atStart ? before : after;
-        const how = inWay === other ? `edges[${k}] puts ${name(other)} ${side} it` : `${name(inWay)} is ${side} it along the lines, through edges[${k}]`;
-        const hint = `remove "place": lines along the flow keep their order, so ${name(inWay)} stays ${side} ${name(x)}`;
-        found.push({ path: `nodes[${x}].place`, message: `can't put ${name(x)} at ${edge}: ${how}`, hint });
-        return;
-      }
-    });
-    return found;
+      levels.add(card, of, rise);
+    }
+    return [...found].sort(([a], [b]) => a - b).map(([, problem]) => problem);
   };
+
+/**
+ * The levels along the flow that the lines and the cards placed at edges
+ * put cards at, as `FlowLevels` reasons about them, with the hints to sit
+ * next to another card added one at a time: `clash` says why one can't
+ * hold beside those already added, in words, and `add` adds one that can.
+ * Lines that close a loop may run back, so they don't count, nor do cards
+ * placed at edges that `placeRule` refuses. Should the cards placed at
+ * edges together break the order, which `placeRule` doesn't look for,
+ * they're left out too, so only the lines and the hints are weighed.
+ */
+function hintLevels(checked: Fields, orderOf: (edge: Fields) => OrderedEnds | undefined, direction: Direction, hints: ReadonlyMap<number, NextToHint>) {
+  const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
+  const { lines, reachedFrom } = flowLines(nodes, (checked.edges ?? []) as readonly Fields[], orderOf);
+  const refused = new Set(placeProblems(checked, orderOf).map(({ card }) => card));
+  const build = (edges: boolean) => {
+    const levels = new FlowLevels(nodes.length);
+    for (const { k, first, then } of lines) if (!reachedFrom(then).has(first)) levels.step(first, then, 1, { kind: "line", k, first, then });
+    if (!edges) return levels;
+    // Each frame's first or last level is a point: every card in the frame is at or after the first, at or before the last.
+    const frames = new Map<string, PlacedOnFlow[]>();
+    for (const placed of placedOnFlow(checked, direction)) {
+      if (refused.has(placed.card)) continue;
+      const key = `${placed.atStart}:${placed.area ?? ""}`;
+      frames.set(key, [...(frames.get(key) ?? []), placed]);
+    }
+    for (const placed of frames.values()) {
+      const edge = levels.point();
+      const { atStart, inFrame } = placed[0]!;
+      const cards = placed.map(({ card }) => card);
+      for (const { card } of placed) (atStart ? levels.step(card, edge, 0, { kind: "edge", card }) : levels.step(edge, card, 0, { kind: "edge", card }));
+      nodes.forEach((_, c) => {
+        if (!cards.includes(c) && !inFrame(c)) return;
+        if (atStart) levels.step(edge, c, 0, { kind: "frame" });
+        else levels.step(c, edge, 0, { kind: "frame" });
+      });
+    }
+    return levels;
+  };
+  const withEdges = build(true);
+  const levels = withEdges.goesRound() ? build(false) : withEdges;
+
+  const name = (i: number) => JSON.stringify(nodes[i]!.id);
+  const [ahead, behind, level] = direction === "down" ? ["above", "below", "beside"] : ["left of", "right of", "level with"];
+  const said = (why: Reason): string | undefined => {
+    switch (why.kind) {
+      case "line":
+        return `edges[${why.k}] puts ${name(why.first)} ${ahead} ${name(why.then)}`;
+      case "next to": {
+        const hint = hints.get(why.card)!;
+        return `${name(hint.card)} is ${sideWords(hint.side)} ${name(hint.of)}`;
+      }
+      case "edge":
+        return `${name(why.card)} is placed at the ${nodes[why.card]!.place as string}`;
+      case "frame":
+        return undefined;
+    }
+  };
+  /** The reasons along a way, in words, each once. */
+  const because = (way: Way) => {
+    const words = [...new Set(way.why.flatMap((why) => said(why) ?? []))];
+    return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+  };
+  return {
+    /**
+     * Why card `card` can't sit `rise` levels after card `of`: one level
+     * after, or before for -1, or level with it for 0. None when it can.
+     */
+    clash(card: number, of: number, rise: number): string | undefined {
+      const after = levels.furthest(of, card);
+      const before = levels.furthest(card, of);
+      const [c, o] = [name(card), name(of)];
+      if (after && after.rise > rise) {
+        const where = rise === 1 ? `more than one card ${behind} ${o}` : after.rise >= 1 ? `${behind} ${o}` : `${level} ${o} or ${behind} it`;
+        return `the lines and hints already put ${c} ${where}: ${because(after)}`;
+      }
+      if (before && before.rise > -rise) {
+        const where = rise === -1 ? `more than one card ${ahead} ${o}` : before.rise >= 1 ? `${ahead} ${o}` : `${level} ${o} or ${ahead} it`;
+        return `the lines and hints already put ${c} ${where}: ${because(before)}`;
+      }
+      return undefined;
+    },
+    /** Puts card `card` `rise` levels after card `of`, and no more. */
+    add(card: number, of: number, rise: number): void {
+      levels.step(of, card, rise, { kind: "next to", card });
+      levels.step(card, of, -rise, { kind: "next to", card });
+    },
+  };
+}
 
 /** An area as checked: a field that had a problem is missing. */
 interface CheckedArea {
@@ -1237,10 +1604,10 @@ const FROM_FIRST = (): OrderedEnds => ["from", "to"];
 /** Of a class diagram's lines, only inherits and implements keep an order along the flow: the parent, their `to`, first. */
 const PARENT_FIRST = (edge: Fields): OrderedEnds | undefined => (typeof edge.kind === "string" && PARENT_KINDS.has(edge.kind) ? ["to", "from"] : undefined);
 
-export const CLASS_DIAGRAM = diagram("class", CLASS_NODE, CLASS_EDGE, "down", [areaRule, parentLoopRule, placeRule(PARENT_FIRST)]);
-export const ER_DIAGRAM = diagram("er", TABLE_NODE, ER_EDGE, "right", [areaRule, columnEndsRule, placeRule(FROM_FIRST)]);
-export const FLOW_DIAGRAM = diagram("flow", FLOW_NODE, FLOW_EDGE, "down", [areaRule, noteAreaRule, notePlaceRule, placeRule(FROM_FIRST)]);
-export const ARCHITECTURE_DIAGRAM = diagram("architecture", ARCHITECTURE_NODE, ARCHITECTURE_EDGE, "down", [areaRule, placeRule(FROM_FIRST)]);
+export const CLASS_DIAGRAM = diagram("class", CLASS_NODE, CLASS_EDGE, "down", [areaRule, parentLoopRule, placeRule(PARENT_FIRST), nextToRule(PARENT_FIRST)]);
+export const ER_DIAGRAM = diagram("er", TABLE_NODE, ER_EDGE, "right", [areaRule, columnEndsRule, placeRule(FROM_FIRST), nextToRule(FROM_FIRST)]);
+export const FLOW_DIAGRAM = diagram("flow", FLOW_NODE, FLOW_EDGE, "down", [areaRule, noteAreaRule, notePlaceRule, placeRule(FROM_FIRST), nextToRule(FROM_FIRST)]);
+export const ARCHITECTURE_DIAGRAM = diagram("architecture", ARCHITECTURE_NODE, ARCHITECTURE_EDGE, "down", [areaRule, placeRule(FROM_FIRST), nextToRule(FROM_FIRST)]);
 
 /**
  * What a diagram whose `type` names none of `types` is checked against: only

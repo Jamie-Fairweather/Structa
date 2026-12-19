@@ -1,7 +1,7 @@
 import { parseDiagram, type DiagramType } from "./diagrams";
 import { StructaError, type Problem } from "./errors";
-import { fieldPath, parseTheme, type DiagramEdge, type DiagramModel, type DiagramNode } from "./input";
-import { layout } from "./layout";
+import { fieldPath, parseTheme, SIDES, type DiagramEdge, type DiagramModel, type DiagramNode, type Place } from "./input";
+import { layout, type NextTo } from "./layout";
 import { paint, type Drawing } from "./painter";
 import { DEFAULT_SCALE, rasterise, SCALES, type Scale } from "./raster";
 import { buildAreaBoxes, buildCards, buildConnector, buildHeader, buildLegend, linePorts } from "./shapes";
@@ -80,7 +80,7 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
     ...card,
     path: `nodes[${i}]`,
     note: card.kind === "note",
-    ...(nodes[i]!.place === undefined ? {} : { place: nodes[i]!.place }),
+    ...placeOf(nodes[i]!.place, index),
   }));
   // Lines whose ends attach at fixed points, as a relationship's do at its tables' columns and headers, get their ports.
   const lines = unplaced.map((line) => {
@@ -106,6 +106,19 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
   const legendWidth = Math.max(scene.width, theme.sizes.header.maxWidth);
   const legend = diagram.legend ? buildLegend(statuses, named, legendWidth, theme.sizes) : undefined;
   return { drawing: { scene, header, legend }, theme };
+}
+
+/**
+ * A node's place, as layout takes it: the edge it's placed at, or the card
+ * it's placed next to, by that card's place in the list of nodes, `index`
+ * giving each id's. Validation made sure an object names exactly one side,
+ * and a node that's there.
+ */
+function placeOf(place: DiagramNode["place"], index: ReadonlyMap<string, number>): { place?: Place; nextTo?: NextTo } {
+  if (place === undefined) return {};
+  if (typeof place === "string") return { place };
+  const side = SIDES.find((s) => place[s] !== undefined)!;
+  return { nextTo: { side, of: index.get(place[side]!)! } };
 }
 
 interface CheckedOptions {

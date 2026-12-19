@@ -150,6 +150,43 @@ The rule Structa keeps, in every picture it draws:
 
 Lines along the flow still keep their cards in order: going `down`, a line's `from` card sits above its `to` card, and going `right`, left of it. In a class diagram these lines are `inherits` and `implements`, parent first; associations, compositions, aggregations and dependencies don't order their cards. So going `down`, a card such a line comes into can't be `top`, and a card one leaves can't be `bottom`. Going `right`, the same goes for `left` and `right`. Two exceptions: a line that closes a loop may run back, and with `"groupAreas": true` only the cards in the placed card's area count, so a line from a card outside it may come in, unless the lines lead to it from a card in its area. Structa refuses a hint it can't keep and names the line in the way.
 
+## Placing a card next to another
+
+Give `place` an object instead, with one of `above`, `below`, `left` or `right` naming another card's id, to keep the card on that side of that card. Use it for cards a reader reads together, such as two ways into a system side by side, or a service and the one it hands over to. It mixes with edge hints.
+
+```json
+{
+  "type": "architecture",
+  "title": "Bike hire: paying for a ride",
+  "nodes": [
+    { "id": "app", "label": "Hire app", "kind": "ui" },
+    { "id": "kiosk", "label": "Dock kiosk", "kind": "ui", "place": { "right": "app" } },
+    { "id": "rides", "label": "Rides service", "kind": "service" },
+    { "id": "fees", "label": "Ride fees", "kind": "service", "place": { "below": "rides" } },
+    { "id": "cards", "label": "Card checks", "kind": "external", "place": { "right": "fees" } },
+    { "id": "store", "label": "Ride records", "kind": "database", "place": "bottom" }
+  ],
+  "edges": [
+    { "from": "app", "to": "rides", "label": "start a ride" },
+    { "from": "kiosk", "to": "rides" },
+    { "from": "rides", "to": "fees", "label": "end the ride" },
+    { "from": "rides", "to": "cards", "label": "check card" },
+    { "from": "fees", "to": "store" },
+    { "from": "rides", "to": "store" }
+  ]
+}
+```
+
+The rule Structa keeps, in every picture it draws, here for a card `below` another, and the same way round for the other sides:
+
+- Its top edge is below the other card's bottom edge, and the two overlap across by at least half the narrower card's width.
+- Nothing lies between them: no other card, except the notes about the two, and no area box, except the boxes holding both.
+- The gap between them is the usual gap between cards, wider only to make room for a label on a line between them, or for other cards placed next to them.
+
+Each side of a card holds one card, so two cards can't both be `below` one card: put the second below the first. Structa refuses hints that contradict each other, such as two on one side of a card, or hints that go round in a loop, such as a card left of a second, the second left of a third, and the third left of the first. A card next to one placed at an edge, or next to a card next to it, can't go further toward that edge. A note about a shape sits beside that shape, so it can't be placed, nor have a card placed next to it. With `"groupAreas": true`, the two cards must be in the same area.
+
+Lines along the flow still keep their order. Going `down`, a card can be `below` a card a line leads to it from, but not `above`, `left` or `right` of it, and not below it either when the lines lead from the first through some other card to the second, which would then sit between them. Going `right`, the same goes for `right`, `left`, `above` and `below`. Every line in architecture, flow and ER diagrams orders its cards like this, so two cards a line joins can only sit one after the other along the flow; in a class diagram only `inherits` and `implements` lines do. A line that closes a loop may run back. Hints count together, too. Going `down`, with one card `right` of a second and a third `below` the second, a line from the third card to the first would run up, so Structa refuses the hint that makes it so. The same goes through cards placed at an edge: a card beside a `bottom` card is at the bottom too, so no line can leave it for another card in the same frame. Structa refuses a hint it can't keep, names the cards, hints and lines in the way, and reports every such problem at once. In the rare case that cards placed next to the same cards leave one of them no room, it fails with a layout error naming that card: put it on another side.
+
 ## Keeping labels short
 
 Short labels keep cards small and the layout tidy.

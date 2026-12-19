@@ -16,6 +16,7 @@ import {
   type ComponentKind,
   type Flat,
   type ObjectDef,
+  type NextToPlace,
   type Place,
   type SharedEdgeDefinition,
   type Status,
@@ -54,8 +55,11 @@ export {
   type ClassSection,
   type ComponentKind,
   type Direction,
+  SIDES,
   type FlowShape,
+  type NextToPlace,
   type Place,
+  type Side,
   type Status,
 } from "./definitions";
 export { fieldPath, type Result } from "./check";
@@ -149,8 +153,8 @@ export interface DiagramNode {
   /** The id of the innermost area its card is in. */
   readonly area?: string;
   readonly status?: Status;
-  /** The edge its card is placed at, of the picture or of its own area's box. */
-  readonly place?: Place;
+  /** The edge its card is placed at, of the picture or of its own area's box, or the card it's placed next to, on which side. */
+  readonly place?: Place | NextToPlace;
 }
 
 /** What every edge has, whatever its diagram's type: the fields every type's edges share, and its id. */

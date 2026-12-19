@@ -16,17 +16,36 @@ import type { PlacedCard, Room } from "../model";
  * giving that axis by the card's place in the list: so nothing moves past
  * it. Nothing can be past its end without starting past the room's place
  * and moving with it, so it still comes nearer no card.
+ *
+ * Cards placed next to each other move as one block, `together` naming
+ * each card's block, by the card it's built round: none for a card in no
+ * such block. The block moves as one card would whose box is the box round
+ * them, so they stay next to each other, and the block, like any card,
+ * comes nearer no other.
  */
 export function makeRoom<C extends { readonly width: number; readonly height: number }>(
   cards: readonly PlacedCard<C>[],
   rooms: readonly Room[],
   far: readonly ("x" | "y" | undefined)[] = [],
+  together: readonly (number | undefined)[] = [],
 ): PlacedCard<C>[] {
   const shift = (axis: Room["axis"], start: number, end: number) =>
     rooms.reduce((sum, room) => (room.axis === axis && (room.at <= start || room.at < end) ? sum + room.size : sum), 0);
-  return cards.map(({ card, x, y }, i) => ({
-    card,
-    x: x + shift("x", x, far[i] === "x" ? x + card.width : x),
-    y: y + shift("y", y, far[i] === "y" ? y + card.height : y),
-  }));
+  // The box round each block of cards next to each other.
+  const blocks = new Map<number, { x: number; y: number; right: number; bottom: number }>();
+  cards.forEach(({ card, x, y }, i) => {
+    const key = together[i];
+    if (key === undefined) return;
+    const box = blocks.get(key) ?? { x, y, right: x + card.width, bottom: y + card.height };
+    blocks.set(key, { x: Math.min(box.x, x), y: Math.min(box.y, y), right: Math.max(box.right, x + card.width), bottom: Math.max(box.bottom, y + card.height) });
+  });
+  return cards.map(({ card, x, y }, i) => {
+    const key = together[i];
+    const box = key === undefined ? { x, y, right: x + card.width, bottom: y + card.height } : blocks.get(key)!;
+    return {
+      card,
+      x: x + shift("x", box.x, far[i] === "x" ? box.right : box.x),
+      y: y + shift("y", box.y, far[i] === "y" ? box.bottom : box.y),
+    };
+  });
 }
