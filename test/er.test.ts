@@ -1261,7 +1261,7 @@ describe("ER tables in areas", () => {
       // Going right, the tables stand in ELK's columns, each box just round its own, so packing saves little: the picture is just no bigger than ELK's.
       const doc = await packed(input, fontsDoc, direction === "right" ? 1 : 0.9);
 
-      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc), hardRule.name).toEqual([]);
+      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc, input), hardRule.name).toEqual([]);
       const rule = new Map(sideRule(doc).map((line) => [line.id, line]));
       const ends = columnEnds(doc, input);
       expect(ends).toHaveLength(2 * input.edges.length);
@@ -1644,7 +1644,7 @@ describe("the compact layout of tables", () => {
       const input = seedLibrary(direction);
       const doc = await packed(input, fontsDoc);
 
-      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc), hardRule.name).toEqual([]);
+      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc, input), hardRule.name).toEqual([]);
       const rule = sideRule(doc);
       for (const { id, order, sides, expected } of rule) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
       const ends = columnEnds(doc, input);
@@ -1741,7 +1741,7 @@ describe("the compact layout of tables", () => {
     const input = gardenersLinked(count, labelled, statuses);
     const doc = await packed(input, fontsDoc);
 
-    for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc), hardRule.name).toEqual([]);
+    for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc, input), hardRule.name).toEqual([]);
     expect(blends(doc)).toEqual([]);
     const loops = relationshipEnds(doc).filter(({ from, to }) => from === to);
     expect(loops).toHaveLength(count);

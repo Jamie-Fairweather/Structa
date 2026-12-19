@@ -29,13 +29,14 @@ const KNOWN_BREACHES: ReadonlySet<string> = new Set([]);
 describe.each(diagrams.flatMap(({ name, input }) => [false, true].map((groupAreas) => ({ name, input, groupAreas, way: groupAreas ? "boxes" : "tags" }))))(
   "the hard rules on $name ($way)",
   ({ name, input, groupAreas, way }) => {
+    const drawnInput = { ...input, groupAreas };
     let drawn: Promise<Document> | undefined;
-    const doc = () => (drawn ??= hardRulesDoc({ ...input, groupAreas }));
+    const doc = () => (drawn ??= hardRulesDoc(drawnInput));
 
     for (const rule of HARD_RULES) {
       const known = KNOWN_BREACHES.has(`${name} (${way}): ${rule.name}`);
       (known ? it.fails : it)(rule.name, async () => {
-        expect(rule.breaches(await doc())).toEqual([]);
+        expect(rule.breaches(await doc(), drawnInput)).toEqual([]);
       });
     }
   },

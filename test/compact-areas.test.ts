@@ -56,8 +56,8 @@ function cardsIn(input: { areas: readonly { id: string; parent?: string }[]; nod
 }
 
 /** Every hard rule a drawn picture breaks: none, when it keeps them all. */
-function breaches(doc: Document): Record<string, string[]> {
-  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc)] as const).filter(([, found]) => found.length > 0));
+function breaches(doc: Document, input: object): Record<string, string[]> {
+  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc, input)] as const).filter(([, found]) => found.length > 0));
 }
 
 describe.each<Direction>(["down", "right"])("a class diagram packed in area boxes, going %s", (direction) => {
@@ -68,7 +68,7 @@ describe.each<Direction>(["down", "right"])("a class diagram packed in area boxe
   it("keeps every hard rule: every card in its own area's box, nested boxes in their parents, the boxes apart and their names clear", async () => {
     const doc = await drawn;
 
-    expect(breaches(doc)).toEqual({});
+    expect(breaches(doc, input)).toEqual({});
     expect(areaBoxes(doc).map(({ id, parent }) => [id, parent])).toEqual([
       ["shop", undefined],
       ["tills", "shop"],
@@ -168,7 +168,7 @@ describe.each<Direction>(["down", "right"])("a flowchart packed in area boxes, g
   const drawn = packed(input, undefined, direction === "right" ? 1 : 0.9);
 
   it("keeps every hard rule, the boxes' among them", async () => {
-    expect(breaches(await drawn)).toEqual({});
+    expect(breaches(await drawn, input)).toEqual({});
   });
 
   it("keeps every step after the one before it along the flow, across the boxes", async () => {
@@ -252,9 +252,83 @@ function libraryChanges(direction: Direction) {
 describe("a change map packed in area boxes", () => {
   it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch between the boxes, %s", async (direction) => {
     // Going right, the boxes' padding and names take much of what packing saves: the picture is just no bigger than ELK's.
-    const doc = await packed(libraryChanges(direction), undefined, direction === "right" ? 1 : 0.9);
+    const input = libraryChanges(direction);
+    const doc = await packed(input, undefined, direction === "right" ? 1 : 0.9);
 
-    expect(breaches(doc)).toEqual({});
+    expect(breaches(doc, input)).toEqual({});
     expect(blends(doc)).toEqual([]);
+  });
+});
+
+/** A library's returns: the desk takes a book back and shelves it, and the mending room checks it in between, so the desk's box comes both before and after the mending room's. */
+function bookReturns(direction: Direction) {
+  return {
+    type: "flow",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "desk", label: "Returns desk" },
+      { id: "mending", label: "Mending room" },
+    ],
+    nodes: [
+      { id: "take", label: "Take the book back", shape: "start", area: "desk" },
+      { id: "check", label: "Check for damage", shape: "step", area: "mending" },
+      { id: "torn", label: "Torn pages?", shape: "decision", area: "mending" },
+      { id: "tape", label: "Tape the pages", shape: "step", area: "mending" },
+      { id: "shelve", label: "Put it back on the shelf", shape: "end", area: "desk" },
+    ],
+    edges: [
+      { from: "take", to: "check" },
+      { from: "check", to: "torn" },
+      { from: "torn", to: "tape", label: "yes" },
+      { from: "torn", to: "shelve", label: "no" },
+      { from: "tape", to: "shelve" },
+    ],
+  };
+}
+
+/** A gift shop's classes: a voucher in the extras box is a kind of product, and a gift card in the core box a kind of voucher, so each box holds a parent of the other's. */
+function giftShop(direction: Direction) {
+  return {
+    type: "class",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "core", label: "Core" },
+      { id: "extras", label: "Extras" },
+    ],
+    nodes: [
+      { id: "product", label: "Product", abstract: true, area: "core", properties: [{ text: "price: Pence" }] },
+      { id: "giftCard", label: "GiftCard", area: "core", properties: [{ text: "design: string" }] },
+      { id: "voucher", label: "Voucher", area: "extras", properties: [{ text: "code: string" }] },
+      { id: "wrapping", label: "Wrapping", area: "extras", properties: [{ text: "colour: string" }] },
+    ],
+    edges: [
+      { from: "voucher", to: "product", kind: "inherits" },
+      { from: "giftCard", to: "voucher", kind: "inherits" },
+      { from: "wrapping", to: "product", kind: "inherits" },
+    ],
+  };
+}
+
+/**
+ * Two boxes whose lines along the flow need each of them both before and
+ * after the other: ELK runs one of those lines back, and the compact
+ * layout keeps them all in order by putting the boxes side by side.
+ */
+describe("area boxes that lines along the flow need both before and after each other", () => {
+  it.each([
+    ["a flowchart", bookReturns, "desk", "mending"],
+    ["a class diagram", giftShop, "core", "extras"],
+  ] as const)("keep every line in order, the boxes side by side: %s", async (_name, diagram, a, b) => {
+    for (const direction of ["down", "right"] as const) {
+      const input = diagram(direction);
+      const doc = await hardRulesDoc(input);
+
+      expect(breaches(doc, input), direction).toEqual({});
+      const boxes = areaBoxes(doc);
+      const [first, second] = [boxes.find(({ id }) => id === a)!.box, boxes.find(({ id }) => id === b)!.box];
+      expect(overlapsAlong(first, second, direction === "down" ? "x" : "y"), `${direction}: the boxes side by side across the flow`).toBe(false);
+    }
   });
 });

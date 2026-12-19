@@ -299,9 +299,10 @@ describe("the compact layout's inheritance trees", () => {
   it.each<Direction>(["down", "right"])(
     "joins the lines into each parent under one triangle and runs them in as one tree, clear of the cards, %s",
     async (direction) => {
-      const doc = await packed(tools(direction));
+      const input = tools(direction);
+      const doc = await packed(input);
 
-      expect(linesClearOfCards.breaches(doc)).toEqual([]);
+      expect(linesClearOfCards.breaches(doc, input)).toEqual([]);
       for (const [parent, kind, children] of [
         ["tool", "inherits", 6],
         ["sharpenable", "implements", 4],
@@ -362,10 +363,11 @@ describe("the compact layout's loops", () => {
   }
 
   it.each<Direction>(["down", "right"])("loops a card's line to itself out and back, clear of the card and every label, %s", async (direction) => {
-    const doc = await packed(choir(direction), fontsDoc);
+    const input = choir(direction);
+    const doc = await packed(input, fontsDoc);
 
-    expect(labelsClear.breaches(doc)).toEqual([]);
-    expect(linesClearOfCards.breaches(doc)).toEqual([]);
+    expect(labelsClear.breaches(doc, input)).toEqual([]);
+    expect(linesClearOfCards.breaches(doc, input)).toEqual([]);
     const loops = lines(doc).filter((line) => line.getAttribute("data-from") === line.getAttribute("data-to"));
     expect(loops).toHaveLength(3);
     // How far each kind of mark reaches from its tip at full size, as other lines draw it.
@@ -492,7 +494,7 @@ describe("the compact layout's statuses", () => {
   it("keeps a shared triangle's way out for its own status, so a line of another drawn first can't take it", async () => {
     const doc = await packed(fleet, fontsDoc);
 
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, fleet), rule.name).toEqual([]);
     expect(blends(doc)).toEqual([]);
     const changed = lines(doc).filter((line) => line.getAttribute("data-to") === "rentable" && line.getAttribute("data-status") === "changed");
     expect(changed).toHaveLength(2);

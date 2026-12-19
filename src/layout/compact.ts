@@ -93,12 +93,9 @@ interface Drawer<L, A extends LayoutArea> {
   /** By each card's place in the list, the block of cards next to each other it moves with, by its root: none for a card next to no other. */
   readonly together: readonly (number | undefined)[];
   /**
-   * The lines ELK ran with the flow that close no loop and have a card in a
-   * block of cards next to each other at either end (see `steadyLines`):
-   * every drawing keeps them in order, or isn't kept, so the worst hints
-   * that validation lets through can do is fail the layout. Those are the
-   * lines that moving cards next to each other can turn round; the others
-   * keep whatever order packing gives them, as without the hints.
+   * The lines along the flow that close no loop (see `steadyLines`): every
+   * drawing keeps them in order, or isn't kept, so no picture given turns
+   * one round, whatever packing, hints or ELK did.
    */
   readonly steady: readonly Ordered[];
 }
@@ -150,12 +147,14 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * is. Last, the picture kept gets room in its busy gaps when that could pay
  * (see `relieved`).
  *
- * With cards placed at edges, packing keeps every hint (see `hints.ts`),
- * and so does every drawing kept: one that breaks a hint isn't drawn at
- * all. ELK's own picture stays only when it keeps them too; when it
- * doesn't, any drawing may be kept, whether or not it beats ELK's picture,
- * and ELK's arrangement is drawn round with its placed cards moved out to
- * their edges. Cards placed next to others are packed in one block with
+ * No drawing kept turns a line along the flow round that closes no loop,
+ * and with cards placed at edges, packing keeps every hint (see
+ * `hints.ts`), and so does every drawing kept: one that breaks a hint or
+ * that order isn't drawn at all. ELK's own picture stays only when it keeps
+ * them too; when it doesn't, any drawing may be kept, whether or not it
+ * beats ELK's picture, and ELK's arrangement is drawn round as packing
+ * starts from it, with its placed cards moved out to their edges and, with
+ * area boxes, its lines along the flow in order. Cards placed next to others are packed in one block with
  * them (see `next-to.ts`), and ELK's arrangement is drawn round that way
  * too.
  */
@@ -206,10 +205,15 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
       arranged.cards.map(({ card }) => card),
       lines,
       order,
-    ).filter(({ first, then }) => together[first] !== undefined || together[then] !== undefined),
+    ),
   };
-  // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
-  const elkBreaks = hinted && !allHintsHold(arranged);
+  /**
+   * ELK's picture can't be given when it breaks a hint, or turns a line
+   * along the flow round, as it can with area boxes (see `readingOrder`),
+   * so then every drawing that keeps them may be kept, bigger than ELK's
+   * or not.
+   */
+  const elkBreaks = (hinted && !allHintsHold(arranged)) || !inOrder(arranged, drawer.steady, direction);
   const kept = (cards: readonly PlacedCard<C>[]) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
@@ -248,12 +252,12 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
     const drawing = kept(cards);
     if (drawing && (!best || better(drawing, best))) best = drawing;
   }
-  // Drawn round ELK's own arrangement when no packing is kept, or none keeps every decision loop reading cleanly: with its placed cards moved out to their edges, where it breaks a hint.
+  // Drawn round ELK's own arrangement when no packing is kept, or none keeps every decision loop reading cleanly: as packing starts from it, where it breaks a hint or the order.
   const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
   const chosen = own && (!best || better(own, best)) ? own : best;
   if (!chosen) {
-    // Every arrangement that keeps the hints failed to draw: no picture can be given that keeps them.
-    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
+    // Every arrangement that keeps the hints and the order failed to draw: no picture can be given that keeps them.
+    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every line along the flow in order, with every card placed at its edge or next to another" }]);
     return arranged;
   }
   return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;
@@ -303,8 +307,8 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  * `cross`, with room made across the picture wherever a loop or a label
  * has nowhere to go, as often as it takes up to MOST_ROUNDS: none when they
  * can't all be drawn, when the area boxes round the cards would overlap, or
- * when the picture would break a placement hint, or with cards placed next
- * to others, the order of a line along the flow (see `steady`).
+ * when the picture would break a placement hint, or the order of a line
+ * along the flow (see `steady`).
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
@@ -322,7 +326,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     const drawn = drawLines(placed, lines, order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
-      if (hinted && !(allHintsHold(scene) && inOrder(scene, steady, order.direction))) return undefined;
+      if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
     if (drawn.kind === "failed") return undefined;

@@ -27,6 +27,13 @@
  * inside it may face its cards away from those outside it they're joined
  * to, so last, each area is turned over across the flow where that suits
  * the lines of the whole picture better (see `turnedOver`).
+ *
+ * Lines along the flow can leave an area's box and come back into it, or
+ * run from one box to another and back, which packing one area at a time
+ * can't see: the orders those lines put cards in are kept at each level
+ * too, what leads both ways at a level is packed side by side, and once
+ * every level is packed the cards are moved on along the flow until every
+ * line runs with it (see `flow-order.ts`).
  */
 import type { Box, Point } from "../../geometry";
 import { boxSize, type AreaBoxes, type AreaContent } from "../areas";
@@ -36,6 +43,8 @@ import { noteBlocks, type Noted } from "../notes";
 import { onFlowEnds, edgesOf, type Edge } from "../hints";
 import type { Ordered, ReadingOrder } from "../reading-order";
 import { PackingCost, PICTURE, type Sizing, type Spot } from "./cost";
+import { inARow, inFlowOrder, inRows, reachAlong, throughOutside } from "./flow-order";
+import { plainGap } from "./gaps";
 import { pack, type PackedLine, type Packing } from "./index";
 
 /**
@@ -48,6 +57,16 @@ const LEANS: readonly Sizing[] = [
   { across: 0.5, down: 1.5, shape: false },
   { across: 1.5, down: 0.5, shape: false },
 ];
+
+/**
+ * How an area's box is weighed when it goes in a row beside others at its
+ * own level (see `flow-order.ts`), going down, whatever the lean: its cards
+ * are moved on along the flow once every level is packed, to keep the
+ * lines between the row's boxes in order, so it comes out longer along
+ * the flow anyway, and only its width across the flow is its own. Going
+ * right, the other way round.
+ */
+const NARROW: Sizing = { across: 1.5, down: 0.25, shape: false };
 
 /**
  * What each two lines that would cross cost, as px of gap, as every level
@@ -97,6 +116,8 @@ interface Diagram<C extends LayoutCard, A extends LayoutArea> {
   readonly nextTo: readonly (NextTo | undefined)[];
   /** Whether each level settles, or stays as ELK put it, spread apart and with its placed cards at their edges (see `pack`). */
   readonly settle: boolean;
+  /** The cards each card leads to along the lines kept in order, by its place in the list (see `reachAlong`). */
+  readonly reach: readonly ReadonlySet<number>[];
 }
 
 /**
@@ -117,15 +138,19 @@ export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
   settle = true,
 ): Packing<C>[] {
   const nextTo = cards.map(({ card }) => card.nextTo);
-  const diagram: Diagram<C, A> = { cards, elkAreas, lines, order, boxes, edges: edgesOf(cards.map(({ card }) => card)), nextTo, settle };
+  const reach = reachAlong(cards.length, order);
+  const diagram: Diagram<C, A> = { cards, elkAreas, lines, order, boxes, edges: edgesOf(cards.map(({ card }) => card)), nextTo, settle, reach };
   const seen = new Set<string>();
   const packings: Packing<C>[] = [];
+  // The areas in rows are packed narrow, whichever way the others lean.
+  const rowed = inARow(boxes, reach);
   for (const lean of LEANS) {
-    const blocks = packAreas(diagram, lean);
+    const blocks = packAreas(diagram, lean, rowed);
     for (const { cards: placed, cost } of packLevel(diagram, boxes.top, blocks, frame, PICTURE)) {
       const at = new Map<number, Point>();
       for (const { card, x, y } of placed) for (const [c, inside] of card.holds) at.set(c, { x: x + inside.x, y: y + inside.y });
       const spots = cards.map(({ card }, c): Spot => ({ ...at.get(c)!, width: card.width, height: card.height }));
+      inFlowOrder(spots, { cards: cards.map(({ card }) => card), lines, order, boxes, reach });
       // Leaning another way often packs every area just the same.
       const key = spots.map(({ x, y }) => `${x},${y}`).join(" ");
       if (seen.has(key)) continue;
@@ -179,15 +204,19 @@ function turnedOver<C extends LayoutCard, A extends LayoutArea>(spots: Spot[], {
   return cost;
 }
 
-/** Every area packed as one block, inside out, by its place in the list, each box weighed as `lean` says. */
-function packAreas<C extends LayoutCard, A extends LayoutArea>(diagram: Diagram<C, A>, lean: Sizing): Packed[] {
-  const { boxes } = diagram;
+/**
+ * Every area packed as one block, inside out, by its place in the list,
+ * each box weighed as `lean` says, but those `narrowed` as NARROW says.
+ */
+function packAreas<C extends LayoutCard, A extends LayoutArea>(diagram: Diagram<C, A>, lean: Sizing, narrowed: ReadonlySet<number>): Packed[] {
+  const { boxes, order } = diagram;
   const blocks: Packed[] = [];
+  const narrow = order.direction === "down" ? NARROW : { ...NARROW, across: NARROW.down, down: NARROW.across };
   for (const a of boxes.insideOut()) {
     const area = boxes.areas[a]!;
     const { top, side, bottom } = area.padding;
     const padding: Frame = { width: 2 * side, height: top + bottom, least: Math.max(0, area.minWidth - 2 * side) };
-    const placed = packLevel(diagram, boxes.inside[a]!, blocks, padding, lean)[0]!.cards;
+    const placed = packLevel(diagram, boxes.inside[a]!, blocks, padding, narrowed.has(a) ? narrow : lean)[0]!.cards;
     const left = Math.min(...placed.map(({ x }) => x));
     const upper = Math.min(...placed.map(({ y }) => y));
     const right = Math.max(...placed.map(({ x, card }) => x + card.width));
@@ -209,25 +238,35 @@ function packAreas<C extends LayoutCard, A extends LayoutArea>(diagram: Diagram<
  * `notes.ts`).
  */
 function packLevel<C extends LayoutCard, A extends LayoutArea>(
-  { cards, elkAreas, lines, order, edges, nextTo, settle }: Diagram<C, A>,
+  { cards, elkAreas, lines, order, edges, nextTo, settle, reach, boxes }: Diagram<C, A>,
   content: AreaContent,
   blocks: readonly Packed[],
   frame: Frame,
   sizing: Sizing,
 ): Packing<Item>[] {
-  const items: PlacedCard<Item>[] = [
+  const alone: PlacedCard<Item>[] = [
     ...content.cards.map((c) => {
       const { card, x, y } = cards[c]!;
       return { card: { width: card.width, height: card.height, note: card.note, ...(card.outline ? { outline: card.outline } : {}), holds: new Map([[c, { x: 0, y: 0 }]]), block: false }, x, y };
     }),
     ...content.areas.map((a) => ({ card: { width: blocks[a]!.width, height: blocks[a]!.height, holds: blocks[a]!.cards, block: true }, x: elkAreas[a]!.x, y: elkAreas[a]!.y })),
   ];
+  // What leads both ways at this level, through lines outside it, packs side by side, as one row.
+  const gap = order.direction === "down" ? plainGap(lines).x : plainGap(lines).y;
+  const items = inRows(alone, reach, order.direction, gap, (size, holds): Item => ({ ...size, holds, block: true }));
   const itemOf = new Map<number, number>();
   items.forEach(({ card }, i) => {
     for (const c of card.holds.keys()) itemOf.set(c, i);
   });
   const { joining, kept, back } = linesBetween(items, itemOf, cards, lines, order);
-  const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(back ? { back } : {}) };
+  const also = throughOutside(
+    items,
+    cards.map(({ card }) => card),
+    reach,
+    order,
+    content === boxes.top,
+  );
+  const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(also.length > 0 ? { also } : {}), ...(back ? { back } : {}) };
   // A card's hint is at an edge of this level's box, or next to another card in it; an inner area's block has neither.
   const cardOf = (item: Item) => (item.block ? undefined : item.holds.keys().next().value!);
   const itemEdges = items.map(({ card }) => (card.block ? undefined : edges[cardOf(card)!]));

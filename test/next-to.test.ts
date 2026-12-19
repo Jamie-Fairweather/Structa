@@ -160,15 +160,13 @@ function allotments(direction: Direction, groupAreas: boolean): Diagram {
  * as its two cards, the first first: in a class diagram the inherits and
  * implements lines, parent first, and in the others every line but the
  * pond cleaning's loop back from the water check to the scrubbing. With
- * area boxes, the line from the water check to closing the gate, placed
- * at the end in the gate's box, is left out too: the layout of edge hints
- * in area boxes runs it back with no card placed next to another at all.
+ * area boxes that takes the gate's box both before the pond's and after
+ * it, so the two sit side by side.
  */
 function forward(input: Diagram): (readonly [string, string])[] {
   const edges = input.edges as readonly { from: string; to: string; kind?: string }[];
   if (input.type === "class") return edges.flatMap(({ from, to, kind }) => (kind === "inherits" || kind === "implements" ? [[to, from] as const] : []));
-  const back = (from: string, to: string) => (from === "clear" && to === "scrub") || (input.groupAreas === true && from === "clear" && to === "close");
-  return edges.flatMap(({ from, to }) => (back(from, to) ? [] : [[from, to] as const]));
+  return edges.flatMap(({ from, to }) => (from === "clear" && to === "scrub" ? [] : [[from, to] as const]));
 }
 
 const DIAGRAMS = { architecture: seedLibrary, class: gardenShed, flow: pondCleaning, er: allotments };
@@ -181,14 +179,17 @@ const WAYS = (["down", "right"] as const).flatMap((direction) => [false, true].m
  * the flowchart's skimming and netting sit one above the other, and its
  * notes beside them, so the picture is taller than ELK's long row; and the
  * seed library's loan records, at the right edge with the photos beside
- * them, end up below the column of cards ELK put them in.
+ * them, end up below the column of cards ELK put them in. With area boxes,
+ * ELK puts the flowchart's gate box before the pond's and runs the line
+ * to closing the gate back; kept in order, the two boxes sit side by side,
+ * the gate's as long as the pond's.
  */
 const ROOM: Record<string, number> = {
   "architecture right tags": 1.45,
   "architecture right boxes": 1.6,
-  "flow down boxes": 1,
+  "flow down boxes": 1.6,
   "flow right tags": 1.6,
-  "flow right boxes": 1.1,
+  "flow right boxes": 1.85,
   "er down tags": 0.95,
   "er down boxes": 0.95,
   "er right tags": 1.1,
@@ -203,7 +204,7 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's cards placed next to oth
     expect(input.nodes.filter((node) => typeof node.place === "object").length, "several next-to hints on one diagram").toBeGreaterThan(1);
     expect(input.nodes.some((node) => typeof node.place === "string"), "an edge hint beside them").toBe(true);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
     for (const [first, then] of forward(input)) expect(before(doc, first, then, direction), `${first} before ${then}`).toBe(true);
   });
 

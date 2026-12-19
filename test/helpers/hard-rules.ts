@@ -5,6 +5,7 @@ import {
   areaBoxes,
   badgeBox,
   byClassIn,
+  cardById,
   cardExtent,
   cards,
   connectors,
@@ -35,7 +36,8 @@ import {
 export interface HardRule {
   /** What the rule promises, as a test's name. */
   readonly name: string;
-  readonly breaches: (doc: Document) => string[];
+  /** Every breach in `doc`, the picture drawn of `input`. */
+  readonly breaches: (doc: Document, input: object) => string[];
 }
 
 /** Everything drawn that joins cards: every line, and every note's dotted connector. */
@@ -217,5 +219,74 @@ export const areaBoxesApart: HardRule = {
   },
 };
 
-/** Every hard rule, in the order the spec lists them, then the promises area boxes make. */
-export const HARD_RULES: readonly HardRule[] = [cardsApart, linesClearOfCards, labelsClear, areaNamesClear, tagsAndBadgesClear, cardsInTheirBoxes, areaBoxesApart];
+/** A diagram as the reading order reads it: its type, its direction, and the nodes and edges it names. */
+interface Ordering {
+  readonly type?: string;
+  readonly direction?: string;
+  readonly nodes?: readonly { readonly id: string; readonly shape?: string }[];
+  readonly edges?: readonly { readonly id?: string; readonly from: string; readonly to: string; readonly kind?: string }[];
+}
+
+/** How far one card may run past another along the flow and still count as before it: less than a pixel, for rounding. */
+const ROUNDING = 0.5;
+
+/**
+ * Every line that runs with the flow keeps its `to` card after its `from`
+ * card along it: below going down, to the right going right. Which lines
+ * those are comes from the input, as the layout decides it (see
+ * `readingOrder` and `steadyLines` in `src/layout/reading-order.ts`): every
+ * line of a flowchart, an architecture diagram and an ER diagram, and of a
+ * class diagram's only inherits and implements, which put their `to` card,
+ * the parent, first; but not a line from a card to itself, nor one to or
+ * from a note. Of those, a line that closes a loop, whose second card leads
+ * back to its first along such lines, may run back against the flow, as
+ * one line of every loop must: which one is up to ELK. Every other line
+ * ELK runs with the flow, so every picture keeps it in order. Cards are
+ * measured by their outlines.
+ */
+export const readingOrderKept: HardRule = {
+  name: "lines along the flow keep their order",
+  breaches(doc, input) {
+    const { type, direction = type === "er" ? "right" : "down", nodes = [], edges = [] } = input as Ordering;
+    const notes = new Set(nodes.filter((node) => node.shape === "note").map((node) => node.id));
+    const ordered = edges.flatMap((edge, k) => {
+      if (edge.from === edge.to || notes.has(edge.from) || notes.has(edge.to)) return [];
+      if (type === "class" && edge.kind !== "inherits" && edge.kind !== "implements") return [];
+      const [first, then] = type === "class" ? [edge.to, edge.from] : [edge.from, edge.to];
+      return [{ name: edge.id ?? `edges[${k}]`, first, then }];
+    });
+    const reaches = (from: string, to: string): boolean => {
+      const seen = new Set([from]);
+      const stack = [from];
+      for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+        if (at === to) return true;
+        for (const { first, then } of ordered) {
+          if (first !== at || seen.has(then)) continue;
+          seen.add(then);
+          stack.push(then);
+        }
+      }
+      return false;
+    };
+    const along = (id: string) => {
+      const box = outlineBox(cardById(doc, id));
+      return direction === "right" ? { start: box.x, end: box.x + box.width } : { start: box.y, end: box.y + box.height };
+    };
+    const behind = direction === "right" ? "right of" : "below";
+    return ordered
+      .filter(({ first, then }) => !reaches(then, first) && along(first).end > along(then).start + ROUNDING)
+      .map(({ name, first, then }) => `${name} runs backwards: ${then} isn't wholly ${behind} ${first}`);
+  },
+};
+
+/** Every hard rule, in the order the spec lists them, then the promises area boxes make, then the reading order. */
+export const HARD_RULES: readonly HardRule[] = [
+  cardsApart,
+  linesClearOfCards,
+  labelsClear,
+  areaNamesClear,
+  tagsAndBadgesClear,
+  cardsInTheirBoxes,
+  areaBoxesApart,
+  readingOrderKept,
+];

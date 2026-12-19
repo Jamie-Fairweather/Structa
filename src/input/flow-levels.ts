@@ -101,21 +101,56 @@ export class FlowLevels {
     return { rise: rise[to]!, why };
   }
 
-  /** Whether the steps go round somewhere and come back further along than they set out. */
+  /**
+   * Whether the steps go round somewhere and come back further along than
+   * they set out, while no step goes back, as before any card is placed
+   * next to another: then they do when a step that rises leads to a point
+   * that leads back to where it starts. Each point's group of points that
+   * lead to each other is found once (Tarjan's way), so this takes no
+   * longer than going over every step once.
+   */
   goesRound(): boolean {
-    // Every point starts at level 0, as if a point before them all stepped to each.
-    const rise = this.steps.map(() => 0);
-    for (let round = 0; round <= this.steps.length; round++) {
-      let grew = false;
-      this.steps.forEach((steps, at) => {
-        for (const { to, rise: by } of steps) {
-          if (rise[at]! + by <= rise[to]!) continue;
-          rise[to] = rise[at]! + by;
-          grew = true;
+    const n = this.steps.length;
+    const index = new Array<number>(n).fill(-1);
+    const low = new Array<number>(n).fill(0);
+    const group = new Array<number>(n).fill(-1);
+    const stack: number[] = [];
+    const onStack = new Array<boolean>(n).fill(false);
+    let next = 0;
+    for (let root = 0; root < n; root++) {
+      if (index[root] !== -1) continue;
+      // Each point being visited, with how many of its steps are done, without recursion: diagrams can be deep.
+      const visiting: [number, number][] = [[root, 0]];
+      index[root] = low[root] = next++;
+      stack.push(root);
+      onStack[root] = true;
+      while (visiting.length > 0) {
+        const top = visiting[visiting.length - 1]!;
+        const [at, done] = top;
+        const step = this.steps[at]![done];
+        if (step) {
+          top[1]++;
+          if (index[step.to] === -1) {
+            index[step.to] = low[step.to] = next++;
+            stack.push(step.to);
+            onStack[step.to] = true;
+            visiting.push([step.to, 0]);
+          } else if (onStack[step.to]) low[at] = Math.min(low[at]!, index[step.to]!);
+          continue;
         }
-      });
-      if (!grew) return false;
+        visiting.pop();
+        if (visiting.length > 0) {
+          const parent = visiting[visiting.length - 1]![0];
+          low[parent] = Math.min(low[parent]!, low[at]!);
+        }
+        if (low[at] !== index[at]) continue;
+        for (let member = stack.pop(); member !== undefined; member = stack.pop()) {
+          onStack[member] = false;
+          group[member] = at;
+          if (member === at) break;
+        }
+      }
     }
-    return true;
+    return this.steps.some((steps, at) => steps.some(({ to, rise }) => rise > 0 && group[to] === group[at]));
   }
 }

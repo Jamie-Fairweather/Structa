@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { packed, type Direction } from "./helpers/compact";
 import { elkLayers } from "./helpers/elk";
-import { problems } from "./helpers/errors";
+import { render } from "../src/index";
+import { problems, rejection } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
 import { cardById, outlineBox, svgDoc } from "./helpers/svg";
@@ -176,7 +177,7 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's placed cards", (type, di
 
     expect(input.nodes.filter((node) => node.place).length, "several hints on one diagram").toBeGreaterThan(1);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 
   it.each(["down", "right"] as const)("sit elsewhere without their hints, going %s, so the hints moved them", async (direction) => {
@@ -236,6 +237,52 @@ describe("a placed card's hint", () => {
         hint: 'remove "place": lines along the flow keep their order, so "kiosk" stays above "till"',
       },
     ]);
+  });
+
+  it("is refused when it and a card placed before it can't both hold, through lines between their area boxes, and either alone holds", async () => {
+    // The mower at the bottom of the shed comes after the hose, which comes after the trays, and the seeds at the top of the greenhouse before them.
+    const garden = (mower: unknown, seeds: unknown) =>
+      services(
+        [
+          service("mower", { area: "shed", ...(mower ? { place: mower } : {}) }),
+          service("hose", { area: "shed" }),
+          service("seeds", { area: "greenhouse", ...(seeds ? { place: seeds } : {}) }),
+          service("trays", { area: "greenhouse" }),
+        ],
+        [
+          { from: "mower", to: "seeds" },
+          { from: "trays", to: "hose" },
+        ],
+        {
+          areas: [
+            { id: "shed", label: "Shed" },
+            { id: "greenhouse", label: "Greenhouse" },
+          ],
+          groupAreas: true,
+        },
+      );
+
+    expect(await problems(garden("bottom", "top"))).toEqual([
+      {
+        path: "nodes[2].place",
+        message:
+          'can\'t put "seeds" at the top of its area "greenhouse": the lines and the cards placed at edges before it put "trays" above it, ' +
+          'as edges[1] puts "trays" above "hose", "mower" is placed at the bottom and edges[0] puts "mower" above "seeds"',
+        hint: 'remove "place" from "seeds", or from a card placed at an edge that it clashes with: lines along the flow keep their order',
+      },
+    ]);
+    const error = await rejection(render(garden("bottom", "top")));
+    expect(error.message).toContain('"seeds"');
+    for (const [mower, seeds] of [
+      ["bottom", undefined],
+      [undefined, "top"],
+      ["bottom", "left"],
+    ] as const) {
+      const input = garden(mower, seeds);
+      const doc = await hardRulesDoc(input);
+      expect(allPlaceBreaches(doc, input), `${mower} and ${seeds}`).toEqual([]);
+      for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+    }
   });
 
   it("is refused in a class diagram at the top of a child, which stays below its parent, but an association doesn't order its cards", async () => {
@@ -337,7 +384,7 @@ describe("a placed card's hint", () => {
 
     const doc = await hardRulesDoc(input(true));
     expect(placeBreaches(doc, "till", "top")).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input(true)), rule.name).toEqual([]);
     expect((await problems(input(false))).map(({ path }) => path)).toEqual(["nodes[2].place"]);
   });
 
@@ -364,6 +411,6 @@ describe("a placed card's hint", () => {
 
     const doc = await hardRulesDoc(input);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 });
