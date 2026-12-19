@@ -1,6 +1,7 @@
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
+import { before, blends, cardBounds, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
 import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules";
 import {
   alongRuns,
@@ -19,17 +20,16 @@ import {
   type EndMark,
   type Point,
 } from "./helpers/svg";
-import { blends, cardBounds, packed, runsOf, sharedStretch } from "./helpers/compact";
 
 /**
  * The compact layout, which class and architecture diagrams without area
  * boxes get: cards packed closer than ELK lays them out, keeping the reading
  * order, and every line drawn again round them, its labels on it. Every
  * test diagram here is first checked to be packed, so that none passes on
- * ELK's own picture. ER diagrams get it too: `er.test.ts` tests their tables.
+ * ELK's own picture. Flowcharts and ER diagrams get it too:
+ * `compact-flowchart.test.ts` tests their steps and notes, and `er.test.ts`
+ * their tables.
  */
-
-type Direction = "down" | "right";
 
 /** The step of the grid the compact layout draws lines on, in px. */
 const GRID = 8;
@@ -128,12 +128,6 @@ function gateway(direction: Direction) {
     nodes: [{ id: "gateway", label: "Gateway", kind: "api" }, ...services.map((service) => ({ id: service.toLowerCase(), label: `${service} service`, kind: "service" }))],
     edges: services.map((service) => ({ from: "gateway", to: service.toLowerCase() })),
   };
-}
-
-/** Whether card `a` ends before card `b` starts along the flow: above it going down, left of it going right. */
-function before(doc: Document, a: string, b: string, direction: Direction): boolean {
-  const [first, then] = [outlineBox(cardById(doc, a)), outlineBox(cardById(doc, b))];
-  return direction === "down" ? first.y + first.height <= then.y : first.x + first.width <= then.x;
 }
 
 describe("the compact layout's reading order", () => {

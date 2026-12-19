@@ -1,10 +1,13 @@
 /**
  * Checks on pictures drawn by the compact layout: that a picture really was
- * packed, and how its lines run beside one another.
+ * packed, where its cards sit along the flow, and how its lines run beside
+ * one another.
  */
 import type { Document } from "@xmldom/xmldom";
 import { expect } from "vitest";
-import { cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
+import { cardById, cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
+
+export type Direction = "down" | "right";
 
 /** The box round every card in a picture. */
 export function cardBounds(doc: Document): Box {
@@ -26,6 +29,12 @@ export async function packed(input: { nodes: readonly object[] }, draw: (input: 
   const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
   expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
   return doc;
+}
+
+/** Whether card `a` ends before card `b` starts along the flow: above it going down, left of it going right. */
+export function before(doc: Document, a: string, b: string, direction: Direction): boolean {
+  const [first, then] = [outlineBox(cardById(doc, a)), outlineBox(cardById(doc, b))];
+  return direction === "down" ? first.y + first.height <= then.y : first.x + first.width <= then.x;
 }
 
 /** A run of a route between two of its points, level or upright: where it is across, and the stretch it covers along. */

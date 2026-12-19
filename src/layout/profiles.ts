@@ -20,6 +20,12 @@ export interface LayoutProfile {
    * tighter, and its lines drawn again, when the diagram has no area boxes.
    */
   readonly compact?: boolean;
+  /**
+   * Whether, in the compact layout, lines that run back against the flow
+   * would rather meet their cards on the sides across it, so they run
+   * round the side, as a flowchart's loops do.
+   */
+  readonly backBeside?: boolean;
 }
 
 /** What every profile shares. Each one sets its own spacing between cards. */
@@ -87,6 +93,8 @@ export const ER_PROFILE: LayoutProfile = {
 
 export const FLOW_PROFILE: LayoutProfile = {
   version: 4,
+  compact: true,
+  backBeside: true,
   options: {
     ...LAYERED,
     // A loop runs back against the flow from the line that closes it, walking

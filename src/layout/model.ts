@@ -5,6 +5,7 @@
  */
 import type { Box, Point, Size } from "../geometry";
 import type { Status } from "../input";
+import type { Outline } from "../shapes";
 
 /**
  * What layout needs from a card: its fixed size, where on that box lines may
@@ -30,6 +31,12 @@ export interface LayoutCard {
     readonly onTop: boolean;
   };
   readonly path: string;
+  /**
+   * What's drawn of the card inside its box, which lines are run on to meet:
+   * line drawing ends lines where it comes out furthest, as at a diamond's
+   * corners. None: the card fills its box.
+   */
+  readonly outline?: Outline;
   /**
    * A note: an aside, not a step in the flow. ELK places a note joined to one
    * card by a line beside that card, and the line straight between them.

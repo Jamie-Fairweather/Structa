@@ -75,9 +75,11 @@ export interface Packing<C> {
  * A few arrangements of the cards moved closer together, in the order
  * given, the one that costs least first: one settled from where ELK put
  * them, and others settled from the fresh starts that cost least (see
- * `fresh.ts`), as many as EFFORT allows. The picture never grows up or
- * left of where ELK's cards start, and its shape is weighed with `frame`
- * round it.
+ * `fresh.ts`), as many as EFFORT allows. A fresh start places each card
+ * after every card a kept line puts before it, so it keeps the reading
+ * order; one that settles breaking it anyway is dropped. The picture never
+ * grows up or left of where ELK's cards start, and its shape is weighed
+ * with `frame` round it.
  */
 export function pack<C extends { readonly width: number; readonly height: number }, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
@@ -94,7 +96,8 @@ export function pack<C extends { readonly width: number; readonly height: number
     .sort((a, b) => a.cost - b.cost);
   for (const { spots } of ranked.slice(0, effort.fresh)) {
     packer.startFrom(spots);
-    packings.push(packer.packed());
+    const packed = packer.packed();
+    if (packer.keepsEveryOrder()) packings.push(packed);
   }
   return packings
     .sort((a, b) => a.cost - b.cost)
@@ -281,6 +284,11 @@ class Packer {
     const reach = Math.max(this.plain.x, this.plain.y);
     const near = this.index.near({ x: x - reach, y: y - reach, width: width + 2 * reach, height: height + 2 * reach });
     return near.every((o) => o === c || wider.has(o) || apart(box, this.spots[o]!, this.plain));
+  }
+
+  /** Whether every card keeps every line it has along the flow running with it, where it is now. */
+  keepsEveryOrder(): boolean {
+    return this.spots.every((spot, c) => this.keepsOrder(c, spot.x, spot.y));
   }
 
   /** Whether card `c` at (x, y) keeps every line it has along the flow running with it. */

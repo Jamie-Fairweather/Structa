@@ -20,7 +20,7 @@ const HUG_DISTANCE = 24;
 const MOST_POINTS = 1_000_000;
 
 /** The fine grid's spacing. */
-const STEP = 8;
+export const STEP = 8;
 
 /** The four ways a line can run, by number, as searches store them. */
 export const DOWN = 0;

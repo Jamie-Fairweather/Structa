@@ -14,6 +14,7 @@ import { CARD_CLEARANCE, CARD_GAP, COUNT_OFFSET, END_PITCH, END_RUN, LABEL_MARGI
 import { tableRun } from "../tables";
 import { tablePoints, type TablePoint } from "./columns";
 import { DOWN, LEFT, RIGHT, UP, type Dir, type Grid } from "./grid";
+import { offOutline, pointed } from "./outlines";
 
 export type Side = "top" | "right" | "bottom" | "left";
 export const SIDES: readonly Side[] = ["top", "right", "bottom", "left"];
@@ -31,6 +32,22 @@ const CORNER = 16;
 
 /** What a slot costs for each px it's off the middle of its side, so lines meet sides near their middles when they can. */
 const OFF_MIDDLE = 1 / 64;
+
+/**
+ * What a slot costs for each px the card's outline there is further in, or
+ * less far, than at the side's middle: a line meets a diamond at its
+ * corner, and a pill at its round end, rather than on a slant, unless that
+ * costs it bends.
+ */
+const OFF_OUTLINE = 1;
+
+/**
+ * What ending on a side along the flow costs a line marked as running back
+ * against it (see `ReadingOrder`), as grid steps of line: two bends' worth,
+ * so it runs round the side of its cards, clear of the lines along the
+ * flow, unless that's much longer.
+ */
+const BACK_ALONG = 24;
 
 /** A place a line can end on a card: a slot on one of its sides, and how the line leaves it. */
 export interface Port {
@@ -103,6 +120,8 @@ export class LineEnds {
   private readonly groups = new Map<string, Group>();
   /** Where lines between tables meet them. */
   readonly tablePoints: readonly TablePoint[];
+  /** How far off its outline at the middle each slot's outline is, by the card, the side and the slot. */
+  private readonly depths = new Map<string, number>();
 
   constructor(
     private readonly grid: Grid,
@@ -136,14 +155,20 @@ export class LineEnds {
     return this.groupOf(i, end)?.owner ?? `${i} ${end}`;
   }
 
-  /** The sides line `i` may end on at `end`: all four, or one when it holds the reading order. */
+  /**
+   * The sides line `i` may end on at `end`: all four, or one when it holds
+   * the reading order, the one facing on along the flow or back; or, at a
+   * card whose outline doesn't fill its box, such as a diamond, that one
+   * and the two across the flow.
+   */
   sidesOf(i: number, end: End): readonly Side[] {
     const kept = this.order.kept[i];
     if (!kept) return SIDES;
     const card = this.lines[i]![end];
     const down = this.order.direction === "down";
-    if (card === kept.first) return [down ? "bottom" : "right"];
-    return [down ? "top" : "left"];
+    const along: Side = card === kept.first ? (down ? "bottom" : "right") : down ? "top" : "left";
+    // A diamond's corners across the flow are as good a way in or out as the one along it.
+    return pointed(this.cards[card]!.card) ? [along, ...ACROSS[this.order.direction]] : [along];
   }
 
   /**
@@ -169,7 +194,8 @@ export class LineEnds {
           const port = this.portAt(card, side, at);
           if (!port || !this.isFree(port, i, end, close)) return [];
           const seed = this.seedAt(port, runOf(line, end, side));
-          return [{ port, seed, cost: Math.abs(at - this.middleOf(card, side)) * OFF_MIDDLE + port.ray.length }];
+          const back = this.order.back?.[i] && !ACROSS[this.order.direction].includes(side) ? BACK_ALONG : 0;
+          return [{ port, seed, cost: this.slotCost(card, side, at) + back + port.ray.length }];
         }),
       );
     const sides = this.sidesOf(i, end);
@@ -281,6 +307,23 @@ export class LineEnds {
     for (let at = origin + Math.ceil((from - origin) / step - 1e-9) * step; at <= to + 1e-9; at += step) slots.push(at);
     this.slots.set(key, slots);
     return slots;
+  }
+
+  /** What ending at a slot costs, before the line's run out of it: how far it is off its side's middle, and off its outline's furthest out. */
+  slotCost(card: number, side: Side, at: number): number {
+    return Math.abs(at - this.middleOf(card, side)) * OFF_MIDDLE + this.offOutlineAt(card, side, at) * OFF_OUTLINE;
+  }
+
+  /** How much further in, or less far, a card's outline is at a slot than at the middle of its side (see `outlines.ts`). */
+  private offOutlineAt(card: number, side: Side, at: number): number {
+    const key = `${card} ${side} ${at}`;
+    const known = this.depths.get(key);
+    if (known !== undefined) return known;
+    const { card: c, x, y } = this.cards[card]!;
+    const start = side === "top" || side === "bottom" ? x : y;
+    const off = offOutline(c, side, at - start);
+    this.depths.set(key, off);
+    return off;
   }
 
   /** The middle of a side, along it. */
