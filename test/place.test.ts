@@ -176,7 +176,7 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's placed cards", (type, di
 
     expect(input.nodes.filter((node) => node.place).length, "several hints on one diagram").toBeGreaterThan(1);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 
   it.each(["down", "right"] as const)("sit elsewhere without their hints, going %s, so the hints moved them", async (direction) => {
@@ -236,6 +236,43 @@ describe("a placed card's hint", () => {
         hint: 'remove "place": lines along the flow keep their order, so "kiosk" stays above "till"',
       },
     ]);
+  });
+
+  it("holds beside a card placed in another area box, when lines join the two boxes both ways and one of them runs back", async () => {
+    // The mower at the bottom of the shed leads to the seeds at the top of the greenhouse, and the trays in the greenhouse lead back to the hose in the shed.
+    // One box can't come both before and after the other, so ELK turns one of those lines round, and that line may run back.
+    const garden = (mower: unknown, seeds: unknown) =>
+      services(
+        [
+          service("mower", { area: "shed", ...(mower ? { place: mower } : {}) }),
+          service("hose", { area: "shed" }),
+          service("seeds", { area: "greenhouse", ...(seeds ? { place: seeds } : {}) }),
+          service("trays", { area: "greenhouse" }),
+        ],
+        [
+          { from: "mower", to: "seeds" },
+          { from: "trays", to: "hose" },
+        ],
+        {
+          areas: [
+            { id: "shed", label: "Shed" },
+            { id: "greenhouse", label: "Greenhouse" },
+          ],
+          groupAreas: true,
+        },
+      );
+
+    for (const [mower, seeds] of [
+      ["bottom", "top"],
+      ["bottom", undefined],
+      [undefined, "top"],
+      ["bottom", "left"],
+    ] as const) {
+      const input = garden(mower, seeds);
+      const doc = await hardRulesDoc(input);
+      expect(allPlaceBreaches(doc, input), `${mower} and ${seeds}`).toEqual([]);
+      for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+    }
   });
 
   it("is refused in a class diagram at the top of a child, which stays below its parent, but an association doesn't order its cards", async () => {
@@ -337,8 +374,62 @@ describe("a placed card's hint", () => {
 
     const doc = await hardRulesDoc(input(true));
     expect(placeBreaches(doc, "till", "top")).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input(true)), rule.name).toEqual([]);
     expect((await problems(input(false))).map(({ path }) => path)).toEqual(["nodes[2].place"]);
+  });
+
+  it.each([
+    ["flow", "down", "left"],
+    ["flow", "right", "top"],
+    ["architecture", "down", "right"],
+    ["architecture", "right", "bottom"],
+  ] as const)("holds in a %s diagram going %s at the %s, beside the flow, for a card that goes side by side with an area box", async (type, direction, place) => {
+    // Digging comes after picking the tools out of the shed and before putting them back, so it sits beside the shed's box, in one row with it.
+    const card = (id: string, label: string, more: object) => ({ id, label, ...(type === "flow" ? { shape: "step" } : { kind: "service" }), ...more });
+    const input = {
+      type,
+      direction,
+      groupAreas: true,
+      areas: [{ id: "shed", label: "Shed" }],
+      nodes: [card("pick", "Pick tools", { area: "shed" }), card("put", "Put tools back", { area: "shed" }), card("dig", "Dig", { place })],
+      edges: [
+        { from: "pick", to: "dig" },
+        { from: "dig", to: "put" },
+      ],
+    };
+
+    const doc = await hardRulesDoc(input);
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+  });
+
+  it.each([
+    ["down", "below"],
+    ["down", "left"],
+    ["right", "right"],
+    ["right", "above"],
+  ] as const)("holds going %s %s a card that goes side by side with an area box, the two side by side with it as one", async (direction, side) => {
+    // Watering the bed goes next to digging it, which comes after picking the tools out of the shed and before putting them back.
+    const input = {
+      type: "flow",
+      direction,
+      groupAreas: true,
+      areas: [{ id: "shed", label: "Shed" }],
+      nodes: [
+        { id: "pick", label: "Pick tools", shape: "step", area: "shed" },
+        { id: "put", label: "Put tools back", shape: "step", area: "shed" },
+        { id: "dig", label: "Dig the bed", shape: "step" },
+        { id: "water", label: "Water the bed", shape: "step", place: { [side]: "dig" } },
+      ],
+      edges: [
+        { from: "pick", to: "dig" },
+        { from: "dig", to: "put" },
+      ],
+    };
+
+    const doc = await hardRulesDoc(input);
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 
   it("holds for cards placed at one edge together and for a note about nothing, and takes the notes about a card with it", async () => {
@@ -364,6 +455,6 @@ describe("a placed card's hint", () => {
 
     const doc = await hardRulesDoc(input);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 });

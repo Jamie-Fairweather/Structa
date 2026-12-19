@@ -93,12 +93,10 @@ interface Drawer<L, A extends LayoutArea> {
   /** By each card's place in the list, the block of cards next to each other it moves with, by its root: none for a card next to no other. */
   readonly together: readonly (number | undefined)[];
   /**
-   * The lines ELK ran with the flow that close no loop and have a card in a
-   * block of cards next to each other at either end (see `steadyLines`):
-   * every drawing keeps them in order, or isn't kept, so the worst hints
-   * that validation lets through can do is fail the layout. Those are the
-   * lines that moving cards next to each other can turn round; the others
-   * keep whatever order packing gives them, as without the hints.
+   * The lines ELK ran with the flow that close no loop (see `steadyLines`):
+   * every drawing keeps them in order, or isn't kept, so no picture given
+   * turns one round, whatever packing, making room or the hints did. ELK's
+   * own picture keeps them, as they're read from it.
    */
   readonly steady: readonly Ordered[];
 }
@@ -149,6 +147,10 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * arrangement too; and when nothing can be kept, ELK's picture stays as it
  * is. Last, the picture kept gets room in its busy gaps when that could pay
  * (see `relieved`).
+ *
+ * No drawing kept turns round a line that ELK ran with the flow and that
+ * closes no loop (see `steady`): one that does isn't kept, and ELK's own
+ * picture, which keeps them all, is the last resort.
  *
  * With cards placed at edges, packing keeps every hint (see `hints.ts`),
  * and so does every drawing kept: one that breaks a hint isn't drawn at
@@ -206,7 +208,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
       arranged.cards.map(({ card }) => card),
       lines,
       order,
-    ).filter(({ first, then }) => together[first] !== undefined || together[then] !== undefined),
+    ),
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
   const elkBreaks = hinted && !allHintsHold(arranged);
@@ -303,8 +305,8 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  * `cross`, with room made across the picture wherever a loop or a label
  * has nowhere to go, as often as it takes up to MOST_ROUNDS: none when they
  * can't all be drawn, when the area boxes round the cards would overlap, or
- * when the picture would break a placement hint, or with cards placed next
- * to others, the order of a line along the flow (see `steady`).
+ * when the picture would break a placement hint, or the order of a line
+ * ELK ran with the flow (see `steady`).
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
@@ -322,7 +324,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     const drawn = drawLines(placed, lines, order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
-      if (hinted && !(allHintsHold(scene) && inOrder(scene, steady, order.direction))) return undefined;
+      if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
     if (drawn.kind === "failed") return undefined;

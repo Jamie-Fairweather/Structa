@@ -2,6 +2,7 @@ import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { before, blends, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
+import { allPlaceBreaches } from "./helpers/places";
 import { areaBoxes, cardById, connectorEnds, connectors, distanceToShape, lineParts, lines, outlineBox, overlapsAlong } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -56,8 +57,8 @@ function cardsIn(input: { areas: readonly { id: string; parent?: string }[]; nod
 }
 
 /** Every hard rule a drawn picture breaks: none, when it keeps them all. */
-function breaches(doc: Document): Record<string, string[]> {
-  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc)] as const).filter(([, found]) => found.length > 0));
+function breaches(doc: Document, input: object): Record<string, string[]> {
+  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc, input)] as const).filter(([, found]) => found.length > 0));
 }
 
 describe.each<Direction>(["down", "right"])("a class diagram packed in area boxes, going %s", (direction) => {
@@ -68,7 +69,7 @@ describe.each<Direction>(["down", "right"])("a class diagram packed in area boxe
   it("keeps every hard rule: every card in its own area's box, nested boxes in their parents, the boxes apart and their names clear", async () => {
     const doc = await drawn;
 
-    expect(breaches(doc)).toEqual({});
+    expect(breaches(doc, input)).toEqual({});
     expect(areaBoxes(doc).map(({ id, parent }) => [id, parent])).toEqual([
       ["shop", undefined],
       ["tills", "shop"],
@@ -168,7 +169,7 @@ describe.each<Direction>(["down", "right"])("a flowchart packed in area boxes, g
   const drawn = packed(input, undefined, direction === "right" ? 1 : 0.9);
 
   it("keeps every hard rule, the boxes' among them", async () => {
-    expect(breaches(await drawn)).toEqual({});
+    expect(breaches(await drawn, input)).toEqual({});
   });
 
   it("keeps every step after the one before it along the flow, across the boxes", async () => {
@@ -252,9 +253,158 @@ function libraryChanges(direction: Direction) {
 describe("a change map packed in area boxes", () => {
   it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch between the boxes, %s", async (direction) => {
     // Going right, the boxes' padding and names take much of what packing saves: the picture is just no bigger than ELK's.
-    const doc = await packed(libraryChanges(direction), undefined, direction === "right" ? 1 : 0.9);
+    const input = libraryChanges(direction);
+    const doc = await packed(input, undefined, direction === "right" ? 1 : 0.9);
 
-    expect(breaches(doc)).toEqual({});
+    expect(breaches(doc, input)).toEqual({});
     expect(blends(doc)).toEqual([]);
+  });
+});
+
+/** A library's returns: the desk takes a book back and shelves it, and the mending room checks it in between, so the desk's box comes both before and after the mending room's. */
+function bookReturns(direction: Direction) {
+  return {
+    type: "flow",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "desk", label: "Returns desk" },
+      { id: "mending", label: "Mending room" },
+    ],
+    nodes: [
+      { id: "take", label: "Take the book back", shape: "start", area: "desk" },
+      { id: "check", label: "Check for damage", shape: "step", area: "mending" },
+      { id: "torn", label: "Torn pages?", shape: "decision", area: "mending" },
+      { id: "tape", label: "Tape the pages", shape: "step", area: "mending" },
+      { id: "shelve", label: "Put it back on the shelf", shape: "end", area: "desk" },
+    ],
+    edges: [
+      { from: "take", to: "check" },
+      { from: "check", to: "torn" },
+      { from: "torn", to: "tape", label: "yes" },
+      { from: "torn", to: "shelve", label: "no" },
+      { from: "tape", to: "shelve" },
+    ],
+  };
+}
+
+/** A gift shop's classes: a voucher in the extras box is a kind of product, and a gift card in the core box a kind of voucher, so each box holds a parent of the other's. */
+function giftShop(direction: Direction) {
+  return {
+    type: "class",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "core", label: "Core" },
+      { id: "extras", label: "Extras" },
+    ],
+    nodes: [
+      { id: "product", label: "Product", abstract: true, area: "core", properties: [{ text: "price: Pence" }] },
+      { id: "giftCard", label: "GiftCard", area: "core", properties: [{ text: "design: string" }] },
+      { id: "voucher", label: "Voucher", area: "extras", properties: [{ text: "code: string" }] },
+      { id: "wrapping", label: "Wrapping", area: "extras", properties: [{ text: "colour: string" }] },
+    ],
+    edges: [
+      { from: "voucher", to: "product", kind: "inherits" },
+      { from: "giftCard", to: "voucher", kind: "inherits" },
+      { from: "wrapping", to: "product", kind: "inherits" },
+    ],
+  };
+}
+
+/**
+ * Two boxes whose lines along the flow need each of them both before and
+ * after the other: ELK turns one of those lines round, which may then run
+ * back, and every line ELK ran with the flow keeps its order.
+ */
+describe("area boxes that lines along the flow need both before and after each other", () => {
+  it.each([
+    ["a flowchart", bookReturns],
+    ["a class diagram", giftShop],
+  ] as const)("draw, keeping every hard rule, the reading order among them: %s", async (_name, diagram) => {
+    for (const direction of ["down", "right"] as const) {
+      const input = diagram(direction);
+      const doc = await hardRulesDoc(input);
+
+      expect(breaches(doc, input), direction).toEqual({});
+    }
+  });
+});
+
+/**
+ * A flowchart of plain steps in area boxes, written short: each node as
+ * `id:area`, with `:place` for a placed card, and each edge as `from>to`.
+ * With `start`, the first step is a start.
+ */
+function steps(direction: Direction, start: boolean, areas: readonly string[], nodes: readonly string[], edges: readonly string[]) {
+  return {
+    type: "flow",
+    direction,
+    groupAreas: true,
+    areas: areas.map((id, i) => ({ id, label: `Area ${i}` })),
+    nodes: nodes.map((node, i) => {
+      const [id, area, place] = node.split(":");
+      return { id: id!, label: `Step ${i}`, shape: start && i === 0 ? "start" : "step", area: area!, ...(place ? { place } : {}) };
+    }),
+    edges: edges.map((edge) => {
+      const [from, to] = edge.split(">");
+      return { from: from!, to: to! };
+    }),
+  };
+}
+
+/**
+ * Flowcharts found by drawing random ones, whose boxes lines need both
+ * before and after each other through many steps, two with hints at the
+ * flow's ends and beside it: each draws, keeping every hard rule, the
+ * reading order among them, and every hint.
+ */
+describe("random flowcharts whose area boxes lines need both before and after each other", () => {
+  it.each([
+    [
+      "no hints, down",
+      steps(
+        "down",
+        true,
+        ["a0", "a1"],
+        ["n0:a0", "n1:a1", "n2:a1", "n3:a0", "n4:a0", "n5:a0", "n6:a0", "n7:a1", "n8:a0", "n9:a0", "n10:a0", "n11:a1"],
+        ["n0>n1", "n1>n2", "n1>n3", "n1>n4", "n4>n5", "n0>n6", "n6>n7", "n2>n8", "n6>n9", "n6>n10", "n6>n11", "n5>n11", "n5>n6", "n2>n3"],
+      ),
+    ],
+    [
+      "no hints, down, starting in the second box",
+      steps(
+        "down",
+        true,
+        ["a0", "a1"],
+        ["n0:a1", "n1:a1", "n2:a0", "n3:a0", "n4:a1", "n5:a1", "n6:a1", "n7:a1", "n8:a0", "n9:a1", "n10:a0", "n11:a1", "n12:a1"],
+        ["n0>n1", "n1>n2", "n2>n3", "n2>n4", "n3>n5", "n0>n6", "n4>n7", "n6>n8", "n6>n9", "n3>n10", "n7>n11", "n10>n12", "n2>n6", "n4>n6", "n0>n9"],
+      ),
+    ],
+    [
+      "cards at the top and bottom of a box, down",
+      steps(
+        "down",
+        false,
+        ["a0", "a1"],
+        ["n0:a0", "n1:a1", "n2:a0", "n3:a1:bottom", "n4:a0", "n5:a0", "n6:a0", "n7:a0", "n8:a1:bottom", "n9:a1:top"],
+        ["n0>n1", "n0>n2", "n1>n3", "n1>n4", "n2>n5", "n5>n6", "n1>n7", "n5>n8", "n2>n9"],
+      ),
+    ],
+    [
+      "cards at the left and right of boxes, right",
+      steps(
+        "right",
+        false,
+        ["a0", "a1", "a2"],
+        ["n0:a0", "n1:a1:right", "n2:a2:left", "n3:a0", "n4:a1", "n5:a2", "n6:a0", "n7:a2:left"],
+        ["n0>n1", "n1>n2", "n0>n3", "n3>n4", "n1>n5", "n2>n6", "n4>n7", "n4>n5"],
+      ),
+    ],
+  ])("draw, keeping every hard rule, every line in order among them, and every hint: %s", async (_name, input) => {
+    const doc = await hardRulesDoc(input);
+
+    expect(breaches(doc, input)).toEqual({});
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
   });
 });

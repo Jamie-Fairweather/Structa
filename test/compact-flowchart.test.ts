@@ -89,11 +89,12 @@ function lineBetween(doc: Document, from: string, to: string) {
 }
 
 describe.each<Direction>(["down", "right"])("a flowchart in the compact layout, going %s", (direction) => {
-  const drawn = packed(allotment(direction));
+  const input = allotment(direction);
+  const drawn = packed(input);
 
   it("keeps the hard rules", async () => {
     const doc = await drawn;
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 
   it("keeps every step after the one before it along the flow", async () => {
@@ -248,11 +249,12 @@ describe.each<[Direction, 1 | 2]>([
   ["right", 2],
 ])("a decision's loop in the compact layout, going %s, through %i step(s)", (direction, steps) => {
   // Going right, the loop through two steps needs room round the side, and leaves the picture a little less tight.
-  const drawn = packed(picnic(direction, steps), svgDoc, steps === 2 ? 0.95 : 0.9);
+  const input = picnic(direction, steps);
+  const drawn = packed(input, svgDoc, steps === 2 ? 0.95 : 0.9);
 
   it("keeps the hard rules", async () => {
     const doc = await drawn;
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
   });
 
   it("reads cleanly: the lines round it never cross the line back, which comes into the decision at a corner across the flow, and the labels keep apart", async () => {

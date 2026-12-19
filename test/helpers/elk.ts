@@ -6,7 +6,10 @@
  *
  *     vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
  *
- * It imports nothing from Structa itself, so the mock can load it first.
+ * A picture's own ELK layout can be noted as it's drawn, for checks made
+ * later, such as which lines ELK ran with the flow (see `rememberElkLayout`
+ * and the reading-order hard rule). It imports nothing from Structa itself,
+ * so the mock can load it first.
  */
 import type { ELK, ElkNode } from "elkjs/lib/elk-api";
 
@@ -54,6 +57,26 @@ export function watchedElk(real: { createElk: () => ELK }): { createElk: () => E
 export function elkLayout(): ElkLayout {
   if (!last.layout) throw new Error("ELK hasn't laid anything out: mock src/layout/elk with watchedElk in this test file");
   return last.layout;
+}
+
+/** ELK's layout for each picture drawn from it, as `rememberElkLayout` notes it. */
+const layoutOfPicture = new WeakMap<object, ElkLayout>();
+
+/**
+ * Notes ELK's last layout as `picture`'s: call it as soon as the picture is
+ * drawn, before anything else is, so a check made later, after other
+ * pictures were drawn, still reads this one's (see `elkLayoutOf`). Does
+ * nothing when ELK isn't watched.
+ */
+export function rememberElkLayout(picture: object): void {
+  if (last.layout) layoutOfPicture.set(picture, last.layout);
+}
+
+/** ELK's layout for a picture noted with `rememberElkLayout`. */
+export function elkLayoutOf(picture: object): ElkLayout {
+  const layout = layoutOfPicture.get(picture);
+  if (!layout) throw new Error("no ELK layout noted for this picture: mock src/layout/elk with watchedElk in this test file, and draw it with hardRulesDoc or packed");
+  return layout;
 }
 
 /**

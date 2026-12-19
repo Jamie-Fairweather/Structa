@@ -203,7 +203,7 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's cards placed next to oth
     expect(input.nodes.filter((node) => typeof node.place === "object").length, "several next-to hints on one diagram").toBeGreaterThan(1);
     expect(input.nodes.some((node) => typeof node.place === "string"), "an edge hint beside them").toBe(true);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
     for (const [first, then] of forward(input)) expect(before(doc, first, then, direction), `${first} before ${then}`).toBe(true);
   });
 
