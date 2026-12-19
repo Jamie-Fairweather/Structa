@@ -12,8 +12,8 @@ import {
   lines,
   outlineBox,
   outlineOf,
+  overlapsAlong,
   polygonOf,
-  type Box,
 } from "./helpers/svg";
 
 /**
@@ -79,11 +79,6 @@ function lineBetween(doc: Document, from: string, to: string) {
   return line;
 }
 
-/** Whether two boxes overlap along an axis: side by side going across x, one above the other going across y. */
-function overlapAlong(a: Box, b: Box, axis: "x" | "y"): boolean {
-  return axis === "y" ? a.y < b.y + b.height && b.y < a.y + a.height : a.x < b.x + b.width && b.x < a.x + a.width;
-}
-
 describe.each<Direction>(["down", "right"])("a flowchart in the compact layout, going %s", (direction) => {
   const drawn = packed(allotment(direction));
 
@@ -122,7 +117,7 @@ describe.each<Direction>(["down", "right"])("a flowchart in the compact layout, 
       expect(Math.hypot(end.x - start.x, end.y - start.y), `${note}'s connector is short`).toBeLessThanOrEqual(40);
       // Beside: a level connector joins cards side by side, an upright one cards one above the other.
       const [noteBox, aboutBox] = [outlineBox(cardById(doc, note)), outlineBox(cardById(doc, about))];
-      expect(overlapAlong(noteBox, aboutBox, level ? "y" : "x"), `${note} beside ${about}`).toBe(true);
+      expect(overlapsAlong(noteBox, aboutBox, level ? "y" : "x"), `${note} beside ${about}`).toBe(true);
     }
   });
 

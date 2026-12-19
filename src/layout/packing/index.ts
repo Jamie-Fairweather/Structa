@@ -91,13 +91,15 @@ export function pack<C extends { readonly width: number; readonly height: number
   const packings = [packer.packed()];
   const fresh = effort.fresh > 0 ? packer.fresh() : undefined;
   const starts = fresh ? freshStarts(fresh) : [];
-  // Laid out strictly, in case a fresh start leaves a card beside one it must come after, and settling doesn't mend it.
-  const strict = fresh ? freshStarts(fresh, true) : [];
+  // Laid out strictly, in case a fresh start leaves a card beside one it must come after, and settling doesn't
+  // mend it. Worked out only when a fresh start first needs it.
+  let strict: Spot[][] | undefined;
   const ranked = starts.map((spots, k) => ({ spots, k, cost: packer.costOf(spots) })).sort((a, b) => a.cost - b.cost);
   for (const { spots, k } of ranked.slice(0, effort.fresh)) {
     packer.startFrom(spots);
     let packed = packer.packed();
     if (!packer.keepsEveryOrder()) {
+      strict ??= freshStarts(fresh!, true);
       packer.startFrom(strict[k]!);
       packed = packer.packed();
     }

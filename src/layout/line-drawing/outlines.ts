@@ -7,7 +7,7 @@
  * middle of the outline's side. The outline may sit lower in its box than
  * that, below the band a badge overhangs.
  */
-import { entry, type Outline } from "../../shapes/outline";
+import { entry, type Outline } from "../../shapes";
 import type { LayoutCard, PlacedCard } from "../model";
 import type { Side } from "./ends";
 import { STEP } from "./grid";

@@ -131,7 +131,15 @@ export function alongRuns(points: readonly Point[]): Point[] {
 
 /** Whether two boxes share any area (touching edges don't count). */
 export function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  return overlapsAlong(a, b, "x") && overlapsAlong(a, b, "y");
+}
+
+/**
+ * Whether two boxes overlap along one axis (touching edges don't count):
+ * along y they sit side by side, along x one above the other.
+ */
+export function overlapsAlong(a: Box, b: Box, axis: "x" | "y"): boolean {
+  return axis === "y" ? a.y < b.y + b.height && b.y < a.y + a.height : a.x < b.x + b.width && b.x < a.x + a.width;
 }
 
 export interface Point {

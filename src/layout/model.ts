@@ -5,7 +5,7 @@
  */
 import type { Box, Point, Size } from "../geometry";
 import type { Status } from "../input";
-import type { Outline } from "../shapes/outline";
+import type { Outline } from "../shapes";
 
 /**
  * What layout needs from a card: its fixed size, where on that box lines may
