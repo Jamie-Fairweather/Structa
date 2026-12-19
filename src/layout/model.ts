@@ -113,8 +113,9 @@ export interface LayoutLine {
    */
   readonly shareKeys?: { readonly from?: string; readonly to?: string };
   /**
-   * The size of the mark at each end that has one, such as a triangle or a
-   * diamond: `length` along the line from the card and `width` across it.
+   * The size of the mark at each end that has one, such as a triangle, a
+   * diamond or a crow's foot: `length` along the line from the card and
+   * `width` across it.
    * Line drawing keeps labels clear of them, and runs each end straight out
    * of its card at least that far.
    */
@@ -122,7 +123,9 @@ export interface LayoutLine {
   /**
    * For a line whose ends attach at fixed points: where on each card's side
    * its ends may go. Layout puts each on its card's left or right side, as the
-   * side rule picks. Without it, ELK attaches the line anywhere.
+   * side rule picks: ELK's in area boxes, or the compact layout's, which
+   * packs and routes round them (see `tables.ts`). Without it, ELK attaches
+   * the line anywhere.
    */
   readonly ports?: { readonly from: PortSpan; readonly to: PortSpan };
   /**

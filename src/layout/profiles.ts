@@ -66,6 +66,7 @@ export const CLASS_PROFILE: LayoutProfile = {
 
 export const ER_PROFILE: LayoutProfile = {
   version: 2,
+  compact: true,
   options: {
     ...LAYERED,
     "elk.spacing.nodeNode": "48",

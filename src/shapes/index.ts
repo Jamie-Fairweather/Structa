@@ -402,6 +402,19 @@ export function relationshipLine(edge: ErEdge, from: TableNode, to: TableNode, s
   });
 }
 
+/**
+ * How big a crow's-foot end of `cardinality` is, as the painter draws it:
+ * `length` out along the line from the table to the far side of its
+ * furthest mark, and `width` across it, its widest mark's.
+ */
+function crowsFootSize(cardinality: Cardinality, sizes: Sizes): { length: number; width: number } {
+  const s = sizes.crowsFoot;
+  const inner = cardinality.endsWith("many") ? s.footLength : s.bar;
+  const beyond = inner + s.gap;
+  const length = cardinality.startsWith("zero") ? beyond + 2 * s.circle : cardinality === "many" ? inner : beyond;
+  return { length, width: Math.max(s.footWidth, s.barLength) };
+}
+
 /** What only some lines have: counts beside their ends, crow's feet, the columns their ends attach at, and their `to` card first. */
 interface LineExtras extends Pick<Line, "ends" | "columns" | "toFirst" | "free"> {
   readonly counts?: { readonly from?: string; readonly to?: string };
@@ -423,9 +436,10 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
     return { [end]: JSON.stringify([kind, edge.status ?? null, edge.emphasis, counts[end] ?? null]) };
   };
   const shareKeys = { ...share("from"), ...share("to") };
-  // How big the mark at each end is, for layout to keep labels clear of it.
+  // How big the mark or crow's foot at each end is, for layout to keep labels clear of it.
   const markSize = (end: "from" | "to") => {
     const mark = look.marks[end];
+    if (ends) return { [end]: crowsFootSize(ends[end], sizes) };
     return mark === undefined ? {} : { [end]: LINE_ENDS[mark].size(sizes) };
   };
   const endMarks = { ...markSize("from"), ...markSize("to") };

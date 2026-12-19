@@ -24,6 +24,7 @@ import type { LayoutCard, LayoutLine, PlacedCard, Room, RoutedLine, Scene } from
 import type { ReadingOrder } from "../reading-order";
 import { LineEnds, IN, OUT, type End, type Group, type Option, type Port } from "./ends";
 import { busyGaps } from "./busy";
+import { onTheirRows } from "./columns";
 import { Grid, laneOf } from "./grid";
 import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
@@ -85,7 +86,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   for (const [i, line] of lines.entries()) {
     if (line.from !== line.to) continue;
     const route = routeLoop(grid, ends, line, i, order.direction);
-    if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction)] };
+    if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction, ends.groupOf(i, "from")?.port.side)] };
     routes[i] = route;
   }
   const middle = (card: number) => ({ x: cards[card]!.x + cards[card]!.card.width / 2, y: cards[card]!.y + cards[card]!.card.height / 2 });
@@ -137,6 +138,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   }
 
   const shorts = nudge(boxes, routes, endRuns, grid.step);
+  onTheirRows(routes, ends.tablePoints);
   const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end));
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));

@@ -17,15 +17,16 @@
  * A spot is free when it keeps the card a gap from every other card (see
  * `gaps.ts`), and keeps each line that holds the reading order running with
  * the flow, its later card a gap past its earlier one. Ties go to the spot
- * tried first, so the same cards always pack the same way.
+ * tried first, so the same cards always pack the same way. A table is also
+ * tried level with each table it's joined to, the rows their line joins
+ * side by side, so the line can run straight across.
  */
 import { BoxIndex } from "../geometry";
 import type { Frame, LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
-import { CARD_GAP } from "../spacing";
-import { PackingCost, type Bounds, type Spot } from "./cost";
+import { PackingCost, type Bounds, type LinkRows, type Spot } from "./cost";
 import { freshStarts, type Fresh } from "./fresh";
-import { labelGaps, PLAIN_GAP, type Gap } from "./gaps";
+import { labelGaps, plainGap, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
 
 export { makeRoom } from "./room";
@@ -105,6 +106,11 @@ class Packer {
   readonly spots: Spot[];
   private cost: PackingCost;
   readonly links: (readonly [number, number])[];
+  /** Where down its two tables each line between tables attaches, by its place in `links`. */
+  private readonly rows: LinkRows;
+  /** For each card, how far down it each table it's joined to would sit with their rows level: that table's row less its own. */
+  private readonly levels: { readonly other: number; readonly by: number }[][];
+  private readonly plain: Gap;
   private readonly gaps: Map<number, Gap>[];
   private readonly neighbours: Set<number>[];
   readonly rules: Rule[][];
@@ -121,9 +127,20 @@ class Packer {
     private readonly effort: Effort,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
-    this.links = lines.filter((line) => line.from !== line.to).map((line) => [line.from, line.to] as const);
+    const joining = lines.filter((line) => line.from !== line.to);
+    this.links = joining.map((line) => [line.from, line.to] as const);
+    const middle = (span: { top: number; bottom: number }) => (span.top + span.bottom) / 2;
+    this.rows = joining.map(({ ports }) => (ports ? ([middle(ports.from), middle(ports.to)] as const) : undefined));
+    this.levels = this.spots.map(() => []);
+    this.rows.forEach((rows, k) => {
+      if (!rows) return;
+      const [a, b] = this.links[k]!;
+      this.levels[a]!.push({ other: b, by: rows[1] - rows[0] });
+      this.levels[b]!.push({ other: a, by: rows[0] - rows[1] });
+    });
     this.cost = this.costAt(this.spots);
-    this.gaps = labelGaps(lines, cards.length);
+    this.plain = plainGap(lines);
+    this.gaps = labelGaps(lines, cards.length, this.plain);
     this.neighbours = this.spots.map(() => new Set<number>());
     for (const [a, b] of this.links) {
       this.neighbours[a]!.add(b);
@@ -154,7 +171,7 @@ class Packer {
   }
 
   private costAt(spots: readonly Spot[]): PackingCost {
-    return new PackingCost(spots, this.links, this.frame, this.effort.counted);
+    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows);
   }
 
   /** Moves every card to `spots`, to settle from there. */
@@ -165,7 +182,7 @@ class Packer {
   }
 
   gapOf(a: number, b: number): Gap {
-    return this.gaps[a]!.get(b) ?? PLAIN_GAP;
+    return this.gaps[a]!.get(b) ?? this.plain;
   }
 
   /** Moves one card at a time to a spot that lowers the cost, sweep after sweep, until none moves. */
@@ -220,7 +237,7 @@ class Packer {
       const anchor = this.spots[o]!;
       const gap = this.gapOf(c, o);
       const xs = spotsAlong(anchor.x, anchor.width, spot.width, gap.x);
-      const ys = spotsAlong(anchor.y, anchor.height, spot.height, gap.y);
+      const ys = [...spotsAlong(anchor.y, anchor.height, spot.height, gap.y), ...this.levels[c]!.filter(({ other }) => other === o).map(({ by }) => anchor.y + by)];
       for (let i = 0; i < xs.length; i++) {
         const x = xs[i]!;
         if (x < this.left) continue;
@@ -261,8 +278,9 @@ class Packer {
     const box = { x, y, width, height };
     const wider = this.gaps[c]!;
     for (const [o, gap] of wider) if (!apart(box, this.spots[o]!, gap)) return false;
-    const near = this.index.near({ x: x - CARD_GAP, y: y - CARD_GAP, width: width + 2 * CARD_GAP, height: height + 2 * CARD_GAP });
-    return near.every((o) => o === c || wider.has(o) || apart(box, this.spots[o]!, PLAIN_GAP));
+    const reach = Math.max(this.plain.x, this.plain.y);
+    const near = this.index.near({ x: x - reach, y: y - reach, width: width + 2 * reach, height: height + 2 * reach });
+    return near.every((o) => o === c || wider.has(o) || apart(box, this.spots[o]!, this.plain));
   }
 
   /** Whether card `c` at (x, y) keeps every line it has along the flow running with it. */

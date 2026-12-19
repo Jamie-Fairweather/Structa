@@ -5,7 +5,6 @@ import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules
 import {
   alongRuns,
   cardById,
-  cards,
   distanceOutside,
   distanceToRoute,
   distanceToShape,
@@ -17,18 +16,17 @@ import {
   lines,
   outlineBox,
   pills,
-  svgDoc,
-  type Box,
   type EndMark,
   type Point,
 } from "./helpers/svg";
+import { blends, cardBounds, packed, runsOf, sharedStretch } from "./helpers/compact";
 
 /**
  * The compact layout, which class and architecture diagrams without area
  * boxes get: cards packed closer than ELK lays them out, keeping the reading
  * order, and every line drawn again round them, its labels on it. Every
  * test diagram here is first checked to be packed, so that none passes on
- * ELK's own picture.
+ * ELK's own picture. ER diagrams get it too: `er.test.ts` tests their tables.
  */
 
 type Direction = "down" | "right";
@@ -130,27 +128,6 @@ function gateway(direction: Direction) {
     nodes: [{ id: "gateway", label: "Gateway", kind: "api" }, ...services.map((service) => ({ id: service.toLowerCase(), label: `${service} service`, kind: "service" }))],
     edges: services.map((service) => ({ from: "gateway", to: service.toLowerCase() })),
   };
-}
-
-/** The box round every card in a picture. */
-function cardBounds(doc: Document): Box {
-  const boxes = cards(doc).map(outlineBox);
-  const [left, top] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
-  return { x: left, y: top, width: Math.max(...boxes.map((b) => b.x + b.width)) - left, height: Math.max(...boxes.map((b) => b.y + b.height)) - top };
-}
-
-/**
- * The picture of `input`, drawn by `draw`, once it's checked to be packed:
- * its cards fill a box at most `most` the size of ELK's cards' box, a tenth
- * smaller unless said, laid out with every card in one area box, as ELK lays
- * out every diagram with area boxes.
- */
-async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
-  const doc = await draw(input);
-  const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
-  const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
-  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
-  return doc;
 }
 
 /** Whether card `a` ends before card `b` starts along the flow: above it going down, left of it going right. */
@@ -275,36 +252,6 @@ describe("the compact layout's shape", () => {
     expect((await render(input, { embedFonts: false })).svg).toBe((await render(input, { embedFonts: false })).svg);
   });
 });
-
-/** A run of a route between two of its points, level or upright: where it is across, and the stretch it covers along. */
-interface Run {
-  readonly level: boolean;
-  readonly at: number;
-  readonly from: number;
-  readonly to: number;
-}
-
-/** A route's level and upright runs, its bends squared off at their control points. */
-function runsOf(route: readonly Point[]): Run[] {
-  return route.slice(1).flatMap((b, k): Run[] => {
-    const a = route[k]!;
-    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 0.01) return [{ level: true, at: a.y, from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) }];
-    if (Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) > 0.01) return [{ level: false, at: a.x, from: Math.min(a.y, b.y), to: Math.max(a.y, b.y) }];
-    return [];
-  });
-}
-
-/** How long a stretch two routes run along together. */
-function sharedStretch(a: readonly Point[], b: readonly Point[]): number {
-  let shared = 0;
-  for (const r of runsOf(a)) {
-    for (const s of runsOf(b)) {
-      if (r.level !== s.level || Math.abs(r.at - s.at) > 0.5) continue;
-      shared += Math.max(0, Math.min(r.to, s.to) - Math.max(r.from, s.from));
-    }
-  }
-  return shared;
-}
 
 /**
  * How far two routes into one point run together from it, back along both:
@@ -499,17 +446,6 @@ describe("the compact layout's statuses", () => {
       nodes: ids.map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), properties: [{ text: "size: Metres" }] })),
       edges: pairs.map((pair, k) => ({ ...pair, kind: "association", status: statuses[k % 4] })),
     };
-  }
-
-  /** Every two lines of different statuses in a picture, a line with none counted as unchanged, and how long a stretch they share. */
-  function blends(doc: Document): string[] {
-    const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id")!, status: line.getAttribute("data-status") ?? "unchanged", route: lineParts(line).route }));
-    return drawn.flatMap((a, k) =>
-      drawn
-        .slice(k + 1)
-        .filter((b) => a.status !== b.status && sharedStretch(a.route, b.route) > 1)
-        .map((b) => `${a.id} (${a.status}) along ${b.id} (${b.status})`),
-    );
   }
 
   it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch in a change map, %s", async (direction) => {

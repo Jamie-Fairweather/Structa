@@ -1,0 +1,70 @@
+/**
+ * Checks on pictures drawn by the compact layout: that a picture really was
+ * packed, and how its lines run beside one another.
+ */
+import type { Document } from "@xmldom/xmldom";
+import { expect } from "vitest";
+import { cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
+
+/** The box round every card in a picture. */
+export function cardBounds(doc: Document): Box {
+  const boxes = cards(doc).map(outlineBox);
+  const [left, top] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
+  return { x: left, y: top, width: Math.max(...boxes.map((b) => b.x + b.width)) - left, height: Math.max(...boxes.map((b) => b.y + b.height)) - top };
+}
+
+/**
+ * The picture of `input`, drawn by `draw`, once it's checked to be packed
+ * by the compact layout: its cards fill a box at most `most` the size of
+ * ELK's cards' box, a tenth smaller unless said, laid out with every card in
+ * one area box, as ELK lays out every diagram with area boxes. A test that
+ * draws through it fails on a quiet fallback to ELK's own picture.
+ */
+export async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
+  const doc = await draw(input);
+  const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
+  const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
+  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
+  return doc;
+}
+
+/** A run of a route between two of its points, level or upright: where it is across, and the stretch it covers along. */
+export interface Run {
+  readonly level: boolean;
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A route's level and upright runs, its bends squared off at their control points. */
+export function runsOf(route: readonly Point[]): Run[] {
+  return route.slice(1).flatMap((b, k): Run[] => {
+    const a = route[k]!;
+    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 0.01) return [{ level: true, at: a.y, from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) }];
+    if (Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) > 0.01) return [{ level: false, at: a.x, from: Math.min(a.y, b.y), to: Math.max(a.y, b.y) }];
+    return [];
+  });
+}
+
+/** How long a stretch two routes run along together. */
+export function sharedStretch(a: readonly Point[], b: readonly Point[]): number {
+  let shared = 0;
+  for (const r of runsOf(a)) {
+    for (const s of runsOf(b)) {
+      if (r.level !== s.level || Math.abs(r.at - s.at) > 0.5) continue;
+      shared += Math.max(0, Math.min(r.to, s.to) - Math.max(r.from, s.from));
+    }
+  }
+  return shared;
+}
+
+/** Every two lines of different statuses in a picture, a line with none counted as unchanged, and how long a stretch they share. */
+export function blends(doc: Document): string[] {
+  const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id")!, status: line.getAttribute("data-status") ?? "unchanged", route: lineParts(line).route }));
+  return drawn.flatMap((a, k) =>
+    drawn
+      .slice(k + 1)
+      .filter((b) => a.status !== b.status && sharedStretch(a.route, b.route) > 1)
+      .map((b) => `${a.id} (${a.status}) along ${b.id} (${b.status})`),
+  );
+}

@@ -8,6 +8,7 @@
 import type { Box } from "../../geometry";
 import { offShape } from "../geometry";
 import type { Frame } from "../model";
+import { sideGap } from "../tables";
 
 /** A card's box, where packing has moved it so far. */
 export interface Spot {
@@ -40,9 +41,18 @@ const SHAPE_WEIGHT = 0.15;
 const CROSSING = 150;
 
 /**
+ * Where down its two tables a line between tables attaches, by its place in
+ * the list of lines: from the top of its `from` table, and of its `to`
+ * table. None for any other line.
+ */
+export type LinkRows = readonly (readonly [number, number] | undefined)[];
+
+/**
  * The cost of a picture. Each line between two cards costs the gap between
  * their boxes, across and along, as a line runs between the sides that face
- * each other. The picture costs its width plus its height, and how far its
+ * each other; a line between tables, how far it runs from one's row to the
+ * other's, side to side (see `tables.ts`), so joined tables pack side by
+ * side with their rows level. The picture costs its width plus its height, and how far its
  * shape is from anything between square and 16:9 wide: taller than square,
  * or wider than 16:9, costs that much more. Both are of the whole picture,
  * drawn in its frame. Each two lines that would cross, run straight between
@@ -64,6 +74,7 @@ export class PackingCost {
     private readonly frame: Frame,
     /** Whether crossings are counted: they take long to count, so big diagrams go without. */
     readonly counted: boolean,
+    private readonly rows: LinkRows = [],
   ) {
     this.byCard = spots.map(() => []);
     this.partners = spots.map(() => []);
@@ -76,7 +87,7 @@ export class PackingCost {
     });
     this.gaps = new Float64Array(links.length);
     links.forEach(([a, b], k) => {
-      this.gaps[k] = gapBetween(spots[a]!, spots[b]!);
+      this.gaps[k] = this.gapOf(k, spots[a]!, spots[b]!);
       this.lineGaps += this.gaps[k]!;
     });
     this.crossings = counted ? countCrossings(spots, links) : 0;
@@ -125,6 +136,13 @@ export class PackingCost {
     let lineGaps = this.lineGaps;
     for (let n = 0; n < own.length; n++) {
       const o = this.spots[partners[n]!]!;
+      const rows = this.rows[own[n]!];
+      if (rows) {
+        const moved = { x, y, width, height };
+        const [from, to] = this.links[own[n]!]![0] === c ? [moved, o] : [o, moved];
+        lineGaps += sideGap(from, rows[0], to, rows[1]) - this.gaps[own[n]!]!;
+        continue;
+      }
       const across = Math.max(0, x - (o.x + o.width), o.x - (x + width));
       const along = Math.max(0, y - (o.y + o.height), o.y - (y + height));
       lineGaps += across + along - this.gaps[own[n]!]!;
@@ -139,10 +157,16 @@ export class PackingCost {
     this.crossings += crossed;
     for (const k of this.byCard[c]!) {
       const [a, b] = this.links[k]!;
-      const gap = gapBetween(this.spots[a]!, this.spots[b]!);
+      const gap = this.gapOf(k, this.spots[a]!, this.spots[b]!);
       this.lineGaps += gap - this.gaps[k]!;
       this.gaps[k] = gap;
     }
+  }
+
+  /** What line `k`, between cards at `a` and `b`, costs: the gap between them, or for a line between tables, how far it runs. */
+  private gapOf(k: number, a: Box, b: Box): number {
+    const rows = this.rows[k];
+    return rows ? sideGap(a, rows[0], b, rows[1]) : gapBetween(a, b);
   }
 
   /** The bounds of every card but `c`: none when it's the only one. */

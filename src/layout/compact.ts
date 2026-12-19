@@ -16,11 +16,11 @@ const MOST_ROUNDS = 6;
 
 /**
  * Whether a diagram gets the compact layout: one of the types whose profile
- * says so, with no area boxes, no lines that attach at fixed points and no
- * notes. Everything else keeps ELK's picture for now.
+ * says so, with no area boxes and no notes. Everything else keeps ELK's
+ * picture for now.
  */
 export function isCompact(graph: Graph<LayoutCard, LayoutLine, LayoutArea>, profile: LayoutProfile): boolean {
-  return profile.compact === true && graph.areas.length === 0 && graph.lines.every((line) => !line.ports) && graph.cards.every((card) => !card.note);
+  return profile.compact === true && graph.areas.length === 0 && graph.cards.every((card) => !card.note);
 }
 
 /**

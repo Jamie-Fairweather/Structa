@@ -6,6 +6,7 @@
 import type { Point } from "../../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard, Room } from "../model";
 import { CARD_CLEARANCE, LABEL_MARGIN } from "../spacing";
+import { tableRun } from "../tables";
 import { laneOf, type Grid } from "./grid";
 import { type LineEnds, type Port, type Side } from "./ends";
 
@@ -43,9 +44,11 @@ const LOOP_SIDES: Readonly<Record<"down" | "right", readonly Side[]>> = {
  * side's middle, where both its ends are free, no other end is between them
  * and its runs pass no other card and no other line; none when there's no
  * such place. It then takes the slots between its ends too, so no line
- * ends inside it and has to cross it.
+ * ends inside it and has to cross it. A table's link to itself loops
+ * between its own two points instead (see `routeTableLoop`).
  */
 export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: number, direction: "down" | "right"): Point[] | undefined {
+  if (line.ports) return routeTableLoop(grid, ends, line, i);
   const card = line.from;
   for (const side of LOOP_SIDES[direction]) {
     const { out, span } = loopSize(line, side === "top" || side === "bottom");
@@ -74,12 +77,28 @@ export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: numbe
 }
 
 /**
+ * The route of line `i`, a table's link to itself, out of the side its two
+ * points are on and back in, running along that side far enough out for
+ * its label and past both its crow's feet: none when something's in the way.
+ */
+function routeTableLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: number): Point[] | undefined {
+  const [from, to] = [ends.groupOf(i, "from")?.port, ends.groupOf(i, "to")?.port];
+  if (!from || !to) return undefined;
+  const out = Math.max(loopSize(line, false).out, tableRun(line, "from"), tableRun(line, "to"));
+  const loop = loopRoute(grid, from, to, out, laneOf(line.status));
+  if (!loop) return undefined;
+  grid.markRoute(loop.onGrid, laneOf(line.status));
+  return loop.route;
+}
+
+/**
  * The room to make for a loop with no place on any side of its `card`: a
- * band past the first side it's tried on, as wide as the loop runs out and
+ * band past the first side it's tried on, or past `only` when it can only
+ * go there, as a table's link to itself, as wide as the loop runs out and
  * the clearance other cards keep, with a grid step to spare.
  */
-export function loopRoom(card: PlacedCard<LayoutCard>, line: LayoutLine, direction: "down" | "right"): Room {
-  const side = LOOP_SIDES[direction][0]!;
+export function loopRoom(card: PlacedCard<LayoutCard>, line: LayoutLine, direction: "down" | "right", only?: Side): Room {
+  const side = only ?? LOOP_SIDES[direction][0]!;
   const level = side === "top" || side === "bottom";
   const size = loopSize(line, level).out + 2 * CARD_CLEARANCE;
   const axis = level ? "y" : "x";
