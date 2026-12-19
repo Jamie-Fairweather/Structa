@@ -46,6 +46,8 @@ export interface Keeps {
   readonly lane: number;
   /** None when the route may run through every free point. */
   readonly closed?: (cell: number) => boolean;
+  /** Grid points the route may neither run through nor cross, such as those of a line it mustn't cross: none when there are none. */
+  readonly walls?: (cell: number) => boolean;
 }
 
 /** The route found: the grid points it runs through, and which start and which goal it uses, by their place in the lists. */
@@ -95,7 +97,7 @@ export class Searcher {
    * reaches a goal running the goal's way, or across it, turning there for
    * the cost of a bend; never against it.
    */
-  route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, { lane, closed }: Keeps): Found | undefined {
+  route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, { lane, closed, walls }: Keeps): Found | undefined {
     const { grid } = this;
     const { columns } = grid;
     const stamp = ++this.stamp;
@@ -169,7 +171,7 @@ export class Searcher {
         const [ni, nj] = [i + DX[next], j + DY[next]];
         if (ni < window.i0 || nj < window.j0 || ni > window.i1 || nj > window.j1) continue;
         const to = nj * columns + ni;
-        if (grid.blocked[to]) continue;
+        if (grid.blocked[to] || walls?.(to)) continue;
         const level = next === 1 || next === 3;
         if (!grid.inLane(to, level, lane)) continue;
         // A closed point is on the route's own tree: meeting the lines there joins them, so costs nothing more.

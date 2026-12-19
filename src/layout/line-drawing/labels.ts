@@ -27,6 +27,13 @@ export type Labelled =
 /** How much worse a spot is for each other line it covers. */
 const COVERS_LINE = 30;
 
+/**
+ * How far apart lines' labels keep in a picture that asks for it, such as
+ * a flowchart's: far enough to read as two, rather than stacked one
+ * against the other, as a loop's two lines' labels would be.
+ */
+const PILL_GAP = 16;
+
 /** How much further than its first spot, along its run, a count is tried, so it stays beside its end. */
 const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;
 
@@ -35,15 +42,18 @@ const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;
  * go first, each where `showsCount` says it's drawn, as they have only a
  * few spots each; then lines' labels. A label with no spot clear asks for
  * room: a count, room along its end's first run; a line's label, room
- * where its route could hold it, or for a loop, room past the loop.
+ * where its route could hold it, or for a loop, room past the loop. When
+ * `apart`, as in a flowchart, lines' labels keep PILL_GAP apart, and two
+ * that can't ask for room between them.
  */
 export function placeLabels(
   cards: readonly Box[],
   lines: readonly LayoutLine[],
   routes: readonly (readonly Point[])[],
   showsCount: (i: number, end: End) => boolean,
+  apart = false,
 ): Labelled {
-  const space = new Space(cards, lines, routes);
+  const space = new Space(cards, lines, routes, apart);
   const at: { label?: Point; fromLabel?: Point; toLabel?: Point }[] = lines.map(() => ({}));
   const rooms: Room[] = [];
   for (const [i, line] of lines.entries()) {
@@ -63,7 +73,9 @@ export function placeLabels(
     if (!line.label) continue;
     const box = space.bestPill(i, line.label);
     if (box) {
-      space.place(box);
+      // Lines' labels that should keep apart and can't ask for room between them.
+      for (const near of space.crowding(box)) rooms.push(roomBetween(near, box));
+      space.place(box, true);
       at[i]!.label = { x: box.x, y: box.y };
       continue;
     }
@@ -83,11 +95,15 @@ class Space {
   private readonly runIndex = new BoxIndex(128);
   private readonly labels: Box[] = [];
   private readonly labelIndex = new BoxIndex(64);
+  /** The lines' own labels placed, not counts, kept PILL_GAP apart where they can be. */
+  private readonly pills: Box[] = [];
 
   constructor(
     private readonly cards: readonly Box[],
     lines: readonly LayoutLine[],
     private readonly routes: readonly (readonly Point[])[],
+    /** Whether lines' labels keep PILL_GAP apart where they can. */
+    private readonly apart: boolean,
   ) {
     cards.forEach((box, k) => this.cardIndex.add(k, box));
     lines.forEach((line, i) => {
@@ -107,9 +123,17 @@ class Space {
     });
   }
 
-  place(box: Box): void {
+  place(box: Box, pill = false): void {
     this.labelIndex.add(this.labels.length, box);
     this.labels.push(box);
+    if (pill) this.pills.push(box);
+  }
+
+  /** The lines' labels placed that `box` comes nearer than PILL_GAP to, when they should keep apart. */
+  crowding(box: Box): Box[] {
+    if (!this.apart) return [];
+    const room = grown(box, PILL_GAP);
+    return this.pills.filter((pill) => overlaps(room, pill));
   }
 
   /** Whether `box` is clear of every card, mark and label placed. */
@@ -165,7 +189,8 @@ class Space {
 
   /**
    * The best spot for line `i`'s label, or none clear: centred on its route,
-   * LABEL_MARGIN clear of every card, and as near the route's middle, and
+   * LABEL_MARGIN clear of every card, PILL_GAP from other lines' labels
+   * when it should be and can, and as near the route's middle, and
    * covering as few other lines, as it can.
    */
   bestPill(i: number, size: Size): Box | undefined {
@@ -173,7 +198,7 @@ class Space {
     const lengths = route.slice(1).map((p, k) => Math.abs(p.x - route[k]!.x) + Math.abs(p.y - route[k]!.y));
     const total = lengths.reduce((sum, l) => sum + l, 0);
     const step = Math.max(4, total / 200);
-    let best: { box: Box; score: number } | undefined;
+    let best: { box: Box; score: number; apart: boolean } | undefined;
     let before = 0;
     lengths.forEach((length, k) => {
       const [p, q] = [route[k]!, route[k + 1]!];
@@ -185,7 +210,8 @@ class Space {
         const box = { x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height };
         if (!this.clear(grown(box, LABEL_MARGIN))) continue;
         const score = Math.abs(before + t - total / 2) / 16 + COVERS_LINE * this.covers(box, i).others;
-        if (!best || score < best.score) best = { box, score };
+        const apart = this.crowding(box).length === 0;
+        if (!best || (apart && !best.apart) || (apart === best.apart && score < best.score)) best = { box, score, apart };
       }
       before += length;
     });
@@ -223,6 +249,17 @@ function markBox(route: readonly Point[], end: End, mark: MarkSize): Box {
   const a = along(tip, out, across, 0, -mark.width / 2);
   const b = along(tip, out, across, mark.length, mark.width / 2);
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
+}
+
+/**
+ * Where to make room between two labels nearer than PILL_GAP: the way they
+ * lie furthest apart, at the start of the later of them, enough to bring
+ * them PILL_GAP apart once what's past it moves on.
+ */
+function roomBetween(a: Box, b: Box): Room {
+  const apart = { x: Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width)), y: Math.max(b.y - (a.y + a.height), a.y - (b.y + b.height)) };
+  const axis = apart.x > apart.y ? "x" : "y";
+  return { axis, at: Math.max(a[axis], b[axis]), size: PILL_GAP - apart[axis] + LABEL_MARGIN };
 }
 
 /**

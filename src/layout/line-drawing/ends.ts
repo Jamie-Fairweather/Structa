@@ -166,7 +166,10 @@ export class LineEnds {
    * Every port line `i` may still end at, at `end`, with what each costs:
    * on the sides it may use. A line that holds the reading order, when its
    * one side is full, may end there CLOSE_PITCH from other plain ends if
-   * it's plain too, and else on the sides across the flow.
+   * it's plain too, and else on the sides across the flow. A line running
+   * back against the flow ends at a card whose outline doesn't fill its
+   * box, such as a diamond, only at a corner across the flow, while one is
+   * free.
    */
   options(i: number, end: End): Option[] {
     const group = this.groupOf(i, end);
@@ -188,6 +191,12 @@ export class LineEnds {
           return [{ port, seed, cost: this.slotCost(card, side, at) + back + port.ray.length }];
         }),
       );
+    if (this.order.back?.[i] && pointed(this.cards[card]!.card)) {
+      // A line back into a diamond, or out of one, meets it at a corner across the flow, clear of the corners the
+      // flow comes in and goes on at, whenever one's free; anywhere else only when neither is.
+      const corners = on(ACROSS[this.order.direction]).filter(({ port }) => this.offOutlineAt(card, port.side, port.at) < 1e-6);
+      return corners.length > 0 ? corners : on(SIDES);
+    }
     const sides = this.sidesOf(i, end);
     const options = on(sides);
     if (options.length > 0 || !this.order.kept[i]) return options;
