@@ -18,8 +18,10 @@
  * short for a search to go straight (`straight.ts`). Connectors are drawn
  * first, so a note has the side of its card it's beside, then loops, then
  * the lines that come back against the flow into a decision, so they have
- * its corners across the flow (see `decision-loops.ts`), then the other
- * lines, shortest first, each round the ones before it. The lines round a
+ * its corners across the flow (see `decision-loops.ts`), then those that
+ * run back out of one, so they have its sides across the flow before the
+ * lines coming into it fill them, then the other lines, shortest first,
+ * each round the ones before it. The lines round a
  * decision loop and its line back never cross when they can help it,
  * however many steps the loop goes through. Once every line is routed,
  * lanes bunched in a gap between two cards are spread apart (`nudge.ts`).
@@ -34,10 +36,12 @@ import type { LayoutCard, LayoutLine, PlacedCard, Room, RoutedLine, Scene } from
 import type { ReadingOrder } from "../reading-order";
 import { LineEnds, IN, OUT, type End, type Group, type Option, type Port } from "./ends";
 import { busyGaps } from "./busy";
+import { onTheirRows } from "./columns";
 import { Grid, laneOf } from "./grid";
+import { pointed } from "./outlines";
 import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
-import { loopRoom, routeLoop } from "./loops";
+import { loopRoom, loopsMargin, routeLoop, routeTableLoop, type TableLoop } from "./loops";
 import { decisionLoops } from "../decision-loops";
 import { isConnector } from "../notes";
 import { routeConnector, routeShortGap } from "./straight";
@@ -79,7 +83,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   quick = false,
 ): Drawn<C, L> {
   const boxes = cards.map(boxOf);
-  const grid = new Grid(boxes);
+  const grid = new Grid(boxes, loopsMargin(lines));
   const ends = new LineEnds(grid, cards, lines, order);
   const searcher = new Searcher(grid, quick);
   const trees = new Trees(grid);
@@ -99,8 +103,21 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   for (const [i, line] of lines.entries()) {
     if (isConnector(cards, line)) routes[i] = routeConnector(grid, ends, cards, line, i) ?? [];
   }
-  for (const [i, line] of lines.entries()) {
-    if (line.from !== line.to) continue;
+  // A table's links to itself go shortest first, so each runs round the ones already there.
+  const tableLoops: TableLoop[] = [];
+  const spanOf = (i: number) => Math.abs((ends.groupOf(i, "from")?.port.at ?? 0) - (ends.groupOf(i, "to")?.port.at ?? 0));
+  const selfLoops = lines
+    .map((line, i) => ({ line, i }))
+    .filter(({ line }) => line.from === line.to)
+    .sort((a, b) => (a.line.ports ? spanOf(a.i) : 0) - (b.line.ports ? spanOf(b.i) : 0) || a.i - b.i);
+  for (const { line, i } of selfLoops) {
+    if (line.ports) {
+      const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops);
+      if (loop.kind === "failed") return loop;
+      if (loop.kind === "room") return { kind: "room", rooms: [loop.room] };
+      routes[i] = loop.route;
+      continue;
+    }
     const route = routeLoop(grid, ends, line, i, order.direction);
     if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction)] };
     routes[i] = route;
@@ -115,10 +132,12 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     for (const k of along) crossesNot[k]!.push(back);
   }
   const comesBack = new Set(loops.map(({ back }) => back));
+  // Lines back into a decision first, then lines back out of one, then the rest.
+  const rank = (i: number) => (comesBack.has(i) ? 0 : order.back?.[i] && pointed(cards[lines[i]!.from]!.card) ? 1 : 2);
   const shortestFirst = lines
     .map((line, i) => ({ line, i }))
     .filter(({ line, i }) => line.from !== line.to && routes[i]!.length === 0)
-    .sort((a, b) => Number(!comesBack.has(a.i)) - Number(!comesBack.has(b.i)) || reach(a.line) - reach(b.line) || a.i - b.i);
+    .sort((a, b) => rank(a.i) - rank(b.i) || reach(a.line) - reach(b.line) || a.i - b.i);
   for (const { line, i } of shortestFirst) {
     const short = routeShortGap(grid, ends, cards, line, i, order);
     if (short) {
@@ -175,6 +194,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   }
 
   const shorts = nudge(boxes, routes, endRuns, grid.step);
+  onTheirRows(routes, ends.tablePoints);
   // A picture whose loops run round the side, a flowchart, keeps its lines' labels apart.
   const apart = order.back !== undefined;
   const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end), apart);

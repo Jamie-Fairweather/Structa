@@ -11,6 +11,8 @@ import type { Point } from "../../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard } from "../model";
 import type { ReadingOrder } from "../reading-order";
 import { CARD_CLEARANCE, CARD_GAP, COUNT_OFFSET, END_PITCH, END_RUN, LABEL_MARGIN } from "../spacing";
+import { tableRun } from "../tables";
+import { tablePoints, type TablePoint } from "./columns";
 import { DOWN, LEFT, RIGHT, UP, type Dir, type Grid } from "./grid";
 import { offOutline, pointed } from "./outlines";
 
@@ -75,6 +77,8 @@ export interface Group {
   readonly port: Port;
   /** The lines in it, by index, and the end of each that's in it. */
   readonly members: readonly { readonly line: number; readonly end: End }[];
+  /** How much further its lines run straight out than their ends need: a table point's stagger (see `columns.ts`). */
+  readonly stagger?: number;
 }
 
 /** How far a plain end, with no mark and no count, runs straight out of its card before it may turn. */
@@ -105,7 +109,8 @@ const ACROSS: Readonly<Record<"down" | "right", readonly Side[]>> = { down: ["ri
  * share. A line that holds the reading order leaves its earlier card on the
  * side facing on along the flow and meets its later card on the side facing
  * back, as ELK draws it, or across the flow when that side is full; every
- * other line may end on any side.
+ * other line may end on any side. A line between tables ends where
+ * `columns.ts` says, at its rows or its header.
  */
 export class LineEnds {
   private readonly slots = new Map<string, number[]>();
@@ -113,6 +118,8 @@ export class LineEnds {
   /** Taken slots on each side of each card: where along it, who took it, and how far it keeps other ends off. */
   private readonly taken = new Map<string, Map<number, Taken>>();
   private readonly groups = new Map<string, Group>();
+  /** Where lines between tables meet them. */
+  readonly tablePoints: readonly TablePoint[];
   /** How far off its outline at the middle each slot's outline is, by the card, the side and the slot. */
   private readonly depths = new Map<string, number>();
 
@@ -122,6 +129,8 @@ export class LineEnds {
     private readonly lines: readonly LayoutLine[],
     private readonly order: ReadingOrder,
   ) {
+    this.tablePoints = tablePoints(cards, lines, grid);
+    this.fixTableEnds();
     this.shareEnds();
   }
 
@@ -174,12 +183,13 @@ export class LineEnds {
   options(i: number, end: End): Option[] {
     const group = this.groupOf(i, end);
     if (group) {
-      // Only the first line there shows a count.
-      const { line: first, end: firstEnd } = group.members[0]!;
-      const run = Math.max(END_RUN, runOf(this.lines[first]!, firstEnd, group.port.side));
+      // Lines share an end only where they're drawn alike, but at a table's row their crow's feet may differ.
+      const run = Math.max(END_RUN, ...group.members.map(({ line, end }) => runOf(this.lines[line]!, end, group.port.side))) + (group.stagger ?? 0);
       return [{ port: group.port, seed: this.seedAt(group.port, run), cost: 0 }];
     }
     const line = this.lines[i]!;
+    // A line between tables ends at its own points only.
+    if (line.ports) return [];
     const card = line[end];
     const on = (sides: readonly Side[], close = false) =>
       sides.flatMap((side) =>
@@ -373,6 +383,22 @@ export class LineEnds {
   }
 
   /**
+   * Gives the ends of lines between tables their points, each a group of
+   * its own, shared by the ends there: its port on the grid line it's
+   * routed on. An end whose point has no way out keeps no port.
+   */
+  private fixTableEnds(): void {
+    for (const { card, side, gridY, members, stagger } of this.tablePoints) {
+      const port = this.portAt(card, side, gridY);
+      if (!port) continue;
+      const owner = `table ${card} ${side} ${gridY}`;
+      this.claim(port, { owner, spread: END_PITCH, plain: false });
+      const group: Group = { owner, port, members, stagger };
+      for (const { line, end } of members) this.groups.set(`${line} ${end}`, group);
+    }
+  }
+
+  /**
    * Finds the ends lines share. Ends that meet one card with the same share
    * key share one port: lines into one parent meet it under one triangle,
    * and lines from one owner at one diamond. The port's side is the one the
@@ -437,9 +463,11 @@ export class LineEnds {
  * How far a line's end at `end`, on `side`, runs straight out of its card
  * before it may turn: a plain end PLAIN_RUN, one with a mark END_RUN, and
  * one with a count past the count, so that the count sits beside that run,
- * clear of the line wherever it turns.
+ * clear of the line wherever it turns. One between tables runs past its
+ * crow's foot (see `columns.ts`).
  */
 function runOf(line: LayoutLine, end: End, side: Side): number {
+  if (line.ports) return tableRun(line, end);
   const count = line[`${end}Label`];
   if (count) {
     const along = side === "top" || side === "bottom" ? count.height : count.width;

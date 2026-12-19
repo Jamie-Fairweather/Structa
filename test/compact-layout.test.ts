@@ -1,12 +1,11 @@
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
-import { before, cardBounds, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
+import { before, blends, cardBounds, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
 import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules";
 import {
   alongRuns,
   cardById,
-  cards,
   distanceOutside,
   distanceToRoute,
   distanceToShape,
@@ -18,8 +17,6 @@ import {
   lines,
   outlineBox,
   pills,
-  svgDoc,
-  type Box,
   type EndMark,
   type Point,
 } from "./helpers/svg";
@@ -29,7 +26,9 @@ import {
  * boxes get: cards packed closer than ELK lays them out, keeping the reading
  * order, and every line drawn again round them, its labels on it. Every
  * test diagram here is first checked to be packed, so that none passes on
- * ELK's own picture.
+ * ELK's own picture. Flowcharts and ER diagrams get it too:
+ * `compact-flowchart.test.ts` tests their steps and notes, and `er.test.ts`
+ * their tables.
  */
 
 /** The step of the grid the compact layout draws lines on, in px. */
@@ -441,17 +440,6 @@ describe("the compact layout's statuses", () => {
       nodes: ids.map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), properties: [{ text: "size: Metres" }] })),
       edges: pairs.map((pair, k) => ({ ...pair, kind: "association", status: statuses[k % 4] })),
     };
-  }
-
-  /** Every two lines of different statuses in a picture, a line with none counted as unchanged, and how long a stretch they share. */
-  function blends(doc: Document): string[] {
-    const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id")!, status: line.getAttribute("data-status") ?? "unchanged", route: lineParts(line).route }));
-    return drawn.flatMap((a, k) =>
-      drawn
-        .slice(k + 1)
-        .filter((b) => a.status !== b.status && sharedStretch(a.route, b.route) > 1)
-        .map((b) => `${a.id} (${a.status}) along ${b.id} (${b.status})`),
-    );
   }
 
   it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch in a change map, %s", async (direction) => {

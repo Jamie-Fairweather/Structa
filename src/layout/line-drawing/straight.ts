@@ -53,7 +53,8 @@ export function routeShortGap(
   order: ReadingOrder,
 ): Point[] | undefined {
   const kept = order.kept[i];
-  if (!kept || line.label || line.fromLabel || line.toLabel || line.shareKeys) return undefined;
+  // A line between tables ends at its own points only (see `columns.ts`).
+  if (!kept || line.label || line.fromLabel || line.toLabel || line.shareKeys || line.ports) return undefined;
   const [first, then] = [boxOf(cards[kept.first]!), boxOf(cards[kept.then]!)];
   const down = order.direction === "down";
   const gap = down ? then.y - (first.y + first.height) : then.x - (first.x + first.width);

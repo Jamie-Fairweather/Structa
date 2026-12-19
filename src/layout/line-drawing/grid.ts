@@ -68,11 +68,13 @@ export class Grid {
   readonly levelLanes: Uint8Array;
   readonly uprightLanes: Uint8Array;
 
-  constructor(boxes: readonly Box[]) {
-    const left = Math.min(...boxes.map((b) => b.x)) - MARGIN;
-    const top = Math.min(...boxes.map((b) => b.y)) - MARGIN;
-    const right = Math.max(...boxes.map((b) => b.x + b.width)) + MARGIN;
-    const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + MARGIN;
+  /** A grid over `boxes`, reaching MARGIN past them, and `extra` further, a multiple of 64 px so its points stay where they'd be without. */
+  constructor(boxes: readonly Box[], extra = 0) {
+    const margin = MARGIN + extra;
+    const left = Math.min(...boxes.map((b) => b.x)) - margin;
+    const top = Math.min(...boxes.map((b) => b.y)) - margin;
+    const right = Math.max(...boxes.map((b) => b.x + b.width)) + margin;
+    const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + margin;
     let step = STEP;
     while (((right - left) / step + 1) * ((bottom - top) / step + 1) > MOST_POINTS) step *= 2;
     this.step = step;

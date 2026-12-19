@@ -1,12 +1,11 @@
+/**
+ * Checks on pictures drawn by the compact layout: that a picture really was
+ * packed, where its cards sit along the flow, and how its lines run beside
+ * one another.
+ */
 import type { Document } from "@xmldom/xmldom";
 import { expect } from "vitest";
-import { cardById, cards, outlineBox, svgDoc, type Box, type Point } from "./svg";
-
-/**
- * Helpers for tests of the compact layout, which some diagrams without area
- * boxes get: cards packed closer than ELK lays them out, keeping the reading
- * order, and every line drawn again round them.
- */
+import { cardById, cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
 
 export type Direction = "down" | "right";
 
@@ -18,11 +17,11 @@ export function cardBounds(doc: Document): Box {
 }
 
 /**
- * The picture of `input`, drawn by `draw`, once it's checked to be packed:
- * its cards fill a box at most `most` the size of ELK's cards' box, a tenth
- * smaller unless said, laid out with every card in one area box, as ELK lays
- * out every diagram with area boxes. So a test of the compact layout fails,
- * rather than passing on ELK's own picture, when it quietly falls back.
+ * The picture of `input`, drawn by `draw`, once it's checked to be packed
+ * by the compact layout: its cards fill a box at most `most` the size of
+ * ELK's cards' box, a tenth smaller unless said, laid out with every card in
+ * one area box, as ELK lays out every diagram with area boxes. A test that
+ * draws through it fails on a quiet fallback to ELK's own picture.
  */
 export async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
   const doc = await draw(input);
@@ -66,4 +65,29 @@ export function sharedStretch(a: readonly Point[], b: readonly Point[]): number 
     }
   }
   return shared;
+}
+
+/** How many times two routes cross: a level run of one through an upright run of the other, not just touching it. */
+export function crossingsBetween(a: readonly Point[], b: readonly Point[]): number {
+  const inside = (v: number, from: number, to: number) => v > from + 0.5 && v < to - 0.5;
+  let count = 0;
+  for (const r of runsOf(a)) {
+    for (const s of runsOf(b)) {
+      if (r.level === s.level) continue;
+      const [level, upright] = r.level ? [r, s] : [s, r];
+      if (inside(upright.at, level.from, level.to) && inside(level.at, upright.from, upright.to)) count++;
+    }
+  }
+  return count;
+}
+
+/** Every two lines of different statuses in a picture, a line with none counted as unchanged, and how long a stretch they share. */
+export function blends(doc: Document): string[] {
+  const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id")!, status: line.getAttribute("data-status") ?? "unchanged", route: lineParts(line).route }));
+  return drawn.flatMap((a, k) =>
+    drawn
+      .slice(k + 1)
+      .filter((b) => a.status !== b.status && sharedStretch(a.route, b.route) > 1)
+      .map((b) => `${a.id} (${a.status}) along ${b.id} (${b.status})`),
+  );
 }

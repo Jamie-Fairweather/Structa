@@ -30,11 +30,10 @@ const LOOP_SPAN = 1.1;
 
 /**
  * Whether a diagram gets the compact layout: one of the types whose profile
- * says so, with no area boxes and no lines that attach at fixed points.
- * Everything else keeps ELK's picture for now.
+ * says so, with no area boxes. Everything else keeps ELK's picture for now.
  */
 export function isCompact(graph: Graph<LayoutCard, LayoutLine, LayoutArea>, profile: LayoutProfile): boolean {
-  return profile.compact === true && graph.areas.length === 0 && graph.lines.every((line) => !line.ports);
+  return profile.compact === true && graph.areas.length === 0;
 }
 
 /**
