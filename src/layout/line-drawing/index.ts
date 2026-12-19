@@ -49,6 +49,13 @@ import { routeConnector, routeShortGap } from "./straight";
 import { Searcher, STEP_COSTS, type Found, type Keeps, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
+/**
+ * The most a line goes out of its way to keep from crossing another, as a
+ * share of how far apart its ends are: a short line that crosses a line
+ * reads better than a long loop round it.
+ */
+const DETOUR_SHARE = 0.3;
+
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
 const SEARCH_MARGIN = 40;
 
@@ -77,8 +84,10 @@ type EndChoice =
  * (see `search.ts`). Lines and labels keep out of the room round the
  * names of `areas`, boxes round the cards, as cards' clearance keeps them
  * off cards (see `areas.ts`); they may cross the boxes' edges anywhere
- * else. A step across another line costs `cross` (see `search.ts`). The
- * scene comes back with its content's top-left corner at (0, 0).
+ * else. A step across another line costs `cross` (see `search.ts`), or
+ * less for a short line, so no line goes far out of its way not to cross
+ * one (see `crossCost`). The scene comes back with its content's top-left
+ * corner at (0, 0).
  */
 export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea = never>(
   cards: readonly PlacedCard<C>[],
@@ -94,7 +103,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
   const obstacles = [...boxes, ...names];
   const grid = new Grid(boxes, loopsMargin(lines), names, areas);
   const ends = new LineEnds(grid, cards, lines, order);
-  const searcher = new Searcher(grid, quick, cross);
+  const searcher = new Searcher(grid, quick);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
   /** How far each line's ends must run straight out of their cards, for nudging: none known for a loop. */
@@ -170,7 +179,8 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
     // A decision loop's line back and the lines along the loop never cross when they can help it.
     const wall = new Set(crossesNot[i]!.flatMap((j) => grid.cellsAlong(routes[j]!)));
     const walled = wall.size === 0 ? [] : [{ lane, closed, walls: (cell: number) => wall.has(cell) }];
-    const search = (window: Window, keeps: Keeps) => searcher.route(from.terminals, to.terminals, window, keeps);
+    const crossing = crossCost(cross, from.terminals, to.terminals, grid);
+    const search = (window: Window, keeps: Keeps) => searcher.route(from.terminals, to.terminals, window, keeps, crossing);
     const near = windowRound(grid, [...from.terminals, ...to.terminals]);
     const everywhere = { i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 };
     let found: Found | undefined;
@@ -229,6 +239,21 @@ function rayInLane(grid: Grid, option: Option, lane: number): boolean {
 function straightRun({ port, seed }: Option): { cells: readonly number[]; level: boolean } {
   const run = [...port.ray, ...port.beyond];
   return { cells: run.slice(0, run.indexOf(seed) + 1), level: port.side === "left" || port.side === "right" };
+}
+
+/**
+ * What a step across another line costs one line's route: `cross`, but
+ * never more than DETOUR_SHARE of the fewest grid steps between where it
+ * may start and where it may end, nor less than without area boxes. A
+ * line then goes at most about that share of its length out of its way
+ * not to cross a line, however heavily crossings weigh in its picture.
+ */
+function crossCost(cross: number, starts: readonly Terminal[], goals: readonly Terminal[], grid: Grid): number {
+  let reach = Infinity;
+  for (const a of starts) {
+    for (const b of goals) reach = Math.min(reach, Math.abs(grid.column(a.cell) - grid.column(b.cell)) + Math.abs(grid.row(a.cell) - grid.row(b.cell)));
+  }
+  return Math.min(cross, Math.max(STEP_COSTS.cross, DETOUR_SHARE * reach));
 }
 
 /**

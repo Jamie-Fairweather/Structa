@@ -4,7 +4,8 @@
  * along a gap one grid step apart, bunched in its middle, however wide the
  * gap is. Once every line is routed, each gap's lanes, the places across
  * it where lines run along it, are moved apart to LANE, or as far as the
- * gap allows, keeping their order, so no two lines cross that didn't.
+ * gap allows, keeping their order, so no two lines cross that didn't, and
+ * each moving as little as that takes (see `apart`).
  *
  * A lane moves with every line on it, so the lines into one triangle stay
  * one tree. It never moves into a card's clearance, nor past a bend on
@@ -73,8 +74,8 @@ function joined(gaps: readonly Gap[]): Gap[] {
 }
 
 /**
- * Spreads the lanes along one gap across `axis` LANE apart, if they're
- * closer and can all move as far as they need to. When the room they, or
+ * Spreads the lanes along one gap across `axis` LANE apart, if any two are
+ * closer and they can all move as far as they need to. When the room they, or
  * any one of them, may move in is too narrow, nothing moves, and what comes
  * back is how much more room they'd need: else 0.
  */
@@ -86,17 +87,43 @@ function spread(gap: Gap, axis: "x" | "y", cards: readonly Box[], routes: Point[
   const lo = Math.ceil(Math.max(lanes[0]!.lo, gap.from + CARD_CLEARANCE) / step) * step;
   const hi = Math.floor(Math.min(lanes.at(-1)!.hi, gap.to - CARD_CLEARANCE) / step) * step;
   if (span > hi - lo) return Math.max(LANE, span - (hi - lo));
-  // Centred where the lanes are now, then moved inside their room as a whole, on the grid lines run on.
+  // Each lane moved as little as it can be; failing that, the lanes centred where they are now, moved inside their room as a whole.
   const middle = lanes.reduce((sum, lane) => sum + lane.at, 0) / lanes.length;
   const first = Math.min(Math.max(middle - span / 2, lo), hi - span);
+  const centred = lanes.map((_, i) => first + i * LANE);
+  const least = apart(lanes.map((lane) => lane.at), lo, hi);
+  let short = 0;
+  for (const wanted of [least, centred]) {
+    const at = placed(lanes, wanted, step);
+    if (typeof at !== "number" && moved(lanes, at, axis, routes, step)) return 0;
+    short = typeof at === "number" ? at : 0;
+  }
+  return short;
+}
+
+/**
+ * Where each lane goes, on the grid lines run on, as near `wanted` as its
+ * room lets it and LANE past the one before; or, when a lane is held back
+ * by its own bends, how much wider the gap needs to be for it.
+ */
+function placed(lanes: readonly Lane[], wanted: readonly number[], step: number): number[] | number {
   const at: number[] = [];
   for (const [i, lane] of lanes.entries()) {
     const [least, most] = lane.lo === lane.hi ? [lane.lo, lane.hi] : [Math.ceil(lane.lo / step) * step, Math.floor(lane.hi / step) * step];
-    const place = Math.max(Math.min(onGrid(first + i * LANE, step), most), least, i === 0 ? -Infinity : at[i - 1]! + LANE);
+    const place = Math.max(Math.min(onGrid(wanted[i]!, step), most), least, i === 0 ? -Infinity : at[i - 1]! + LANE);
     // A lane held back by its own bends: the gap needs to be as much wider as it falls short.
     if (place > most) return Math.max(LANE, Math.ceil((place - most) / step) * step);
     at.push(place);
   }
+  return at;
+}
+
+/**
+ * Moves each lane to `at`, changing `routes` in place, unless that makes
+ * its lines cross more, or run along another line: then they're left as
+ * they were. Whether they moved.
+ */
+function moved(lanes: readonly Lane[], at: readonly number[], axis: "x" | "y", routes: Point[][], step: number): boolean {
   const touched = [...new Set(lanes.flatMap((lane) => lane.runs.map(({ route }) => route)))];
   const before = touched.map((r) => routes[r]!.map((p) => ({ ...p })));
   const crossedBefore = crossingsWith(touched, routes);
@@ -107,8 +134,34 @@ function spread(gap: Gap, axis: "x" | "y", cards: readonly Box[], routes: Point[
       points[k + 1] = { ...points[k + 1]!, [axis]: at[i]! };
     }
   });
-  if (crossingsWith(touched, routes) > crossedBefore || overlapsOthers(lanes, at, axis, routes, step)) touched.forEach((r, i) => (routes[r] = before[i]!));
-  return 0;
+  if (crossingsWith(touched, routes) <= crossedBefore && !overlapsOthers(lanes, at, axis, routes, step)) return true;
+  touched.forEach((r, i) => (routes[r] = before[i]!));
+  return false;
+}
+
+/**
+ * Where lanes now at `at`, in order, go to be LANE apart, each as near
+ * where it is as it can be, all between `lo` and `hi`: lanes nearer each
+ * other than that move apart as a block, centred where they are, and a lane
+ * already far enough from the others stays where it is, so no line runs
+ * further out of its way than its neighbours need.
+ */
+function apart(at: readonly number[], lo: number, hi: number): number[] {
+  /** Lanes that move as one, LANE apart: how many, and where each is, less its place in the block in LANEs, all added up. */
+  type Block = { count: number; sum: number };
+  const blocks: Block[] = [];
+  // Where a block's first lane goes: as near as it can be to where its lanes are, on average, inside the room.
+  const start = ({ count, sum }: Block) => Math.min(Math.max(sum / count, lo), hi - (count - 1) * LANE);
+  for (const where of at) {
+    blocks.push({ count: 1, sum: where });
+    // A block that runs into the one before it joins it.
+    while (blocks.length > 1 && start(blocks.at(-2)!) + blocks.at(-2)!.count * LANE > start(blocks.at(-1)!)) {
+      const last = blocks.pop()!;
+      const before = blocks.pop()!;
+      blocks.push({ count: before.count + last.count, sum: before.sum + last.sum - last.count * before.count * LANE });
+    }
+  }
+  return blocks.flatMap((block) => Array.from({ length: block.count }, (_, k) => start(block) + k * LANE));
 }
 
 /** The grid line nearest `at`: lines run on grid lines `step` apart, from 0. */
