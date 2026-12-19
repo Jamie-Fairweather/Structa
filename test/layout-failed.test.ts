@@ -2,6 +2,8 @@ import type { ELK, ElkNode } from "elkjs/lib/elk-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, type StructaError } from "../src/index";
 import { rejection } from "./helpers/errors";
+import { placeBreaches } from "./helpers/places";
+import { svgDoc } from "./helpers/svg";
 
 // ELK is the one outside library in the pipeline. These tests wrap the real
 // engine at its loader and damage what it returns, to check that render()
@@ -9,7 +11,16 @@ import { rejection } from "./helpers/errors";
 const engine = vi.hoisted(() => ({
   damage: undefined as ((graph: ElkNode) => void) | undefined,
   failure: undefined as Error | undefined,
+  /** Thrown only for a graph that asks for a card in its first or last layer. */
+  layeredFailure: undefined as Error | undefined,
+  /** How many layouts have thrown `layeredFailure`. */
+  layeredThrows: 0,
 }));
+
+/** Whether any card in an ELK graph, at any depth, is asked to go in its first or last layer. */
+function layered(node: ElkNode): boolean {
+  return (node.children ?? []).some((child) => child.layoutOptions?.["elk.layered.layering.layerConstraint"] !== undefined || layered(child));
+}
 
 vi.mock("../src/layout/elk", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/layout/elk")>();
@@ -20,6 +31,10 @@ vi.mock("../src/layout/elk", async (importOriginal) => {
         ...elk,
         layout: async (graph, args) => {
           if (engine.failure) throw engine.failure;
+          if (engine.layeredFailure && layered(graph)) {
+            engine.layeredThrows++;
+            throw engine.layeredFailure;
+          }
           const result = await elk.layout(graph, args);
           engine.damage?.(result);
           return result;
@@ -32,6 +47,8 @@ vi.mock("../src/layout/elk", async (importOriginal) => {
 afterEach(() => {
   engine.damage = undefined;
   engine.failure = undefined;
+  engine.layeredFailure = undefined;
+  engine.layeredThrows = 0;
 });
 
 const compost = {
@@ -211,5 +228,36 @@ describe("render() when the layout engine misbehaves", () => {
     const error = await layoutFailure();
 
     expect(error.problems).toEqual([{ path: "$", message: "the layout engine failed: out of cheese", hint }]);
+  });
+
+  describe("with a card placed at an end of the flow", () => {
+    // Sieving comes straight after collecting, so ELK would put it beside the layering, above the turning; it's placed at the bottom.
+    const sieved = {
+      ...compost,
+      nodes: [
+        ...compost.nodes,
+        { id: "turn", label: "Turn the heap", shape: "step" },
+        { id: "sieve", label: "Sieve the compost", shape: "step", place: "bottom" },
+      ],
+      edges: [...compost.edges, { from: "layer", to: "turn" }, { from: "collect", to: "sieve" }],
+    };
+
+    it("lays out again without the layers when ELK throws on them, and still puts the card at its edge", async () => {
+      engine.layeredFailure = new Error("out of cheese");
+
+      const doc = await svgDoc(sieved);
+
+      expect(engine.layeredThrows).toBeGreaterThan(0);
+      expect(placeBreaches(doc, "sieve", "bottom")).toEqual([]);
+    });
+
+    it("fails with LAYOUT_FAILED when ELK throws without the layers too", async () => {
+      engine.failure = new Error("out of cheese");
+
+      const error = await rejection(render(sieved));
+
+      expect(error.code).toBe("LAYOUT_FAILED");
+      expect(error.problems).toEqual([{ path: "$", message: "the layout engine failed: out of cheese", hint }]);
+    });
   });
 });

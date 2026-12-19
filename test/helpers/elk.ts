@@ -1,7 +1,8 @@
 /**
  * ELK watched at its loader, the one place a test may fake it: the real
  * engine, wrapped so that it remembers where it put the cards of the last
- * diagram it laid out. A test file that needs it mocks the loader with it:
+ * diagram it laid out, and the layer each card was asked to go in. A test
+ * file that needs it mocks the loader with it:
  *
  *     vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
  *
@@ -23,8 +24,11 @@ export interface ElkLayout {
   readonly areas: readonly ElkBox[];
 }
 
-/** What ELK last laid out: none until it's laid one out. */
-const last: { layout?: ElkLayout } = {};
+/** What ELK last laid out, and the layers its cards were asked for: none until it's laid one out. */
+const last: { layout?: ElkLayout; layers?: readonly (string | undefined)[] } = {};
+
+/** ELK's option for the layer a card must go in: FIRST or LAST, at either end of the flow. */
+const LAYER = "elk.layered.layering.layerConstraint";
 
 /** The loader's module, with ELK wrapped to remember where each layout puts its cards and areas. */
 export function watchedElk(real: { createElk: () => ELK }): { createElk: () => ELK } {
@@ -34,6 +38,9 @@ export function watchedElk(real: { createElk: () => ELK }): { createElk: () => E
       return {
         ...elk,
         layout: async (graph, args) => {
+          const layers: (string | undefined)[] = [];
+          visitCards(graph, (node, c) => (layers[c] = node.layoutOptions?.[LAYER]));
+          last.layers = layers;
           const result = await elk.layout(graph, args);
           last.layout = layoutOf(result);
           return result;
@@ -50,21 +57,37 @@ export function elkLayout(): ElkLayout {
 }
 
 /**
- * Every card's and area's box in ELK's result. Cards are the nodes named
- * n0, n1, …, by their place in the list, and areas a0, a1, …, at any depth
- * inside the areas' boxes, every position relative to the root, as Structa
- * asks ELK for them.
+ * The layer each card was asked to go in, in ELK's last layout, the cards
+ * in the order they're drawn: "FIRST", "LAST", or none when ELK was free to
+ * choose.
+ */
+export function elkLayers(): readonly (string | undefined)[] {
+  if (!last.layers) throw new Error("ELK hasn't laid anything out: mock src/layout/elk with watchedElk in this test file");
+  return last.layers;
+}
+
+/**
+ * Every card's and area's box in ELK's result, every position relative to
+ * the root, as Structa asks ELK for them.
  */
 function layoutOf(root: ElkNode): ElkLayout {
   const cards: ElkBox[] = [];
   const areas: ElkBox[] = [];
-  const visit = (node: ElkNode) => {
-    for (const child of node.children ?? []) {
-      const [, kind, place] = /^([na])(\d+)$/.exec(child.id) ?? [];
-      if (kind) (kind === "n" ? cards : areas)[Number(place)] = { x: child.x!, y: child.y!, width: child.width!, height: child.height! };
-      visit(child);
-    }
-  };
-  visit(root);
+  const box = (node: ElkNode): ElkBox => ({ x: node.x!, y: node.y!, width: node.width!, height: node.height! });
+  visitCards(root, (node, c) => (cards[c] = box(node)), (node, a) => (areas[a] = box(node)));
   return { cards, areas };
+}
+
+/**
+ * Visits every card in an ELK graph, and every area, with its place in the
+ * list. Cards are the nodes named n0, n1, …, and areas a0, a1, …, at any
+ * depth inside the areas' boxes.
+ */
+function visitCards(node: ElkNode, card: (node: ElkNode, c: number) => void, area?: (node: ElkNode, a: number) => void): void {
+  for (const child of node.children ?? []) {
+    const [, kind, place] = /^([na])(\d+)$/.exec(child.id) ?? [];
+    if (kind === "n") card(child, Number(place));
+    if (kind === "a") area?.(child, Number(place));
+    visitCards(child, card, area);
+  }
 }

@@ -22,6 +22,19 @@ export const STEP_COSTS = { bend: 10, share: 6, cross: 9, hug: 0.5 } as const;
  */
 const QUICK_TRUST = 1.5;
 
+/**
+ * How many states a searcher's quick searches may look at, all told, before
+ * the rest weigh their guess ROUGH_TRUST times: they then take a few more
+ * bends, but look at far fewer points. Most drawings stay well under it.
+ * One whose lines run a long way round the cards, such as when many cards
+ * are placed at the picture's edges and spread it out, can have searches
+ * that each look at most of the picture, and would otherwise take many
+ * times as long to draw as the speed target allows. Counting states rather
+ * than time keeps the same input drawing the same way every time.
+ */
+const QUICK_LOOKS = 12_000_000;
+const ROUGH_TRUST = 6;
+
 /** One place a route may start or end: a grid point, the way the route runs there, and what using it costs. */
 export interface Terminal {
   readonly cell: number;
@@ -71,7 +84,8 @@ export class Searcher {
    * A search over `grid`. With `quick`, it trusts its guess of what a route
    * still costs more than the guess deserves: it then finds a route nearly
    * as cheap as the cheapest, after looking at far fewer grid points, which
-   * keeps big diagrams quick.
+   * keeps big diagrams quick; and once its searches have looked at
+   * QUICK_LOOKS states, it trusts the guess more still (see ROUGH_TRUST).
    */
   constructor(
     private readonly grid: Grid,
@@ -85,7 +99,13 @@ export class Searcher {
     this.stamps = new Uint32Array(states);
     this.goalStamps = new Uint32Array(grid.columns * grid.rows);
     this.trust = quick ? QUICK_TRUST : 1;
+    this.quick = quick;
   }
+
+  private readonly quick: boolean;
+
+  /** How many states its searches have looked at so far. */
+  private looked = 0;
 
   /** Which grid points are goals of the search under way: those marked with its stamp. */
   private readonly goalStamps: Uint32Array;
@@ -95,13 +115,15 @@ export class Searcher {
 
   /**
    * The cheapest route from one of `starts` to one of `goals` within
-   * `window`, or none: with a quick search, one nearly as cheap. A route
+   * `window`, or none: with a quick search, one nearly as cheap, or a little
+   * less so once the searcher has looked at QUICK_LOOKS states. A route
    * reaches a goal running the goal's way, or across it, turning there for
    * the cost of a bend; never against it.
    */
   route(starts: readonly Terminal[], goals: readonly Terminal[], window: Window, { lane, closed, walls }: Keeps): Found | undefined {
     const { grid } = this;
     const { columns } = grid;
+    const trust = this.quick && this.looked > QUICK_LOOKS ? ROUGH_TRUST : this.trust;
     const stamp = ++this.stamp;
     const heap = new Heap();
     const goalsAt = new Map<number, number[]>();
@@ -143,7 +165,7 @@ export class Searcher {
       this.cost[state] = start.cost;
       this.prev[state] = -1;
       startOf.set(state, k);
-      heap.push(start.cost + this.trust * ahead(start.cell), state);
+      heap.push(start.cost + trust * ahead(start.cell), state);
       offerGoals(start.cell, start.dir, state, start.cost);
     });
 
@@ -164,7 +186,8 @@ export class Searcher {
       const cell = state >> 2;
       const dir = (state & 3) as Dir;
       const cost = this.cost[state]!;
-      if (key > cost + this.trust * ahead(cell) + 1e-9) continue;
+      if (key > cost + trust * ahead(cell) + 1e-9) continue;
+      this.looked++;
       const i = cell % columns;
       const j = (cell - i) / columns;
       for (let turn = 0; turn < 4; turn++) {
@@ -193,7 +216,7 @@ export class Searcher {
         this.cost[nextState] = nextCost;
         this.prev[nextState] = state;
         // A closed point may end the route, but the route never runs on from it.
-        if (!stop) heap.push(nextCost + this.trust * ahead(to), nextState);
+        if (!stop) heap.push(nextCost + trust * ahead(to), nextState);
         offerGoals(to, next, nextState, nextCost);
       }
     }

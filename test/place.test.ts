@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { packed, type Direction } from "./helpers/compact";
+import { elkLayers } from "./helpers/elk";
 import { problems } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, placeBreaches } from "./helpers/places";
@@ -308,6 +309,38 @@ describe("a placed card's hint", () => {
     );
 
     expect(placeBreaches(await svgDoc(input), "water", "top")).toEqual([]);
+  });
+
+  it("asks ELK for the first layer at the start of the flow, and the last at its end, but for no layer beside the flow", async () => {
+    const input = shop(
+      [service("gate", { place: "top" }), service("till"), service("bins", { place: "bottom" }), service("bank", { place: "right" })],
+      [
+        { from: "gate", to: "till" },
+        { from: "till", to: "bins" },
+        { from: "till", to: "bank" },
+      ],
+    );
+
+    const doc = await svgDoc(input);
+
+    expect(elkLayers()).toEqual(["FIRST", undefined, "LAST", undefined]);
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
+  });
+
+  it("asks ELK for no layer at the top of its area's box when a line comes in from outside the box, which keeps its order", async () => {
+    const input = shop(
+      [service("bank"), service("kiosk", { area: "shop" }), service("till", { area: "shop", place: "top" })],
+      [
+        { from: "bank", to: "till" },
+        { from: "till", to: "kiosk" },
+      ],
+      { ...SHOP_AREAS, groupAreas: true },
+    );
+
+    const doc = await svgDoc(input);
+
+    expect(elkLayers()).toEqual([undefined, undefined, undefined]);
+    expect(placeBreaches(doc, "till", "top")).toEqual([]);
   });
 
   it("holds in its area's box against a line from a card outside the box, which isn't refused, though it is without the boxes", async () => {
