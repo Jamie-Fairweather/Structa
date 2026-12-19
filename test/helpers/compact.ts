@@ -1,7 +1,7 @@
 /**
  * Checks on pictures drawn by the compact layout: that a picture really was
- * packed, where its cards sit along the flow, and how its lines run beside
- * one another.
+ * packed, where its cards sit along the flow, how its lines run beside one
+ * another, and how far out of their way they go.
  */
 import type { Document } from "@xmldom/xmldom";
 import { expect } from "vitest";
@@ -115,4 +115,22 @@ export function blends(doc: Document): string[] {
       .filter((b) => a.status !== b.status && sharedStretch(a.route, b.route) > 1)
       .map((b) => `${a.id} (${a.status}) along ${b.id} (${b.status})`),
   );
+}
+
+/**
+ * Every line in a picture between two cards that runs more than `factor`
+ * times as far as the shortest right-angle route between its two ends, as
+ * if no card stood in its way, plus `margin` px: room to run out of its
+ * cards and round one in the way.
+ */
+export function detours(doc: Document, factor: number, margin: number): string[] {
+  return lines(doc).flatMap((line) => {
+    if (line.getAttribute("data-from") === line.getAttribute("data-to")) return [];
+    const { route } = lineParts(line);
+    // The route's corners' control points square it off, so its length is how far it runs across and down.
+    const length = route.slice(1).reduce((sum, p, k) => sum + Math.abs(p.x - route[k]!.x) + Math.abs(p.y - route[k]!.y), 0);
+    const [a, b] = [route[0]!, route.at(-1)!];
+    const shortest = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    return length > factor * shortest + margin ? [`${line.getAttribute("data-id")} runs ${Math.round(length)} px where ${Math.round(shortest)} would do`] : [];
+  });
 }

@@ -61,8 +61,11 @@ const MANY_CARDS = 150;
  * included, before it crosses a line. Lines between boxes run a long way
  * through the gaps between them, side by side, so they cross in bundles,
  * every line of one across every line of another, and those gaps leave
- * room to go round instead. Where going round makes the lines longer in
- * all than ELK's, they're drawn again crossing as freely as without boxes.
+ * room to go round instead. A short line goes only a little out of its
+ * way, though: a short line that crosses one or two reads better than a
+ * long loop round them (see `drawLines`). Where going round makes the lines
+ * longer in all than ELK's, they're drawn again crossing as freely as
+ * without boxes.
  */
 const BOXES_CROSS = 150;
 

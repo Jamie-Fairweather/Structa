@@ -305,3 +305,8 @@ export const HARD_RULES: readonly HardRule[] = [
   areaBoxesApart,
   readingOrderKept,
 ];
+
+/** Every hard rule a drawn picture breaks, by the rule's name: none, when it keeps them all. */
+export function breaches(doc: Document, input: object): Record<string, string[]> {
+  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc, input)] as const).filter(([, found]) => found.length > 0));
+}

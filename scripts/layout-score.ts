@@ -4,8 +4,9 @@
  * (large diagrams, each with areas drawn both as tags and as boxes) and every
  * example, with the built structa.mjs run with node, then measures each SVG:
  * its size, how much of it cards fill, how long and bent its lines are, how
- * often they cross or run through cards, and how often labels overlap. It
- * also times how long each one takes to draw, which is almost all layout.
+ * far out of their way they go, how often they cross or run through cards,
+ * and how often labels overlap. It also times how long each one takes to
+ * draw, which is almost all layout.
  *
  * The SVGs are left in dist/layout-score/ for looking at. `--save <file>`
  * writes the scores as JSON; `--compare <file>` shows each score beside the
@@ -26,6 +27,9 @@ const structa = join(root, "dist", "structa", "structa.mjs");
 const fixturesDir = join(root, "scripts", "layout-fixtures");
 const examplesDir = join(root, "examples");
 const outDir = join(root, "dist", "layout-score");
+
+/** The least a line's shortest route is taken to be when measuring its detour, in px: about two gaps between cards. */
+const SHORTEST_FLOOR = 100;
 
 /**
  * Run by node with a diagram's JSON file, the SVG file to write and the
@@ -84,6 +88,17 @@ interface Score {
   /** All lines' lengths together, in px. */
   readonly lineLength: number;
   readonly longestLine: number;
+  /**
+   * The worst detour: of every line between two cards, the most times
+   * longer it is than the shortest right-angle route between its two ends,
+   * leaving cards out of the way (see `detours`). 1 when every line takes a
+   * shortest route.
+   */
+  readonly detour: number;
+  /** The most any one line between two cards is longer than that shortest route, in px. */
+  readonly worstExtra: number;
+  /** How much longer all lines between two cards are in all than their shortest routes, in px. */
+  readonly extraLength: number;
   /** Corners in the lines' routes, each drawn rounded. */
   readonly bends: number;
   /** Places where two lines cross. */
@@ -103,6 +118,9 @@ const COLUMNS: readonly { readonly key: keyof Score; readonly title: string; rea
   { key: "areaFill", title: "area fill %", higherIsBetter: true },
   { key: "lineLength", title: "line length" },
   { key: "longestLine", title: "longest line" },
+  { key: "detour", title: "detour" },
+  { key: "worstExtra", title: "worst extra" },
+  { key: "extraLength", title: "extra length" },
   { key: "bends", title: "bends" },
   { key: "crossings", title: "crossings" },
   { key: "throughCards", title: "through cards" },
@@ -204,6 +222,7 @@ function score(doc: Document): Score {
 
   const cardArea = cards.reduce((sum, card) => sum + card.box.width * card.box.height, 0);
   const lengths = lines.map((line) => segmentsOf(line.route).reduce((sum, s) => sum + Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y), 0));
+  const detoured = detours(lines, lengths);
   const areaFill =
     areaBoxes.length === 0
       ? undefined
@@ -234,11 +253,34 @@ function score(doc: Document): Score {
     ...(areaFill === undefined ? {} : { areaFill }),
     lineLength: Math.round(lengths.reduce((sum, n) => sum + n, 0)),
     longestLine: Math.round(Math.max(0, ...lengths)),
+    ...detoured,
     bends: lines.reduce((sum, line) => sum + line.corners, 0),
     crossings,
     throughCards,
     labelOverlaps,
     labelDistance: Math.round(labelDistances.reduce((sum, n) => sum + n, 0) / Math.max(1, labelDistances.length)),
+  };
+}
+
+/**
+ * How far out of their way lines go. A line's shortest route is the
+ * shortest right-angle route between its two ends, as if no card stood in
+ * the way: how far apart they are across plus how far down, but never less
+ * than SHORTEST_FLOOR, so a line between two cards close together isn't
+ * counted as a big detour for the few steps it takes to turn. A line from a
+ * card to itself must loop out and back, so it isn't counted.
+ */
+function detours(lines: readonly { from: string | null; to: string | null; route: readonly Point[] }[], lengths: readonly number[]): Pick<Score, "detour" | "worstExtra" | "extraLength"> {
+  const measured = lines.flatMap((line, i) => {
+    if (line.from === line.to || line.route.length < 2) return [];
+    const [a, b] = [line.route[0]!, line.route.at(-1)!];
+    const shortest = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    return [{ ratio: lengths[i]! / Math.max(shortest, SHORTEST_FLOOR), extra: Math.max(0, lengths[i]! - shortest) }];
+  });
+  return {
+    detour: Math.round(10 * Math.max(1, ...measured.map((m) => m.ratio))) / 10,
+    worstExtra: Math.round(Math.max(0, ...measured.map((m) => m.extra))),
+    extraLength: Math.round(measured.reduce((sum, m) => sum + m.extra, 0)),
   };
 }
 
