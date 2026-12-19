@@ -458,8 +458,7 @@ const PLACE_DESCRIPTION =
   "nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. " +
   "Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and " +
   'dependencies) still do, so going down a card such a line comes into can\'t be "top", nor one it leaves "bottom" (going right, "left" and ' +
-  '"right"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area; and cards placed at edges must keep that ' +
-  'order together. An object such as {"below": "<id>"} ' +
+  '"right"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area. An object such as {"below": "<id>"} ' +
   "puts the card next to another instead";
 
 /** A card's place field, shared by every type of node. */
@@ -478,9 +477,6 @@ interface CheckedPlaced {
   readonly shape?: string;
   readonly about?: string;
 }
-
-/** The lines along the flow between a diagram's nodes, and which cards each card leads to along them (see `flowLines`). */
-type FlowLines = ReturnType<typeof flowLines>;
 
 /**
  * The lines along the flow between a diagram's nodes, as `orderOf` orders
@@ -627,89 +623,7 @@ function placeProblems(checked: Fields, orderOf: (edge: Fields) => OrderedEnds |
       break;
     }
   }
-
-  // Last, the cards placed at edges together: each, in the order the nodes are listed, with the lines and the cards placed before it.
-  const refused = new Set(found.map(({ card }) => card));
-  const because = inWords(nodes, direction, new Map());
-  const kept: PlacedOnFlow[] = [];
-  for (const placed of placedOnFlow(checked, direction)) {
-    if (refused.has(placed.card)) continue;
-    if (!flowLevels(nodes, lines, reachedFrom, [...kept, placed]).goesRound()) {
-      kept.push(placed);
-      continue;
-    }
-    // Some card in its frame lies before it at the start, or after it at the end, through the lines and the cards placed before it.
-    const { card: x, atStart, area, inFrame } = placed;
-    const levels = flowLevels(nodes, lines, reachedFrom, kept);
-    const ways = nodes.flatMap((_, c) => {
-      const way = inFrame(c) ? (atStart ? levels.furthest(c, x) : levels.furthest(x, c)) : undefined;
-      return way && way.rise >= 1 ? [{ c, way }] : [];
-    });
-    const place = nodes[x]!.place as string;
-    const edge = area === undefined ? `the ${place}` : `the ${place} of its area ${JSON.stringify(area)}`;
-    const why = ways.length === 0 ? "" : `: the lines and the cards placed at edges before it put ${name(ways[0]!.c)} ${atStart ? before : after} it, as ${because(ways[0]!.way)}`;
-    const hint = `remove "place" from ${name(x)}, or from a card placed at an edge that it clashes with: lines along the flow keep their order`;
-    found.push({ card: x, problem: { path: `nodes[${x}].place`, message: `can't put ${name(x)} at ${edge}${why}`, hint } });
-  }
-  return found.sort((a, b) => a.card - b.card);
-}
-
-/**
- * The levels along the flow that the lines put cards at, and the cards
- * `placed` at the edge the flow starts or ends at, as `FlowLevels`
- * reasons about them. Lines that close a loop may run back, so they don't
- * count. Each frame's first or last level is a point: every card in the
- * frame is at or after the first, at or before the last, and each card
- * placed at that edge is at it.
- */
-function flowLevels(nodes: readonly CheckedPlaced[], lines: FlowLines["lines"], reachedFrom: FlowLines["reachedFrom"], placed: readonly PlacedOnFlow[]): FlowLevels {
-  const levels = new FlowLevels(nodes.length);
-  for (const { k, first, then } of lines) if (!reachedFrom(then).has(first)) levels.step(first, then, 1, { kind: "line", k, first, then });
-  const frames = new Map<string, PlacedOnFlow[]>();
-  for (const one of placed) {
-    const key = `${one.atStart}:${one.area ?? ""}`;
-    frames.set(key, [...(frames.get(key) ?? []), one]);
-  }
-  for (const together of frames.values()) {
-    const edge = levels.point();
-    const { atStart, inFrame } = together[0]!;
-    const cards = together.map(({ card }) => card);
-    for (const { card } of together) (atStart ? levels.step(card, edge, 0, { kind: "edge", card }) : levels.step(edge, card, 0, { kind: "edge", card }));
-    nodes.forEach((_, c) => {
-      if (!cards.includes(c) && !inFrame(c)) return;
-      if (atStart) levels.step(edge, c, 0, { kind: "frame" });
-      else levels.step(c, edge, 0, { kind: "frame" });
-    });
-  }
-  return levels;
-}
-
-/**
- * The reasons along a way between two cards' levels, in words, each once:
- * the lines, the cards placed at edges, and the cards placed next to
- * others, as `hints` holds them.
- */
-function inWords(nodes: readonly CheckedPlaced[], direction: Direction, hints: ReadonlyMap<number, NextToHint>): (way: Way) => string {
-  const name = (i: number) => JSON.stringify(nodes[i]!.id);
-  const ahead = direction === "down" ? "above" : "left of";
-  const said = (why: Reason): string | undefined => {
-    switch (why.kind) {
-      case "line":
-        return `edges[${why.k}] puts ${name(why.first)} ${ahead} ${name(why.then)}`;
-      case "next to": {
-        const hint = hints.get(why.card)!;
-        return `${name(hint.card)} is ${sideWords(hint.side)} ${name(hint.of)}`;
-      }
-      case "edge":
-        return `${name(why.card)} is placed at the ${nodes[why.card]!.place as string}`;
-      case "frame":
-        return undefined;
-    }
-  };
-  return (way) => {
-    const words = [...new Set(way.why.flatMap((why) => said(why) ?? []))];
-    return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
-  };
+  return found;
 }
 
 /** A card's hint to sit next to another, by the two cards' places in the list. */
@@ -865,25 +779,66 @@ const nextToRule =
 
 /**
  * The levels along the flow that the lines and the cards placed at edges
- * put cards at, as `FlowLevels` reasons about them (see `flowLevels`),
- * with the hints to sit next to another card added one at a time: `clash`
- * says why one can't hold beside those already added, in words, and `add`
- * adds one that can. Cards placed at edges that `placeRule` refuses don't
- * count, so those that do never break the order together.
+ * put cards at, as `FlowLevels` reasons about them, with the hints to sit
+ * next to another card added one at a time: `clash` says why one can't
+ * hold beside those already added, in words, and `add` adds one that can.
+ * Lines that close a loop may run back, so they don't count, nor do cards
+ * placed at edges that `placeRule` refuses. Should the cards placed at
+ * edges together break the order, which `placeRule` doesn't look for,
+ * they're left out too, so only the lines and the hints are weighed.
  */
 function hintLevels(checked: Fields, orderOf: (edge: Fields) => OrderedEnds | undefined, direction: Direction, hints: ReadonlyMap<number, NextToHint>) {
   const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
   const { lines, reachedFrom } = flowLines(nodes, (checked.edges ?? []) as readonly Fields[], orderOf);
   const refused = new Set(placeProblems(checked, orderOf).map(({ card }) => card));
-  const levels = flowLevels(
-    nodes,
-    lines,
-    reachedFrom,
-    placedOnFlow(checked, direction).filter(({ card }) => !refused.has(card)),
-  );
+  const build = (edges: boolean) => {
+    const levels = new FlowLevels(nodes.length);
+    for (const { k, first, then } of lines) if (!reachedFrom(then).has(first)) levels.step(first, then, 1, { kind: "line", k, first, then });
+    if (!edges) return levels;
+    // Each frame's first or last level is a point: every card in the frame is at or after the first, at or before the last.
+    const frames = new Map<string, PlacedOnFlow[]>();
+    for (const placed of placedOnFlow(checked, direction)) {
+      if (refused.has(placed.card)) continue;
+      const key = `${placed.atStart}:${placed.area ?? ""}`;
+      frames.set(key, [...(frames.get(key) ?? []), placed]);
+    }
+    for (const placed of frames.values()) {
+      const edge = levels.point();
+      const { atStart, inFrame } = placed[0]!;
+      const cards = placed.map(({ card }) => card);
+      for (const { card } of placed) (atStart ? levels.step(card, edge, 0, { kind: "edge", card }) : levels.step(edge, card, 0, { kind: "edge", card }));
+      nodes.forEach((_, c) => {
+        if (!cards.includes(c) && !inFrame(c)) return;
+        if (atStart) levels.step(edge, c, 0, { kind: "frame" });
+        else levels.step(c, edge, 0, { kind: "frame" });
+      });
+    }
+    return levels;
+  };
+  const withEdges = build(true);
+  const levels = withEdges.goesRound() ? build(false) : withEdges;
+
   const name = (i: number) => JSON.stringify(nodes[i]!.id);
   const [ahead, behind, level] = direction === "down" ? ["above", "below", "beside"] : ["left of", "right of", "level with"];
-  const because = inWords(nodes, direction, hints);
+  const said = (why: Reason): string | undefined => {
+    switch (why.kind) {
+      case "line":
+        return `edges[${why.k}] puts ${name(why.first)} ${ahead} ${name(why.then)}`;
+      case "next to": {
+        const hint = hints.get(why.card)!;
+        return `${name(hint.card)} is ${sideWords(hint.side)} ${name(hint.of)}`;
+      }
+      case "edge":
+        return `${name(why.card)} is placed at the ${nodes[why.card]!.place as string}`;
+      case "frame":
+        return undefined;
+    }
+  };
+  /** The reasons along a way, in words, each once. */
+  const because = (way: Way) => {
+    const words = [...new Set(way.why.flatMap((why) => said(why) ?? []))];
+    return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+  };
   return {
     /**
      * Why card `card` can't sit `rise` levels after card `of`: one level

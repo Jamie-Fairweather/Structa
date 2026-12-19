@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { packed, type Direction } from "./helpers/compact";
 import { elkLayers } from "./helpers/elk";
-import { render } from "../src/index";
-import { problems, rejection } from "./helpers/errors";
+import { problems } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
 import { cardById, outlineBox, svgDoc } from "./helpers/svg";
@@ -239,8 +238,9 @@ describe("a placed card's hint", () => {
     ]);
   });
 
-  it("is refused when it and a card placed before it can't both hold, through lines between their area boxes, and either alone holds", async () => {
-    // The mower at the bottom of the shed comes after the hose, which comes after the trays, and the seeds at the top of the greenhouse before them.
+  it("holds beside a card placed in another area box, when lines join the two boxes both ways and one of them runs back", async () => {
+    // The mower at the bottom of the shed leads to the seeds at the top of the greenhouse, and the trays in the greenhouse lead back to the hose in the shed.
+    // One box can't come both before and after the other, so ELK turns one of those lines round, and that line may run back.
     const garden = (mower: unknown, seeds: unknown) =>
       services(
         [
@@ -262,18 +262,8 @@ describe("a placed card's hint", () => {
         },
       );
 
-    expect(await problems(garden("bottom", "top"))).toEqual([
-      {
-        path: "nodes[2].place",
-        message:
-          'can\'t put "seeds" at the top of its area "greenhouse": the lines and the cards placed at edges before it put "trays" above it, ' +
-          'as edges[1] puts "trays" above "hose", "mower" is placed at the bottom and edges[0] puts "mower" above "seeds"',
-        hint: 'remove "place" from "seeds", or from a card placed at an edge that it clashes with: lines along the flow keep their order',
-      },
-    ]);
-    const error = await rejection(render(garden("bottom", "top")));
-    expect(error.message).toContain('"seeds"');
     for (const [mower, seeds] of [
+      ["bottom", "top"],
       ["bottom", undefined],
       [undefined, "top"],
       ["bottom", "left"],
