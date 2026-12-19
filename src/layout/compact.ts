@@ -11,12 +11,12 @@ import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
 import { routeLength } from "./geometry";
 import { layoutFailed } from "./elk-stage/read";
-import { edgesOf, hintsHold, keptAtEdges, noteOwners } from "./hints";
+import { edgesOf, hintsHold, keptAtEdges, noteOwners, type BoxPlan } from "./hints";
 import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
-import { nextToHolds, PUSHED, rootsOf, UNPUSHED } from "./next-to";
+import { ELK_SLACK, nextToHolds, rootsOf } from "./next-to";
 import { noteBlocks } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
@@ -103,10 +103,10 @@ interface Drawer<L, A extends LayoutArea> {
 
 /**
  * Whether every placement hint holds in a picture: at the edges, and next
- * to other cards, as far apart as their gap and `slack` more (see
- * `nextToHolds`).
+ * to other cards, with `slack`, as far apart as their gap and `slack` more
+ * (see `nextToHolds`).
  */
-function allHintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, slack: number): boolean {
+function allHintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, slack?: number): boolean {
   return hintsHold(scene) && nextToHolds({ ...scene, lines: scene.lines.map(({ line }) => line) }, slack);
 }
 
@@ -163,15 +163,17 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * and ELK's arrangement is drawn round with its placed cards moved out to
  * their edges. Cards placed next to others are packed in one block with
  * them (see `next-to.ts`), and ELK's arrangement is drawn round that way
- * too.
+ * too. With area boxes, packing keeps the lines and steps the hints need
+ * it to, `plan` (see `hintsInBoxes`).
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
   direction: Direction,
   frame: Frame,
+  plan: BoxPlan = { turned: arranged.lines.map(() => false), steps: [] },
   backBeside = false,
 ): Scene<C, L, A> {
-  const order = readingOrder(arranged, direction, backBeside);
+  const order = readingOrder(arranged, direction, plan, backBeside);
   const few = arranged.cards.length <= FEW_CARDS;
   const lines = arranged.lines.map(({ line }) => line);
   const loops = decisionLoops(arranged.cards, lines, order);
@@ -215,7 +217,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
     ),
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
-  const elkBreaks = hinted && !allHintsHold(arranged, UNPUSHED);
+  const elkBreaks = hinted && !allHintsHold(arranged, boxes ? ELK_SLACK : undefined);
   const kept = (cards: readonly PlacedCard<C>[]) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
@@ -328,7 +330,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     const drawn = drawLines(placed, lines, order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
-      if ((hinted && !allHintsHold(scene, PUSHED)) || !inOrder(scene, steady, order.direction)) return undefined;
+      if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
     if (drawn.kind === "failed") return undefined;

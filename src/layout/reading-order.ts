@@ -6,8 +6,10 @@
 import type { Box } from "../geometry";
 import type { Direction } from "../input";
 import { boxOf } from "./geometry";
-import { hintsInBoxes, LEEWAY, orderedLines, turnedRound } from "./hints";
-import type { LayoutArea, LayoutCard, LayoutLine, Scene } from "./model";
+import type { BoxStep } from "../input";
+import { LEEWAY, orderedLines, turnedRound, type BoxPlan } from "./hints";
+import type { LayoutCard, LayoutLine, Scene } from "./model";
+import { labelGaps, plainGap } from "./packing/gaps";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
 export interface Ordered {
@@ -19,7 +21,8 @@ export interface Ordered {
    * first card's end before its block's end and the other card's start
    * after its block's start. The two blocks may come that much nearer
    * along the flow than two cards would, as long as the cards keep their
-   * order. None for cards.
+   * order. Less than none for a step that keeps two cards further apart
+   * than a line would (see `ReadingOrder.steps`). None for cards.
    */
   readonly inset?: number;
 }
@@ -37,9 +40,11 @@ export interface ReadingOrder {
   readonly back?: readonly boolean[];
   /**
    * Two cards in an area's box kept one before the other along the flow,
-   * though no line joins them, so that the box reaches where placement
-   * hints need it (see `hintsInBoxes`): packing keeps each as it keeps a
-   * line's cards in order. None when there are none.
+   * though no line joins them, so that the box stretches as far as
+   * placement hints need it to (see `hintsInBoxes`): packing keeps each as
+   * it keeps a line's cards in order, as many levels apart as the step
+   * asks, each level as long as the longest card and the widest gap. None
+   * when there are none.
    */
   readonly steps?: readonly Ordered[];
 }
@@ -54,23 +59,18 @@ export interface ReadingOrder {
  * and so may a line from a card to itself. So does a line that a
  * placement hint turns round, closing a loop at a card placed at the edge
  * the flow starts or ends at, or with area boxes, a loop of boxes and cards
- * that the hints need it to run back round (see `hints.ts`). With area
- * boxes, the hints may need steps inside the boxes too. With `backBeside`,
+ * that the hints need it to run back round, as `plan` says (see
+ * `hintsInBoxes`). With area boxes, the hints may need steps inside the
+ * boxes too, which `plan` gives. With `backBeside`,
  * the lines that run back against the flow are marked to meet their cards
  * on the sides across it when they can.
  */
-export function readingOrder(scene: Scene<LayoutCard, LayoutLine, Pick<LayoutArea, "id" | "parent">>, direction: Direction, backBeside = false): ReadingOrder {
+export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, plan: BoxPlan, backBeside = false): ReadingOrder {
   const { cards } = scene;
   const [layoutCards, layoutLines] = [cards.map(({ card }) => card), scene.lines.map(({ line }) => line)];
   const atEdges = turnedRound(layoutCards, layoutLines, direction);
-  const inBoxes = hintsInBoxes(
-    layoutCards,
-    layoutLines,
-    scene.areas.map(({ area }) => area),
-    direction,
-  );
-  const turned = atEdges.map((turn, i) => turn || inBoxes.turned[i]!);
-  const steps = inBoxes.steps.length > 0 ? { steps: inBoxes.steps } : {};
+  const turned = atEdges.map((turn, i) => turn || plan.turned[i]!);
+  const steps = plan.steps.length > 0 ? { steps: stepsApart(plan.steps, layoutCards, layoutLines, direction) } : {};
   // A note's connector is an aside: it says nothing about where its cards go.
   const loose = (line: LayoutLine) => line.free || line.from === line.to || cards[line.from]!.card.note || cards[line.to]!.card.note;
   const kept = scene.lines.map(({ line }, i): Ordered | undefined => {
@@ -81,6 +81,21 @@ export function readingOrder(scene: Scene<LayoutCard, LayoutLine, Pick<LayoutAre
   });
   if (!backBeside) return { direction, kept, ...steps };
   return { direction, kept, ...steps, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
+}
+
+/**
+ * The steps `steps` inside area boxes as packing keeps them: each its first
+ * card before its other, as many levels apart as it asks, each level after
+ * the first as long as the longest card along the flow and the widest gap
+ * between two cards, so the box stretches at least as far as the cards and
+ * gaps outside it that it sits beside.
+ */
+function stepsApart(steps: readonly BoxStep[], cards: readonly LayoutCard[], lines: readonly LayoutLine[], direction: Direction): Ordered[] {
+  const axis = direction === "down" ? "y" : "x";
+  const plain = plainGap(lines);
+  const gap = Math.max(plain[axis], ...labelGaps(lines, cards.length, plain).flatMap((gaps) => [...gaps.values()].map((g) => g[axis])));
+  const level = Math.max(...cards.map((card) => (axis === "y" ? card.height : card.width))) + gap;
+  return steps.map(({ first, then, rise }) => ({ first, then, ...(rise > 1 ? { inset: -(rise - 1) * level } : {}) }));
 }
 
 /**

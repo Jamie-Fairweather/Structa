@@ -8,7 +8,7 @@ import type { Direction } from "../../input";
 import { createElk } from "../elk";
 import { boxOf, nameRoom, overlaps, segmentBox } from "../geometry";
 import type { Graph, LayoutArea, LayoutCard, LayoutLine, Scene } from "../model";
-import { hintsInBoxes, layerConstraints, orderedLines } from "../hints";
+import { layerConstraints, orderedLines } from "../hints";
 import { GROUPED, type LayoutProfile } from "../profiles";
 import { alongFlow } from "../reading-order";
 import { againstFlow, buildGraph, ELK_DIRECTION, sharedPorts, type Ends } from "./graph";
@@ -53,15 +53,16 @@ export async function elkStage<C extends LayoutCard, L extends LayoutLine, A ext
   graph: Graph<C, L, A>,
   profile: LayoutProfile,
   direction: Direction,
+  turned: readonly boolean[] = graph.lines.map(() => false),
 ): Promise<Scene<C, L, A>> {
   const ports = graph.lines.some((line) => line.ports);
   // The areas, by their place in the list, with everything in them beside their names.
   const beside = new Set<number>();
   // Without ports there's no side rule, so no pass 1, and each pass lays out afresh.
-  let scene = ports ? await run(graph, profile, direction, { sides: graph.lines.map(() => PROVISIONAL), beside }) : undefined;
+  let scene = ports ? await run(graph, profile, direction, { sides: graph.lines.map(() => PROVISIONAL), beside, turned }) : undefined;
   let sides = scene ? pickSides(graph.lines, scene, direction) : [];
   for (let pass = ports ? 2 : 1; ; pass++) {
-    const next = await run(graph, profile, direction, { sides, earlier: scene, beside });
+    const next = await run(graph, profile, direction, { sides, earlier: scene, beside, turned });
     const near = nearNames(next).filter((i) => !beside.has(i));
     const again = ports ? pickSides(graph.lines, next, direction, sides) : sides;
     const held = again.every((s, i) => s.from === sides[i]!.from && s.to === sides[i]!.to);
@@ -143,13 +144,15 @@ interface Pass<C> {
   readonly sides?: readonly Sides[];
   readonly earlier?: Scene<C, unknown, unknown>;
   readonly beside: ReadonlySet<number>;
+  /** By each line's index, whether the placement hints turn it round, with area boxes (see `hintsInBoxes`). */
+  readonly turned: readonly boolean[];
 }
 
 /**
  * One ELK layout pass. With area boxes and placement hints, the layout
- * picks which line of each loop runs back (see `hintsInBoxes`); when ELK
- * runs one of those with the flow, it's laid out again, given those lines
- * the other way round.
+ * picks which line of each loop runs back, `pass.turned` (see
+ * `hintsInBoxes`); when ELK runs one of those with the flow, it's laid out
+ * again, given those lines the other way round.
  */
 async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
@@ -160,7 +163,7 @@ async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutA
   // Inside area boxes ELK keeps each box's cards together, and free lines choosing their way only spread the boxes out.
   const against = againstFlow(graph.lines, graph.cards.length, graph.areas.length === 0);
   const scene = await runWith(graph, profile, direction, pass, against);
-  const { turned } = hintsInBoxes(graph.cards, graph.lines, graph.areas, direction);
+  const { turned } = pass;
   if (!ranWithFlow(scene, direction).some((ran, i) => ran && turned[i])) return scene;
   return runWith(
     graph,

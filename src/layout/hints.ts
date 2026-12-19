@@ -25,7 +25,7 @@
  * where the hints need it (see `hintsInBoxes`).
  */
 import type { Box } from "../geometry";
-import { areaChains, boxesForHints, riseOf, type BoxStep, type Direction, type Place } from "../input";
+import { areaChains, HintLevels, lineKinds, riseOf, type BoxStep, type Direction, type Place } from "../input";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, Scene } from "./model";
 
@@ -127,30 +127,48 @@ export function turnedRound(cards: readonly LayoutCard[], lines: readonly Layout
 }
 
 /**
+ * What the hints ask of the layout in a picture with area boxes: which
+ * lines along the flow, by their index, it turns round, and which steps
+ * packing keeps inside the boxes (see `HintLevels.steps`).
+ */
+export interface BoxPlan {
+  readonly turned: readonly boolean[];
+  readonly steps: readonly BoxStep[];
+}
+
+/**
  * What the hints ask of the layout in a picture with area boxes `areas`,
- * as validation weighed them (see `boxesForHints`). Which lines along the
- * flow, by their index, they turn round: lines round a loop of blocks,
- * such as two boxes joined both ways, that the hints need to run back. ELK
- * breaks such a loop by turning one of its lines round, but which one is
- * up to it, and validation lets the hints hold whichever runs back; so the
- * lines that would break a hint run back, whatever ELK did. And the steps
- * packing keeps inside the boxes, each card first before the other along
- * the flow, so that each box reaches where the hints need it: a box is
- * packed knowing only what's inside it. Neither without boxes, or without
- * hints.
+ * as validation weighed them (see `hint-levels.ts`), worked out once for
+ * the ELK stage and packing. Lines round a loop, of cards or of blocks,
+ * don't count when hints are weighed, as one line of each loop runs back;
+ * but ELK, which breaks the loops, keeps the others in order, and may keep
+ * the very ones the hints need to run back. So the layout breaks the loops
+ * itself, of cards or of blocks, such as two boxes joined both ways: each
+ * line round one, in order, runs with the flow unless it would close a loop of blocks
+ * in its frame with the lines run with the flow so far, or break something
+ * beside the kept lines, the cards placed at edges, every hint and those
+ * lines; then it's turned round (see `HintLevels.settle`), and ELK is laid
+ * out again should it run that line with the flow. Validation refuses a
+ * hint that leaves a line stuck, so every loop is broken and every hint
+ * kept. And a box is packed knowing only what's inside it, so packing
+ * keeps steps inside the boxes, each card first before the other along the
+ * flow, so that each box stretches as far as the hints need it to. Neither
+ * without boxes, or without hints and cards placed at edges; and no line is
+ * turned when none closes a loop.
  */
 export function hintsInBoxes(
   cards: readonly LayoutCard[],
   lines: readonly LayoutLine[],
   areas: readonly Pick<LayoutArea, "id" | "parent">[],
   direction: Direction,
-): { turned: boolean[]; steps: BoxStep[] } {
+): BoxPlan {
   const turned = lines.map(() => false);
   if (areas.length === 0 || !cards.some((card) => card.place !== undefined || card.nextTo !== undefined)) return { turned, steps: [] };
   const chains = areaChains(
     areas,
     cards.map(({ area }) => area),
   );
+  if (chains.every((chain) => chain.length === 0)) return { turned, steps: [] };
   const ordered = orderedLines(cards, lines);
   const flow = { direction, chains, lines: ordered.flatMap((o, k) => (o ? [{ k, ...o }] : [])) };
   const axis = flowAxis(direction);
@@ -159,11 +177,14 @@ export function hintsInBoxes(
     return edge && !note && edge.axis === axis ? [{ card, atStart: !edge.far, area: chains[card]!.at(-1) }] : [];
   });
   const hints = cards.flatMap(({ nextTo }, card) => (nextTo ? [{ card, of: nextTo.of, rise: riseOf(nextTo.side, direction) }] : []));
-  const plan = boxesForHints(flow, placed, hints);
-  plan.turned.forEach((turn, i) => {
+  const levels = new HintLevels(flow, lineKinds(flow), placed, hints);
+  for (const hint of hints) if (levels.holds(hint)) levels.add(hint);
+  if (!levels.breaksLoops) return { turned, steps: levels.steps() };
+  const settled = levels.settle();
+  settled.turned.forEach((turn, i) => {
     if (turn) turned[flow.lines[i]!.k] = true;
   });
-  return { turned, steps: plan.steps };
+  return { turned, steps: settled.settled.steps() };
 }
 
 function edgeOf(card: Pick<LayoutCard, "place">): Edge | undefined {

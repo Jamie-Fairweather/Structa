@@ -3,7 +3,7 @@ import { packed, type Direction } from "./helpers/compact";
 import { elkLayers } from "./helpers/elk";
 import { problems } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
-import { allPlaceBreaches, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
+import { allPlaceBreaches, drawsKeepingAll, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
 import { cardById, outlineBox, svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -230,10 +230,7 @@ describe("a placed card's hint", () => {
       { ...SHOP_AREAS, groupAreas: true },
     );
 
-    const doc = await hardRulesDoc(input);
-
-    expect(allPlaceBreaches(doc, input)).toEqual([]);
-    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+    await drawsKeepingAll(input);
   });
 
   it("holds beside a card placed in another area box, when lines join the two boxes both ways and one of them runs back", async () => {

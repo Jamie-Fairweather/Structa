@@ -17,18 +17,19 @@
  * always found.
  */
 
-/**
- * Why a step holds: a line, a card placed next to another, a card placed
- * at an edge, the frame such a card is at the edge of, or an area's box,
- * which moves as one block, from a card a line comes into it at to one a
- * line leaves it from (see `hint-levels.ts`).
- */
+/** Why a step holds: a line, a card placed next to another, a card placed at an edge, or the frame such a card is at the edge of. */
 export type Reason =
   | { readonly kind: "line"; readonly k: number; readonly first: number; readonly then: number }
   | { readonly kind: "next to"; readonly card: number }
   | { readonly kind: "edge"; readonly card: number }
-  | { readonly kind: "frame" }
-  | { readonly kind: "box"; readonly area: string; readonly entry: number; readonly exit: number };
+  | { readonly kind: "frame" };
+
+/** A card's hint to sit next to another: `rise` levels after it, one after, one before for -1, or level with it for 0. */
+export interface LevelHint {
+  readonly card: number;
+  readonly of: number;
+  readonly rise: number;
+}
 
 /** A step from one point to another: the other lies at least `rise` levels further along the flow. */
 interface Step {
@@ -70,6 +71,29 @@ export class FlowLevels {
     const copy = new FlowLevels(this.steps.length);
     this.steps.forEach((steps, at) => copy.steps[at]!.push(...steps));
     return copy;
+  }
+
+  /** Whether a hint can be added: nothing already puts its card further than `rise` levels after the other, or before it. */
+  holds({ card, of, rise }: LevelHint): boolean {
+    return this.clash({ card, of, rise }) === undefined;
+  }
+
+  /**
+   * Why a hint can't be added: the furthest way that already puts its card
+   * more than `rise` levels after the other, `after`, or puts it before the
+   * other by more than that, `before`. None when it can.
+   */
+  clash({ card, of, rise }: LevelHint): { after: Way } | { before: Way } | undefined {
+    const after = this.furthest(of, card);
+    if (after && after.rise > rise) return { after };
+    const before = this.furthest(card, of);
+    return before && before.rise > -rise ? { before } : undefined;
+  }
+
+  /** Puts card `card` `rise` levels after card `of`, and no more, as a hint to sit next to it asks. */
+  addNextTo({ card, of, rise }: LevelHint): void {
+    this.step(of, card, rise, { kind: "next to", card });
+    this.step(card, of, -rise, { kind: "next to", card });
   }
 
   /** Takes back the last step from `from`. */

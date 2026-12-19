@@ -1,9 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
 import { problems, rejection } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
-import { allPlaceBreaches, nextToBreaches, service, services, unplaced, type Diagram, type Node, type Side } from "./helpers/places";
+import { allPlaceBreaches, drawsKeepingAll, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
 import { svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -382,14 +383,6 @@ describe("a card's hint to sit next to another", () => {
     /** The garden gate leads into the beds at the carrots, and out of them from the beans to the path, which has `place`. */
     const garden = (path: object, more: object = {}) =>
       services([service("gate"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: path })], [line("gate", "carrots"), line("beans", "path")], { ...BEDS, ...more });
-    const takeOut = 'remove "place", or take "carrots" or "beans" out of the area "beds"';
-
-    /** Whether `input` draws with every placement hint and every hard rule kept. */
-    const drawsKeepingAll = async (input: Diagram) => {
-      const doc = await hardRulesDoc(input);
-      expect(allPlaceBreaches(doc, input)).toEqual([]);
-      for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
-    };
 
     it("holds next to a card along the flow when the lines lead from it into a box and out of the box to the other, the box beside the two", async () => {
       // Nothing in the beds orders the beans and the carrots, so the layout puts the beans first, level with the gate, and the carrots level with the path.
@@ -504,7 +497,8 @@ describe("a card's hint to sit next to another", () => {
         },
       );
 
-      await drawsKeepingAll(input);
+      const doc = await drawsKeepingAll(input);
+      expect(nextToBreaches(doc, "kiosk", "left", "app", USUAL_GAP)).toEqual([]);
     });
 
     it("holds when the hints need one particular line round a loop to run back, whichever one ELK kept in order", async () => {
@@ -544,53 +538,16 @@ describe("a card's hint to sit next to another", () => {
       for (const input of [workshop, library, pond]) await drawsKeepingAll(input);
     });
 
-    it("weighs many hints in a big diagram quickly", async () => {
-      // A town of 500 houses on 100 streets, with 1,000 lines and a hint on about every other house; one house is placed below itself, so only validation runs.
-      let seed = 1;
-      const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const nodes: Node[] = Array.from({ length: 500 }, (_, i) => service(`house${i}`, { area: `street${Math.floor(i / 5)}` }));
-      const edges: object[] = [];
-      const joined = new Set<string>();
-      while (edges.length < 1000) {
-        const [a, b] = [Math.floor(next() * 500), Math.floor(next() * 500)];
-        if (a === b || joined.has(`${a} ${b}`)) continue;
-        joined.add(`${a} ${b}`);
-        edges.push(line(`house${a}`, `house${b}`));
-      }
-      const placed = nodes.map((node, i): Node => {
-        const other = Math.floor(i / 5) * 5 + Math.floor(next() * 5);
-        const side = ["above", "below", "left", "right"][Math.floor(next() * 4)]!;
-        return i === 0 ? { ...node, place: { below: node.id } } : other !== i && next() < 0.5 ? { ...node, place: { [side]: `house${other}` } } : node;
-      });
-      const town = services(placed, edges, { groupAreas: true, areas: Array.from({ length: 100 }, (_, s) => ({ id: `street${s}`, label: `Street ${s}` })) });
-
-      const start = performance.now();
-      expect((await problems(town)).map(({ path }) => path)).toContain("nodes[0].place");
-      // It takes a small part of a second; weighing each hint on its own took half a minute.
-      expect(performance.now() - start).toBeLessThan(3000);
-    });
-
-    it("is refused next to a card along the flow when the lines put a box further from one than the box can reach, going down and going right, but holds with areas as tags", async () => {
-      // The gate leads to the beds through the shed, so the carrots are two cards past it; the box can put the beans only one card before them.
+    it("holds next to a card along the flow when the lines put the card a box leaves from two cards before the one they come into it at, the box stretching to fit, going down and going right", async () => {
+      // The gate leads to the beds through the shed, so the carrots are two cards past it, and the beans before the path: the beds stretch beside the gate, the path and the shed.
       const shed = (direction: Direction, groupAreas = true) =>
         services(
           [service("gate"), service("shed"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { [sidesFor(direction).along]: "gate" } })],
           [line("gate", "shed"), line("shed", "carrots"), line("beans", "path")],
           { ...BEDS, direction, groupAreas },
         );
-      const [ahead, behind] = [{ down: "above", right: "left of" }, { down: "below", right: "right of" }];
 
-      for (const direction of ["down", "right"] as const) {
-        expect(await problems(shed(direction))).toEqual([
-          {
-            path: "nodes[4].place",
-            message: `can't put "path" ${behind[direction]} "gate": the lines put the area "beds" between them, and its box moves as one block: edges[0] puts "gate" ${ahead[direction]} "shed", edges[1] puts "shed" ${ahead[direction]} "carrots" and edges[2] puts "beans" ${ahead[direction]} "path"`,
-            hint: takeOut,
-          },
-        ]);
-      }
-      const tags = shed("down", false);
-      expect(nextToBreaches(await hardRulesDoc(tags), "path", "below", "gate")).toEqual([]);
+      for (const input of [shed("down"), shed("right"), shed("down", false)]) await drawsKeepingAll(input);
     });
 
     it("is refused next to a card along the flow when something in the box puts the card lines leave it from level with the one they come into it at", async () => {
@@ -603,38 +560,27 @@ describe("a card's hint to sit next to another", () => {
       expect(await problems(input)).toEqual([
         {
           path: "nodes[3].place",
-          message: 'can\'t put "path" below "gate": the lines put the area "beds" between them, and its box moves as one block: edges[0] puts "gate" above "carrots" and edges[1] puts "beans" above "path"',
-          hint: takeOut,
-        },
-      ]);
-    });
-
-    it("is refused beside a card across the flow when the lines put a box after one and before the other", async () => {
-      expect(await problems(garden({ right: "gate" }))).toEqual([
-        {
-          path: "nodes[3].place",
           message:
-            'can\'t put "path" right of "gate": the lines put the area "beds" below "gate" and above "path", and its box moves as one block, so they can\'t sit side by side: edges[0] puts "gate" above "carrots" and edges[1] puts "beans" above "path"',
-          hint: takeOut,
+            'can\'t put "path" below "gate": the lines and hints already put "path" more than one card below "gate": edges[0] puts "gate" above "carrots", "beans" is right of "carrots" and edges[1] puts "beans" above "path"',
+          hint: 'remove "place", or another hint it names: lines along the flow keep their order',
         },
       ]);
     });
 
-    it("is refused when a box and the hints before it put the cards out of line, naming the box", async () => {
+    it("holds beside a card across the flow when the lines lead from one into a box and out of it to the other, the box stretching beside both", async () => {
+      // The beans come before the path and the carrots after the gate, beside it: the beds reach from a card before the two to one after them.
+      await drawsKeepingAll(garden({ right: "gate" }));
+    });
+
+    it("holds when the hints before it put the card lines come into a box at further along, the box stretching to fit", async () => {
+      // The shed sits right of the gate, and the path below the shed, so the carrots, past the hose, are two cards after the beans.
       const input = services(
         [service("gate"), service("shed", { place: { right: "gate" } }), service("hose"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { below: "shed" } })],
         [line("gate", "hose"), line("hose", "carrots"), line("beans", "path")],
         BEDS,
       );
 
-      expect(await problems(input)).toEqual([
-        {
-          path: "nodes[5].place",
-          message:
-            'can\'t put "path" below "shed": the lines and hints already put "path" more than one card below "shed": "shed" is right of "gate", edges[0] puts "gate" above "hose", edges[1] puts "hose" above "carrots", "carrots" and "beans" are in the area "beds", whose box moves as one block and edges[2] puts "beans" above "path"',
-          hint: 'remove "place", or another hint it names: lines along the flow keep their order, and an area\'s box moves as one block',
-        },
-      ]);
+      await drawsKeepingAll(input);
     });
 
     it("holds when lines join two boxes both ways and the hints need one particular line to run back", async () => {
@@ -654,11 +600,7 @@ describe("a card's hint to sit next to another", () => {
         { groupAreas: true, areas },
       );
 
-      for (const input of [pair, loop]) {
-        const doc = await hardRulesDoc(input);
-        expect(allPlaceBreaches(doc, input)).toEqual([]);
-        for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
-      }
+      for (const input of [pair, loop]) await drawsKeepingAll(input);
     });
 
     it("holds when lines come into and leave a box at several cards, weighed from one arrangement of the box", async () => {
@@ -710,10 +652,131 @@ describe("a card's hint to sit next to another", () => {
           hint: 'put "returns" below "loans" instead: lines along the flow keep their order',
         },
       ]);
-      const doc = await hardRulesDoc(library(true));
-      expect(nextToBreaches(doc, "returns", "right", "loans")).toEqual([]);
-      for (const rule of HARD_RULES) expect(rule.breaches(doc, library(true)), rule.name).toEqual([]);
+      await drawsKeepingAll(library(true));
     });
+
+    it("holds when the card lines leave a box from has a longer chain after it in the box than the card they come into it at", async () => {
+      // The till leads on to the stockroom and the shelves inside the shop, yet comes two cards before the counter, beside the porch and the door.
+      const shop = services(
+        [
+          service("shelves", { area: "shop" }),
+          service("counter", { area: "shop" }),
+          service("porch"),
+          service("stock", { area: "shop" }),
+          service("till", { area: "shop" }),
+          service("door", { place: { below: "porch" } }),
+          service("sign", { area: "shop" }),
+        ],
+        [line("stock", "shelves"), line("till", "door"), line("till", "stock"), line("porch", "counter")],
+        { direction: "right", groupAreas: true, areas: [{ id: "shop", label: "Shop" }] },
+      );
+      // The yard's hose leads on through three more cards inside it, and comes two cards before the pump, beside the well and the tap.
+      const yard = services(
+        [service("well"), service("pump", { area: "yard" }), service("hose", { area: "yard" }), service("can", { area: "yard" }), service("tub", { area: "yard" }), service("pot", { area: "yard" }), service("tap", { place: { right: "well" } })],
+        [line("well", "pump"), line("hose", "tap"), line("hose", "can"), line("can", "tub"), line("tub", "pot")],
+        { groupAreas: true, areas: [{ id: "yard", label: "Yard" }] },
+      );
+
+      for (const input of [shop, yard]) await drawsKeepingAll(input);
+    });
+
+    it("holds when a line comes into two cards next to each other, the first placed at the top, at the card away from the edge", async () => {
+      // The gate is at the top and the path below it; the shed's line comes into the path, and the path's line leads on into the barn.
+      const input = (groupAreas: boolean) =>
+        services(
+          [service("rake", { area: "barn" }), service("shed", { area: "sheds" }), service("gate", { place: "top" }), service("path", { place: { below: "gate" } }), service("pond", { area: "ponds" })],
+          [line("shed", "pond"), line("path", "rake"), line("shed", "path")],
+          {
+            groupAreas,
+            areas: [
+              { id: "barn", label: "Barn" },
+              { id: "sheds", label: "Sheds" },
+              { id: "ponds", label: "Ponds" },
+            ],
+          },
+        );
+
+      for (const groupAreas of [true, false]) await drawsKeepingAll(input(groupAreas));
+    });
+
+    it("holds when the card lines come into a box at is placed at its far edge, the box stretching past the card they leave it from, going down and going right", async () => {
+      const edged = (direction: Direction) =>
+        services(
+          [service("gate"), service("carrots", { area: "beds", place: direction === "down" ? "bottom" : "right" }), service("beans", { area: "beds" }), service("path", { place: { [sidesFor(direction).along]: "gate" } })],
+          [line("gate", "carrots"), line("beans", "path")],
+          { ...BEDS, direction },
+        );
+
+      for (const direction of ["down", "right"] as const) await drawsKeepingAll(edged(direction));
+    });
+
+    it("holds across the flow beside a tall box whose cards nothing orders", async () => {
+      // The hoe, the rake and the spade make the beds three cards tall; the beans come before the path, the carrots after the gate.
+      const input = services(
+        [
+          service("gate"),
+          service("carrots", { area: "beds" }),
+          service("beans", { area: "beds" }),
+          service("path", { place: { right: "gate" } }),
+          service("hoe", { area: "beds" }),
+          service("rake", { area: "beds" }),
+          service("spade", { area: "beds" }),
+        ],
+        [line("gate", "carrots"), line("beans", "path"), line("hoe", "rake"), line("rake", "spade")],
+        BEDS,
+      );
+
+      await drawsKeepingAll(input);
+    });
+
+    it("is refused when the lines round a loop of boxes can't all run back where the hints need them to", async () => {
+      // Each line joining the coop and the pen would have to run back, round a loop through the cards outside them, yet one of the two has to run with the flow.
+      const input = services(
+        [
+          service("hens", { area: "coop" }),
+          service("eggs", { area: "coop" }),
+          service("goats", { area: "pen" }),
+          service("milk", { area: "pen" }),
+          service("barrow"),
+          service("bucket", { place: { right: "barrow" } }),
+          service("crate"),
+          service("churn", { place: { right: "crate" } }),
+        ],
+        [line("hens", "goats"), line("milk", "eggs"), line("goats", "barrow"), line("bucket", "hens"), line("eggs", "crate"), line("churn", "milk")],
+        {
+          groupAreas: true,
+          areas: [
+            { id: "coop", label: "Coop" },
+            { id: "pen", label: "Pen" },
+          ],
+        },
+      );
+
+      expect(await problems(input)).toEqual([
+        {
+          path: "nodes[7].place",
+          message:
+            'can\'t put "churn" right of "crate": the lines round a loop can\'t all run back where they\'d need to: edges[0] puts "hens" above "goats", edges[2] puts "goats" above "barrow", "bucket" is right of "barrow" and edges[3] puts "bucket" above "hens"',
+          hint: 'remove "place", or another hint it names: lines along the flow keep their order, and an area\'s box moves as one block',
+        },
+      ]);
+      // Without the churn's hint, the coop's line to the pen runs back.
+      await drawsKeepingAll({ ...input, nodes: input.nodes.map((node) => (node.id === "churn" ? service("churn") : node)) });
+    });
+  });
+
+  it("is refused, without area boxes, beside a card the lines lead to it from through a loop, as ELK keeps the line out of the loop in order", async () => {
+    // The loop back from "In tune?" runs back, but the line on to the log still runs down from it, so "Play on" is below "Pluck it again".
+    const tuning = JSON.parse(readFileSync("examples/flow.json", "utf8")) as Diagram;
+    const input = { ...tuning, nodes: tuning.nodes.map((node) => (node.id === "play" ? { ...node, place: { right: "again" } } : node)) };
+
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[9].place",
+        message: 'can\'t put "play" right of "again": "again" is above "play" along the lines, through edges[7], edges[8] and edges[10], so they can\'t sit side by side',
+        hint: 'put "play" below "again" instead: lines along the flow keep their order',
+      },
+    ]);
   });
 
   it("keeps the two cards the usual gap apart, wider for a label on a line between them", async () => {

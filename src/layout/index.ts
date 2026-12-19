@@ -21,6 +21,7 @@
 import type { Direction } from "../input";
 import { compact } from "./compact";
 import { elkStage } from "./elk-stage";
+import { hintsInBoxes } from "./hints";
 import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
 import type { LayoutProfile } from "./profiles";
 
@@ -32,7 +33,9 @@ export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type Lay
  * given, going `direction`: ELK first, with the type's profile, then, for
  * diagrams that get the compact layout, packing and line drawing, which
  * judge the picture's shape with `frame`, what the picture draws round the
- * layout. The scene comes back with its content's top-left corner at (0, 0).
+ * layout. Both keep what the placement hints ask of them with area boxes,
+ * worked out once (see `hintsInBoxes`). The scene comes back with its
+ * content's top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
@@ -40,6 +43,7 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   direction: Direction,
   frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
-  const arranged = await elkStage(graph, profile, direction);
-  return profile.compact === true ? compact(arranged, direction, frame, profile.backBeside) : arranged;
+  const plan = hintsInBoxes(graph.cards, graph.lines, graph.areas, direction);
+  const arranged = await elkStage(graph, profile, direction, plan.turned);
+  return profile.compact === true ? compact(arranged, direction, frame, plan, profile.backBeside) : arranged;
 }

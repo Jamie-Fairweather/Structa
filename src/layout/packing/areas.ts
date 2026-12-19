@@ -237,7 +237,9 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
   });
   const paths = items.map(({ card }) => (card.block ? undefined : cards[cardOf(card)!]!.card.path));
   const ways = noteBlocks(items, joining, levelOrder, itemHints.some((hint) => hint !== undefined) ? { hints: itemHints, edges: itemEdges, paths } : undefined);
-  const options = { spread: true, sizing, crossing: BOXES_CROSSING, settle };
+  // Placement hints may need blocks to reach before and past each other (see `hintsInBoxes`).
+  const hinted = cards.some(({ card }) => card.place !== undefined || card.nextTo !== undefined);
+  const options = { spread: true, reaching: hinted, sizing, crossing: BOXES_CROSSING, settle };
   if (ways.length === 0) return pack(items, joining, levelOrder, frame, { ...options, edges: itemEdges });
   return ways
     .flatMap((way) =>
@@ -280,10 +282,10 @@ function linesBetween(
     return down ? { start: box.y, end: box.y + box.height, size: size.height } : { start: box.x, end: box.x + box.width, size: size.width };
   };
   /** Cards `first` and `then` in order, as their items, which may come as much nearer as the cards sit inside them. */
-  const between = ({ first, then }: Ordered): Ordered => {
+  const between = ({ first, then, inset: apart = 0 }: Ordered): Ordered => {
     const [a, b] = [alongOf(first), alongOf(then)];
-    const inset = (a ? a.size - a.end : 0) + (b ? b.start : 0);
-    return { first: itemOf.get(first)!, then: itemOf.get(then)!, ...(inset > 0 ? { inset } : {}) };
+    const inset = apart + (a ? a.size - a.end : 0) + (b ? b.start : 0);
+    return { first: itemOf.get(first)!, then: itemOf.get(then)!, ...(inset !== 0 ? { inset } : {}) };
   };
   const joining: PackedLine[] = [];
   const kept: (Ordered | undefined)[] = [];
