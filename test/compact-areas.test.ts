@@ -1,7 +1,6 @@
-import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { before, blends, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
-import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
+import { breaches, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches } from "./helpers/places";
 import { areaBoxes, cardById, connectorEnds, connectors, distanceToShape, lineParts, lines, outlineBox, overlapsAlong } from "./helpers/svg";
 
@@ -54,11 +53,6 @@ function cardsIn(input: { areas: readonly { id: string; parent?: string }[]; nod
   const within = (id: string): string[] => [id, ...input.areas.filter((a) => a.parent === id).flatMap((a) => within(a.id))];
   const ids = within(area);
   return input.nodes.filter((node) => node.area !== undefined && ids.includes(node.area)).map((node) => node.id);
-}
-
-/** Every hard rule a drawn picture breaks: none, when it keeps them all. */
-function breaches(doc: Document, input: object): Record<string, string[]> {
-  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc, input)] as const).filter(([, found]) => found.length > 0));
 }
 
 describe.each<Direction>(["down", "right"])("a class diagram packed in area boxes, going %s", (direction) => {

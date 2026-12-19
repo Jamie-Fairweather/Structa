@@ -1,7 +1,6 @@
-import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { detours, packed, type Direction } from "./helpers/compact";
-import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
+import { breaches, hardRulesDoc } from "./helpers/hard-rules";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
 vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
@@ -88,11 +87,6 @@ function ferries(direction: Direction, groupAreas: boolean) {
       { from: "tides", to: "texts", kind: "call", label: "text", status: "changed" },
     ],
   };
-}
-
-/** Every hard rule a drawn picture breaks: none, when it keeps them all. */
-function breaches(doc: Document, input: object): Record<string, string[]> {
-  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc, input)] as const).filter(([, found]) => found.length > 0));
 }
 
 describe.each<[Direction, string]>([
