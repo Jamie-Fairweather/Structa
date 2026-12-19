@@ -15,6 +15,7 @@ import {
   overlaps,
   svgDoc,
   textLines,
+  type Box,
 } from "./helpers/svg";
 
 /** A short flowchart for planting a hedge; tests give its steps and lines statuses. */
@@ -263,8 +264,12 @@ describe("card status", () => {
   it("lines up the outlines of cards side by side, with or without a badge", async () => {
     const doc = await svgDoc(fanOut("down"));
 
-    const tops = new Set(["beans", "peas", "kale", "leeks", "chard"].map((id) => outlineBox(cardById(doc, id)).y));
-    expect(tops.size).toBe(1);
+    const boxes = ["beans", "peas", "kale", "leeks", "chard"].map((id) => ({ id, box: outlineBox(cardById(doc, id)) }));
+    const beside = (a: Box, b: Box) => a.y < b.y + b.height && b.y < a.y + a.height;
+    const pairs = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => beside(a.box, b.box)).map((b) => [a, b] as const));
+    // The kale has no badge: it lines up with a card beside it that has one.
+    expect(pairs.some(([a, b]) => a.id === "kale" || b.id === "kale")).toBe(true);
+    for (const [a, b] of pairs) expect(a.box.y, `${a.id} and ${b.id}`).toBe(b.box.y);
   });
 
   it("draws every card exactly once with its own status", async () => {

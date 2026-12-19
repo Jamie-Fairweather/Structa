@@ -6,15 +6,20 @@
  * search (`search.ts`) that keeps them short, with few bends, off each
  * other and a little way from cards. Each end meets its card at a slot on
  * one of its sides (`ends.ts`), spread from the other ends there, and runs
- * straight out of it past the mark at its end. Lines that share a mark end
- * at one slot and run into it as one tree (`trees.ts`). Lines of different
- * statuses never run along one stretch, so their colours never blend; they
- * may cross. A shared end's straight run out of its card is kept for its
- * lines' status before any line is drawn. A line from a card to itself
- * loops out of one side (`loops.ts`). Loops are drawn first, then the other
- * lines, shortest first, each round the ones before it. Once every line is
- * routed, lanes bunched in a gap between two cards are spread apart
- * (`nudge.ts`). Last, counts go beside their ends and labels on their lines
+ * straight out of it past the mark at its end, preferring the place where
+ * the card's outline comes out furthest, such as a diamond's corner
+ * (`outlines.ts`). Lines that share a mark end at one slot and run into it
+ * as one tree (`trees.ts`). Lines of different statuses never run along
+ * one stretch, so their colours never blend; they may cross. A shared
+ * end's straight run out of its card is kept for its lines' status before
+ * any line is drawn. A line from a card to itself loops out of one side
+ * (`loops.ts`). A note's connector runs straight across to the card it's
+ * about, beside it, and so does a line along the flow across a gap too
+ * short for a search to go straight (`straight.ts`). Connectors are drawn
+ * first, so a note has the side of its card it's beside, then loops, then
+ * the other lines, shortest first, each round the ones before it. Once
+ * every line is routed, lanes bunched in a gap between two cards are
+ * spread apart (`nudge.ts`). Last, counts go beside their ends and labels on their lines
  * (`labels.ts`), and the gaps too narrow for the lines and labels in them
  * are found (`busy.ts`), so that room can be made there.
  */
@@ -28,6 +33,8 @@ import { Grid, laneOf } from "./grid";
 import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
 import { loopRoom, routeLoop } from "./loops";
+import { isConnector } from "../notes";
+import { routeConnector, routeShortGap } from "./straight";
 import { Searcher, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
@@ -82,6 +89,10 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     grid.holdLane(cells, level, laneOf(lines[line]!.status));
   }
 
+  // A note's connector runs straight across to the card it's about, beside it, when it can; else it's routed as lines are.
+  for (const [i, line] of lines.entries()) {
+    if (isConnector(cards, line)) routes[i] = routeConnector(grid, ends, cards, line, i) ?? [];
+  }
   for (const [i, line] of lines.entries()) {
     if (line.from !== line.to) continue;
     const route = routeLoop(grid, ends, line, i, order.direction);
@@ -92,9 +103,14 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   const reach = (line: L) => Math.abs(middle(line.from).x - middle(line.to).x) + Math.abs(middle(line.from).y - middle(line.to).y);
   const shortestFirst = lines
     .map((line, i) => ({ line, i }))
-    .filter(({ line }) => line.from !== line.to)
+    .filter(({ line, i }) => line.from !== line.to && routes[i]!.length === 0)
     .sort((a, b) => reach(a.line) - reach(b.line) || a.i - b.i);
   for (const { line, i } of shortestFirst) {
+    const short = routeShortGap(grid, ends, cards, line, i, order);
+    if (short) {
+      routes[i] = short;
+      continue;
+    }
     const lane = laneOf(line.status);
     const choose = (end: End): EndChoice => {
       const group = ends.groupOf(i, end);

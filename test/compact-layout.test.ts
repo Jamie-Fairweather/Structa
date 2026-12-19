@@ -1,6 +1,7 @@
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
+import { before, cardBounds, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
 import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules";
 import {
   alongRuns,
@@ -30,8 +31,6 @@ import {
  * test diagram here is first checked to be packed, so that none passes on
  * ELK's own picture.
  */
-
-type Direction = "down" | "right";
 
 /** The step of the grid the compact layout draws lines on, in px. */
 const GRID = 8;
@@ -130,33 +129,6 @@ function gateway(direction: Direction) {
     nodes: [{ id: "gateway", label: "Gateway", kind: "api" }, ...services.map((service) => ({ id: service.toLowerCase(), label: `${service} service`, kind: "service" }))],
     edges: services.map((service) => ({ from: "gateway", to: service.toLowerCase() })),
   };
-}
-
-/** The box round every card in a picture. */
-function cardBounds(doc: Document): Box {
-  const boxes = cards(doc).map(outlineBox);
-  const [left, top] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
-  return { x: left, y: top, width: Math.max(...boxes.map((b) => b.x + b.width)) - left, height: Math.max(...boxes.map((b) => b.y + b.height)) - top };
-}
-
-/**
- * The picture of `input`, drawn by `draw`, once it's checked to be packed:
- * its cards fill a box at most `most` the size of ELK's cards' box, a tenth
- * smaller unless said, laid out with every card in one area box, as ELK lays
- * out every diagram with area boxes.
- */
-async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
-  const doc = await draw(input);
-  const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
-  const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
-  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
-  return doc;
-}
-
-/** Whether card `a` ends before card `b` starts along the flow: above it going down, left of it going right. */
-function before(doc: Document, a: string, b: string, direction: Direction): boolean {
-  const [first, then] = [outlineBox(cardById(doc, a)), outlineBox(cardById(doc, b))];
-  return direction === "down" ? first.y + first.height <= then.y : first.x + first.width <= then.x;
 }
 
 describe("the compact layout's reading order", () => {
@@ -275,36 +247,6 @@ describe("the compact layout's shape", () => {
     expect((await render(input, { embedFonts: false })).svg).toBe((await render(input, { embedFonts: false })).svg);
   });
 });
-
-/** A run of a route between two of its points, level or upright: where it is across, and the stretch it covers along. */
-interface Run {
-  readonly level: boolean;
-  readonly at: number;
-  readonly from: number;
-  readonly to: number;
-}
-
-/** A route's level and upright runs, its bends squared off at their control points. */
-function runsOf(route: readonly Point[]): Run[] {
-  return route.slice(1).flatMap((b, k): Run[] => {
-    const a = route[k]!;
-    if (Math.abs(a.y - b.y) < 0.01 && Math.abs(a.x - b.x) > 0.01) return [{ level: true, at: a.y, from: Math.min(a.x, b.x), to: Math.max(a.x, b.x) }];
-    if (Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) > 0.01) return [{ level: false, at: a.x, from: Math.min(a.y, b.y), to: Math.max(a.y, b.y) }];
-    return [];
-  });
-}
-
-/** How long a stretch two routes run along together. */
-function sharedStretch(a: readonly Point[], b: readonly Point[]): number {
-  let shared = 0;
-  for (const r of runsOf(a)) {
-    for (const s of runsOf(b)) {
-      if (r.level !== s.level || Math.abs(r.at - s.at) > 0.5) continue;
-      shared += Math.max(0, Math.min(r.to, s.to) - Math.max(r.from, s.from));
-    }
-  }
-  return shared;
-}
 
 /**
  * How far two routes into one point run together from it, back along both:

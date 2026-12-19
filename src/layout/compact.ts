@@ -5,7 +5,9 @@
 import type { Direction } from "../input";
 import { routeLength } from "./geometry";
 import { drawLines } from "./line-drawing";
+import { middlesOnGrid } from "./line-drawing/outlines";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
+import { noteBlocks } from "./notes";
 import { makeRoom, pack } from "./packing";
 import type { LayoutProfile } from "./profiles";
 import { readingOrder, type ReadingOrder } from "./reading-order";
@@ -16,11 +18,11 @@ const MOST_ROUNDS = 6;
 
 /**
  * Whether a diagram gets the compact layout: one of the types whose profile
- * says so, with no area boxes, no lines that attach at fixed points and no
- * notes. Everything else keeps ELK's picture for now.
+ * says so, with no area boxes and no lines that attach at fixed points.
+ * Everything else keeps ELK's picture for now.
  */
 export function isCompact(graph: Graph<LayoutCard, LayoutLine, LayoutArea>, profile: LayoutProfile): boolean {
-  return profile.compact === true && graph.areas.length === 0 && graph.lines.every((line) => !line.ports) && graph.cards.every((card) => !card.note);
+  return profile.compact === true && graph.areas.length === 0 && graph.lines.every((line) => !line.ports);
 }
 
 /**
@@ -69,15 +71,24 @@ interface Drawing<C, L> {
  * picture kept gets room in its busy gaps when that could pay (see
  * `relieved`).
  */
-export function compact<C extends LayoutCard, L extends LayoutLine, A>(arranged: Scene<C, L, A>, direction: Direction, frame: Frame): Scene<C, L, A> {
-  const order = readingOrder(arranged, direction);
+export function compact<C extends LayoutCard, L extends LayoutLine, A>(
+  arranged: Scene<C, L, A>,
+  direction: Direction,
+  frame: Frame,
+  backBeside = false,
+): Scene<C, L, A> {
+  const order = readingOrder(arranged, direction, backBeside);
   const few = arranged.cards.length <= FEW_CARDS;
   const drawer: Drawer<L> = { lines: arranged.lines.map(({ line }) => line), order, frame, quick: !few };
   const kept = (cards: readonly PlacedCard<C>[]) => {
     const drawing = drawWithRoom(cards, drawer);
     return drawing && notWorse(drawing.scene, arranged) ? drawing : undefined;
   };
-  const packings = pack(arranged.cards, drawer.lines, order, frame);
+  // A note packs with the card it's about, as one block (see `notes.ts`).
+  const blocks = noteBlocks(arranged.cards, drawer.lines, order);
+  const packings = blocks
+    ? pack(blocks.blocks, blocks.lines, blocks.order, frame).map(({ cards, cost }) => ({ cards: blocks.place(cards), cost }))
+    : pack(arranged.cards, drawer.lines, order, frame);
   const least = packings[0]!.cost;
   let best: Drawing<C, L> | undefined;
   for (const { cards, cost } of packings) {
@@ -136,6 +147,8 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine>(
 ): Drawing<C, L> | undefined {
   let placed = cards;
   for (let round = 0; round <= MOST_ROUNDS; round++) {
+    // A diamond's or a pill's middle on the grid, so lines can meet it where it comes out furthest.
+    placed = middlesOnGrid(placed);
     const drawn = drawLines(placed, lines, order, quick);
     if (drawn.kind === "drawn") return { scene: drawn.scene, placed, busy: drawn.busy, cost: sceneCost(drawn.scene, frame) + crampedCost(drawn.busy) };
     if (drawn.kind === "failed") return undefined;

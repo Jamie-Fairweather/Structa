@@ -18,6 +18,13 @@ export interface ReadingOrder {
   readonly direction: Direction;
   /** Each line's cards in order along the flow, by the line's index: none for a line that may go any way. */
   readonly kept: readonly (Ordered | undefined)[];
+  /**
+   * By the line's index, whether it runs back against the flow and would
+   * rather meet its cards on their sides across it, so it runs round the
+   * side, clear of the lines along the flow, as a flowchart's loop back
+   * does. None when the diagram's type doesn't ask for it.
+   */
+  readonly back?: readonly boolean[];
 }
 
 /**
@@ -27,17 +34,22 @@ export interface ReadingOrder {
  * or before it for a line laid out `to` first. A line ELK turned round to
  * break a loop runs back against the flow, and a free line, such as an
  * association, says nothing about where its cards go: both may go any way,
- * and so may a line from a card to itself.
+ * and so may a line from a card to itself. With `backBeside`, the lines
+ * that run back against the flow are marked to meet their cards on the
+ * sides across it when they can.
  */
-export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction): ReadingOrder {
+export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, backBeside = false): ReadingOrder {
   const { cards } = scene;
+  // A note's connector is an aside: it says nothing about where its cards go.
+  const loose = (line: LayoutLine) => line.free || line.from === line.to || cards[line.from]!.card.note || cards[line.to]!.card.note;
   const kept = scene.lines.map(({ line }): Ordered | undefined => {
-    if (line.free || line.from === line.to) return undefined;
+    if (loose(line)) return undefined;
     const [first, then] = line.toFirst ? [line.to, line.from] : [line.from, line.to];
     const [a, b] = [alongFlow(boxOf(cards[first]!), direction), alongFlow(boxOf(cards[then]!), direction)];
     return a.end <= b.start ? { first, then } : undefined;
   });
-  return { direction, kept };
+  if (!backBeside) return { direction, kept };
+  return { direction, kept, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
 }
 
 /** Where a box starts and ends along the flow: top to bottom going down, left to right going right. */
