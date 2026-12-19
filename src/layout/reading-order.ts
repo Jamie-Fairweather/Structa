@@ -6,8 +6,8 @@
 import type { Box } from "../geometry";
 import type { Direction } from "../input";
 import { boxOf } from "./geometry";
-import { LEEWAY, orderedLines, turnedRound } from "./hints";
-import type { LayoutCard, LayoutLine, Scene } from "./model";
+import { LEEWAY, orderedLines, turnedForBoxes, turnedRound } from "./hints";
+import type { LayoutArea, LayoutCard, LayoutLine, Scene } from "./model";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
 export interface Ordered {
@@ -46,17 +46,22 @@ export interface ReadingOrder {
  * association, says nothing about where its cards go: both may go any way,
  * and so may a line from a card to itself. So does a line that a
  * placement hint turns round, closing a loop at a card placed at the edge
- * the flow starts or ends at (see `hints.ts`). With `backBeside`, the lines
- * that run back against the flow are marked to meet their cards on the
- * sides across it when they can.
+ * the flow starts or ends at, or with area boxes, a loop of boxes and cards
+ * that the hints need it to run back round (see `hints.ts`). With
+ * `backBeside`, the lines that run back against the flow are marked to meet
+ * their cards on the sides across it when they can.
  */
-export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, backBeside = false): ReadingOrder {
+export function readingOrder(scene: Scene<LayoutCard, LayoutLine, Pick<LayoutArea, "id" | "parent">>, direction: Direction, backBeside = false): ReadingOrder {
   const { cards } = scene;
-  const turned = turnedRound(
-    cards.map(({ card }) => card),
-    scene.lines.map(({ line }) => line),
+  const [layoutCards, layoutLines] = [cards.map(({ card }) => card), scene.lines.map(({ line }) => line)];
+  const atEdges = turnedRound(layoutCards, layoutLines, direction);
+  const inBoxes = turnedForBoxes(
+    layoutCards,
+    layoutLines,
+    scene.areas.map(({ area }) => area),
     direction,
   );
+  const turned = atEdges.map((turn, i) => turn || inBoxes[i]!);
   // A note's connector is an aside: it says nothing about where its cards go.
   const loose = (line: LayoutLine) => line.free || line.from === line.to || cards[line.from]!.card.note || cards[line.to]!.card.note;
   const kept = scene.lines.map(({ line }, i): Ordered | undefined => {

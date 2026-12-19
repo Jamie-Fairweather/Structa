@@ -22,6 +22,7 @@
  */
 import type { Box } from "../geometry";
 import type { Direction, Place } from "../input";
+import { turnedForHints } from "../input/hint-levels";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, Scene } from "./model";
 
@@ -118,6 +119,44 @@ export function turnedRound(cards: readonly LayoutCard[], lines: readonly Layout
     const intoStart = then?.axis === axis && !then.far;
     const outOfEnd = first?.axis === axis && first.far;
     turned[i] = (intoStart || outOfEnd) && reaches(o.then, o.first);
+  });
+  return turned;
+}
+
+/**
+ * Which lines along the flow, by their index, the hints turn round in a
+ * picture with area boxes `areas`: lines round a loop of blocks, such as
+ * two boxes joined both ways, that the hints need to run back. ELK breaks
+ * such a loop by turning one of its lines round, but which one is up to
+ * it, and validation lets the hints hold whichever runs back; so the lines
+ * that would break a hint run back, whatever ELK did (see
+ * `turnedForHints`). None without boxes, or without hints.
+ */
+export function turnedForBoxes(cards: readonly LayoutCard[], lines: readonly LayoutLine[], areas: readonly Pick<LayoutArea, "id" | "parent">[], direction: Direction): boolean[] {
+  const turned = lines.map(() => false);
+  if (areas.length === 0 || !cards.some((card) => card.place !== undefined || card.nextTo !== undefined)) return turned;
+  const parents = new Map(areas.map(({ id, parent }) => [id, parent]));
+  const chains = cards.map(({ area }) => {
+    const chain: string[] = [];
+    for (let a = area; a !== undefined && parents.has(a) && !chain.includes(a); a = parents.get(a)) chain.unshift(a);
+    return chain;
+  });
+  const ordered = orderedLines(cards, lines);
+  const flow = { direction, chains, lines: ordered.flatMap((o, k) => (o ? [{ k, ...o }] : [])) };
+  const axis = flowAxis(direction);
+  const placed = cards.flatMap(({ place, area, note }, card) => {
+    const edge = edgeOf({ place });
+    return edge && !note && edge.axis === axis ? [{ card, atStart: !edge.far, area: area !== undefined && parents.has(area) ? area : undefined }] : [];
+  });
+  const hints = cards.flatMap(({ nextTo }, card) => {
+    if (!nextTo) return [];
+    const { side, of } = nextTo;
+    // Below or right of the other card is one level after it along the flow, above or left one before, and beside the flow level with it.
+    const along = (side === "above" || side === "below" ? "y" : "x") === axis;
+    return [{ card, of, rise: along ? (side === "below" || side === "right" ? 1 : -1) : 0 }];
+  });
+  turnedForHints(flow, placed, hints).forEach((turn, i) => {
+    if (turn) turned[flow.lines[i]!.k] = true;
   });
   return turned;
 }

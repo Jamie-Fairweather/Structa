@@ -1,12 +1,12 @@
 /**
- * Where cards lie along the flow, as validation reasons about it for
- * placement hints. Each card sits at a level along the flow, counted in
- * cards: a line along the flow puts its second card at least one level
- * after its first; a card placed next to another along the flow sits
- * exactly one level after or before it, with nothing between them; one
- * placed beside it across the flow sits at its level; and a card placed at
- * the edge the flow starts or ends at is at the first or last level of its
- * frame. Cards are drawn about the same size and lined up with the cards
+ * Where cards lie along the flow, as validation and layout reason about it
+ * for placement hints (see `hint-levels.ts`). Each card sits at a level
+ * along the flow, counted in cards: a line along the flow puts its second
+ * card at least one level after its first; a card placed next to another
+ * along the flow sits exactly one level after or before it, with nothing
+ * between them; one placed beside it across the flow sits at its level;
+ * and a card placed at the edge the flow starts or ends at is at the first
+ * or last level of its frame. Cards are drawn about the same size and lined up with the cards
  * they're next to, so these are what packing can keep.
  *
  * The levels are steps between cards, each saying how many levels at
@@ -17,12 +17,18 @@
  * always found.
  */
 
-/** Why a step holds: a line, a card placed next to another, or a card placed at an edge. */
+/**
+ * Why a step holds: a line, a card placed next to another, a card placed
+ * at an edge, the frame such a card is at the edge of, or an area's box,
+ * which moves as one block, from a card a line comes into it at to one a
+ * line leaves it from (see `hint-levels.ts`).
+ */
 export type Reason =
   | { readonly kind: "line"; readonly k: number; readonly first: number; readonly then: number }
   | { readonly kind: "next to"; readonly card: number }
   | { readonly kind: "edge"; readonly card: number }
-  | { readonly kind: "frame" };
+  | { readonly kind: "frame" }
+  | { readonly kind: "box"; readonly area: string; readonly entry: number; readonly exit: number };
 
 /** A step from one point to another: the other lies at least `rise` levels further along the flow. */
 interface Step {
@@ -57,6 +63,13 @@ export class FlowLevels {
   /** Puts `to` at least `rise` levels after `from`. */
   step(from: number, to: number, rise: number, why: Reason): void {
     this.steps[from]!.push({ to, rise, why });
+  }
+
+  /** A copy, with the same points and steps, to add steps to without changing these. */
+  copy(): FlowLevels {
+    const copy = new FlowLevels(this.steps.length);
+    this.steps.forEach((steps, at) => copy.steps[at]!.push(...steps));
+    return copy;
   }
 
   /** Takes back the last step from `from`. */

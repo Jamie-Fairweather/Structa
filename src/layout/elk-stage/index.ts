@@ -6,10 +6,11 @@
 import type { ElkNode } from "elkjs/lib/elk-api";
 import type { Direction } from "../../input";
 import { createElk } from "../elk";
-import { nameRoom, overlaps, segmentBox } from "../geometry";
+import { boxOf, nameRoom, overlaps, segmentBox } from "../geometry";
 import type { Graph, LayoutArea, LayoutCard, LayoutLine, Scene } from "../model";
-import { layerConstraints } from "../hints";
+import { layerConstraints, orderedLines, turnedForBoxes } from "../hints";
 import { GROUPED, type LayoutProfile } from "../profiles";
+import { alongFlow } from "../reading-order";
 import { againstFlow, buildGraph, ELK_DIRECTION, sharedPorts, type Ends } from "./graph";
 import { placePorts, type Side, type Sides } from "./ports";
 import { layoutFailed, readScene } from "./read";
@@ -144,16 +145,50 @@ interface Pass<C> {
   readonly beside: ReadonlySet<number>;
 }
 
-/** One ELK layout pass. */
+/**
+ * One ELK layout pass. With area boxes and placement hints, the layout
+ * picks which line of each loop runs back (see `turnedForBoxes`); when ELK
+ * runs one of those with the flow, it's laid out again, given those lines
+ * the other way round.
+ */
 async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
   profile: LayoutProfile,
   direction: Direction,
-  { sides = [], earlier, beside }: Pass<C>,
+  pass: Pass<C>,
 ): Promise<Scene<C, L, A>> {
-  const ports = placePorts(graph, sides, earlier);
   // Inside area boxes ELK keeps each box's cards together, and free lines choosing their way only spread the boxes out.
   const against = againstFlow(graph.lines, graph.cards.length, graph.areas.length === 0);
+  const scene = await runWith(graph, profile, direction, pass, against);
+  const turned = turnedForBoxes(graph.cards, graph.lines, graph.areas, direction);
+  if (!ranWithFlow(scene, direction).some((ran, i) => ran && turned[i])) return scene;
+  return runWith(
+    graph,
+    profile,
+    direction,
+    pass,
+    against.map((back, i) => back !== turned[i]),
+  );
+}
+
+/** By each line's index, whether ELK ran it with the flow: one that keeps an order along the flow, its first card wholly before its other. */
+function ranWithFlow(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction): boolean[] {
+  const cards = scene.cards.map(({ card }) => card);
+  return orderedLines(
+    cards,
+    scene.lines.map(({ line }) => line),
+  ).map((o) => o !== undefined && alongFlow(boxOf(scene.cards[o.first]!), direction).end <= alongFlow(boxOf(scene.cards[o.then]!), direction).start);
+}
+
+/** One ELK layout pass, with the lines `against` says given to ELK the other way round. */
+async function runWith<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
+  graph: Graph<C, L, A>,
+  profile: LayoutProfile,
+  direction: Direction,
+  { sides = [], earlier, beside }: Pass<C>,
+  against: readonly boolean[],
+): Promise<Scene<C, L, A>> {
+  const ports = placePorts(graph, sides, earlier);
   const shared = sharedPorts(graph.lines, against);
   const ends = graph.lines.map((line, i): Ends => {
     const own = ports.byLine.get(i);
