@@ -55,12 +55,38 @@ type Run = readonly [Point, Point];
 export type LinkRows = readonly (readonly [number, number] | undefined)[];
 
 /**
+ * How packing weighs a picture's size: each px `across` it and `down` it,
+ * as a share of what a px of either costs a whole picture, and whether its
+ * shape counts. An area's box inside the picture is weighed by its size
+ * alone, leaning one way or the other or neither, since the shape that
+ * suits it is only known once the whole picture is drawn.
+ */
+export interface Sizing {
+  readonly across: number;
+  readonly down: number;
+  readonly shape: boolean;
+}
+
+/** How a whole picture is weighed: its width and height alike, and its shape. */
+export const PICTURE: Sizing = { across: 1, down: 1, shape: true };
+
+/**
+ * Where in its two blocks each line meets them, by its place in the list of
+ * lines: the box of the card it joins at its `from` end, and at its `to`
+ * end, from each block's top-left corner, for a block packed in place of a
+ * card, such as a card with its notes or an area's box. None at an end
+ * where the line meets the whole box.
+ */
+export type LinkEnds = readonly (readonly [Box | undefined, Box | undefined] | undefined)[];
+
+/**
  * The cost of a picture. Each line between two cards costs the gap between
  * their boxes, across and along, as a line runs between the sides that face
- * each other: for a card packed with its notes, the box of the card itself
- * within its block (its `core`). A line between tables costs how far it runs from one's row to the
- * other's, side to side (see `tables.ts`), so joined tables pack side by
- * side with their rows level. The picture costs its width plus its height, and how far its
+ * each other: for a block, such as a card packed with its notes or an
+ * area's box, the box of the card the line joins within it (see
+ * `LinkEnds`). A line between tables costs how far it runs from one's row
+ * to the other's, side to side (see `tables.ts`), so joined tables pack
+ * side by side with their rows level. The picture costs its width plus its height, and how far its
  * shape is from anything between square and 16:9 wide: taller than square,
  * or wider than 16:9, costs that much more. Both are of the whole picture,
  * drawn in its frame. Each two lines that would cross cost CROSSING, when
@@ -84,8 +110,8 @@ export class PackingCost {
     /** Whether crossings are counted: they take long to count, so big diagrams go without. */
     readonly counted: boolean,
     private readonly rows: LinkRows = [],
-    /** Where in each card's box the card its lines join is, from the box's top-left corner: none for the whole box. */
-    private readonly cores: readonly (Box | undefined)[] = [],
+    private readonly ends: LinkEnds = [],
+    private readonly sizing: Sizing = PICTURE,
   ) {
     this.byCard = spots.map(() => []);
     this.partners = spots.map(() => []);
@@ -98,7 +124,7 @@ export class PackingCost {
     });
     this.gaps = new Float64Array(links.length);
     links.forEach(([a, b], k) => {
-      this.gaps[k] = this.gapOf(k, this.coreOf(a), this.coreOf(b));
+      this.gaps[k] = this.gapOf(k, this.endAt(k, 0, spots[a]!), this.endAt(k, 1, spots[b]!));
       this.lineGaps += this.gaps[k]!;
     });
     this.crossings = counted ? this.countCrossings() : 0;
@@ -116,8 +142,8 @@ export class PackingCost {
   crossingsOf(c: number, x: number, y: number): number {
     if (!this.counted) return 0;
     const { spots, links } = this;
-    const moved = this.coreAt(c, x, y);
-    const at = (i: number): Box => (i === c ? moved : this.coreOf(i));
+    const moved = { x, y };
+    const at = (i: number): Point => (i === c ? moved : spots[i]!);
     const own = this.byCard[c]!;
     const ownRuns = own.map((k) => this.runsOf(k, at));
     let found = 0;
@@ -142,25 +168,24 @@ export class PackingCost {
    * of every other card: none when it's the only one.
    */
   at(c: number, x: number, y: number, others: Bounds | undefined): number {
-    // Weighed for every spot tried, so it builds no objects.
+    // Weighed for every spot tried, so it builds no objects, but for lines between tables or blocks.
     const { width, height } = this.spots[c]!;
     const own = this.byCard[c]!;
     const partners = this.partners[c]!;
-    const core = this.cores[c];
-    const [cx, cy, cw, ch] = core ? [x + core.x, y + core.y, core.width, core.height] : [x, y, width, height];
     let lineGaps = this.lineGaps;
     for (let n = 0; n < own.length; n++) {
-      const o = this.cores[partners[n]!] ? this.coreOf(partners[n]!) : this.spots[partners[n]!]!;
-      const rows = this.rows[own[n]!];
-      if (rows) {
-        const moved = { x: cx, y: cy, width: cw, height: ch };
-        const [from, to] = this.links[own[n]!]![0] === c ? [moved, o] : [o, moved];
-        lineGaps += sideGap(from, rows[0], to, rows[1]) - this.gaps[own[n]!]!;
+      const k = own[n]!;
+      if (this.rows[k] || this.ends[k]) {
+        const mine = this.links[k]![0] === c ? 0 : 1;
+        const moved = this.endAt(k, mine, { x, y });
+        const other = this.endAt(k, mine === 0 ? 1 : 0, this.spots[partners[n]!]!);
+        lineGaps += (mine === 0 ? this.gapOf(k, moved, other) : this.gapOf(k, other, moved)) - this.gaps[k]!;
         continue;
       }
-      const across = Math.max(0, cx - (o.x + o.width), o.x - (cx + cw));
-      const along = Math.max(0, cy - (o.y + o.height), o.y - (cy + ch));
-      lineGaps += across + along - this.gaps[own[n]!]!;
+      const o = this.spots[partners[n]!]!;
+      const across = Math.max(0, x - (o.x + o.width), o.x - (x + width));
+      const along = Math.max(0, y - (o.y + o.height), o.y - (y + height));
+      lineGaps += across + along - this.gaps[k]!;
     }
     const wide = others ? Math.max(others.right, x + width) - Math.min(others.left, x) : width;
     const high = others ? Math.max(others.bottom, y + height) - Math.min(others.top, y) : height;
@@ -172,7 +197,7 @@ export class PackingCost {
     this.crossings += crossed;
     for (const k of this.byCard[c]!) {
       const [a, b] = this.links[k]!;
-      const gap = this.gapOf(k, this.coreOf(a), this.coreOf(b));
+      const gap = this.gapOf(k, this.endAt(k, 0, this.spots[a]!), this.endAt(k, 1, this.spots[b]!));
       this.lineGaps += gap - this.gaps[k]!;
       this.gaps[k] = gap;
     }
@@ -180,7 +205,7 @@ export class PackingCost {
 
   /** How many pairs of lines cross, of those that may (see `mayCross`). */
   private countCrossings(): number {
-    const at = (i: number) => this.coreOf(i);
+    const at = (i: number): Point => this.spots[i]!;
     const runs = this.links.map((_, k) => this.runsOf(k, at));
     let found = 0;
     for (let k = 0; k < runs.length; k++) for (let m = k + 1; m < runs.length; m++) if (this.mayCross(k, m) && runsCross(runs[k]!, runs[m]!)) found++;
@@ -200,16 +225,16 @@ export class PackingCost {
   }
 
   /**
-   * The runs packing reckons line `k` takes, each card's core where `at` says:
-   * straight between its cards' middles, or for a line between tables, much
+   * The runs packing reckons line `k` takes, each card where `at` says:
+   * straight between the middles of the boxes it meets, or for a line between tables, much
    * as line drawing runs it, from one's row to the other's at right angles:
    * out of the sides facing each other, across to the middle of the gap,
    * up or down and on across; or when the tables overlap across, out of one
    * side of both, past the further one and round.
    */
-  private runsOf(k: number, at: (card: number) => Box): Run[] {
+  private runsOf(k: number, at: (card: number) => Point): Run[] {
     const [a, b] = this.links[k]!;
-    const [from, to] = [at(a), at(b)];
+    const [from, to] = [this.endAt(k, 0, at(a)), this.endAt(k, 1, at(b))];
     const rows = this.rows[k];
     if (!rows) return [[middle(from), middle(to)]];
     const sides = sidesBetween(from, to);
@@ -234,16 +259,12 @@ export class PackingCost {
     return rows ? sideGap(a, rows[0], b, rows[1]) : gapBetween(a, b);
   }
 
-  /** The box of the card card `c`'s lines join, where it is now. */
-  private coreOf(c: number): Box {
-    const spot = this.spots[c]!;
-    return this.coreAt(c, spot.x, spot.y);
-  }
-
-  /** The box of the card card `c`'s lines join, with `c` at (`x`, `y`). */
-  private coreAt(c: number, x: number, y: number): Box {
-    const core = this.cores[c];
-    return core ? { x: x + core.x, y: y + core.y, width: core.width, height: core.height } : { x, y, width: this.spots[c]!.width, height: this.spots[c]!.height };
+  /** The box line `k` meets at its `from` end (0) or its `to` end (1), with the card or block there at `at`. */
+  private endAt(k: number, end: 0 | 1, at: Point): Box {
+    const box = this.ends[k]?.[end];
+    if (box) return { x: at.x + box.x, y: at.y + box.y, width: box.width, height: box.height };
+    const spot = this.spots[this.links[k]![end]]!;
+    return { x: at.x, y: at.y, width: spot.width, height: spot.height };
   }
 
   /** The bounds of every card but `c`: none when it's the only one. */
@@ -258,7 +279,8 @@ export class PackingCost {
   private ofSize(width: number, height: number): number {
     const w = Math.max(width, this.frame.least) + this.frame.width;
     const h = height + this.frame.height;
-    return this.sizeWeight * (w + h) + this.shapeWeight * offShape(w, h);
+    const { across, down, shape } = this.sizing;
+    return this.sizeWeight * (across * w + down * h) + (shape ? this.shapeWeight * offShape(w, h) : 0);
   }
 }
 

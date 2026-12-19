@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Document, Element } from "@xmldom/xmldom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "../src/index";
 import { blends, crossingsBetween, packed } from "./helpers/compact";
 import { problems } from "./helpers/errors";
@@ -32,6 +32,9 @@ import {
   type Box,
   type Point,
 } from "./helpers/svg";
+
+// ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
+vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
 
 /** A JSON object a test builds and changes freely. */
 type Json = { [key: string]: any };
@@ -564,37 +567,22 @@ function relationshipEnds(doc: Document) {
  * The spec's side rule, checked on the drawing: for each line, how its two
  * tables lie, the sides its ends are on, and the sides the rule wants.
  *
- * In the compact layout, which every diagram without area boxes gets, the
- * rule doesn't depend on the direction: each end faces the other table
- * when the two are apart across, and both use one side (either) when the
- * tables overlap across, one above the other. A table's link to itself uses
- * one side (either) at both ends.
- *
- * As ELK lays tables out in area boxes, `direction` says how. With direction
- * right, a line runs from the right of the earlier table to the left of the
- * later one. With direction down, each end faces the other table's centre,
- * or both use one side (either) when the tables overlap across the flow. A
- * table's link to itself uses its right side at both ends.
+ * In the compact layout, which every ER diagram gets, with area boxes or
+ * without, the rule doesn't depend on the direction: each end faces the
+ * other table when the two are apart across, and both use one side
+ * (either) when the tables overlap across, one above the other. A table's
+ * link to itself uses one side (either) at both ends.
  */
-function sideRule(doc: Document, direction?: "right" | "down") {
+function sideRule(doc: Document) {
   return relationshipEnds(doc).map(({ id, from, to, start, end }) => {
     const [a, b] = [outlineBox(from), outlineBox(to)];
     const sides = [sideOf(start, from), sideOf(end, to)];
-    const [lo, hi] = direction === "right" ? [a.x, b.x] : [a.y, b.y];
-    const [loSize, hiSize] = direction === "right" ? [a.width, b.width] : [a.height, b.height];
     const across = a.x < b.x + b.width && b.x < a.x + a.width;
     const oneSide = [sides[0] ?? "a side", sides[0] ?? "a side"];
     let order: string;
     let expected: readonly (string | undefined)[];
-    if (from === to) [order, expected] = ["self", direction ? ["right", "right"] : oneSide];
-    else if (direction === undefined) [order, expected] = across ? ["overlapping", oneSide] : ["apart", a.x < b.x ? ["right", "left"] : ["left", "right"]];
-    else if (direction === "down" && across) [order, expected] = ["overlapping", oneSide];
-    else if (direction === "down") {
-      const [centreA, centreB] = [a.x + a.width / 2, b.x + b.width / 2];
-      [order, expected] = ["apart", [centreB > centreA ? "right" : "left", centreA > centreB ? "right" : "left"]];
-    } else if (lo + loSize <= hi) [order, expected] = ["with", ["right", "left"]];
-    else if (hi + hiSize <= lo) [order, expected] = ["against", ["left", "right"]];
-    else [order, expected] = ["same layer", ["right", "right"]];
+    if (from === to) [order, expected] = ["self", oneSide];
+    else [order, expected] = across ? ["overlapping", oneSide] : ["apart", a.x < b.x ? ["right", "left"] : ["left", "right"]];
     return { id, order, sides, expected };
   });
 }
@@ -1263,9 +1251,69 @@ describe("ER tables in areas", () => {
         expect([id, table, placed]).toEqual([id, table, true]);
       }
     }
-    for (const { id, order, sides, expected } of sideRule(doc, direction)) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
+    for (const { id, order, sides, expected } of sideRule(doc)) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
   });
+
+  it.each(["right", "down"] as const)(
+    "packs a library's tables in their boxes, each end at its column's row on the side facing the other table, direction %s",
+    async (direction) => {
+      const input = lendingLibrary(direction);
+      // Going right, the tables stand in ELK's columns, each box just round its own, so packing saves little: but ELK's own picture saves nothing.
+      const doc = await packed(input, (diagram) => render(diagram).then(({ svg }) => parseSvg(svg)), direction === "right" ? 0.99 : 0.9);
+
+      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc), hardRule.name).toEqual([]);
+      const rule = new Map(sideRule(doc).map((line) => [line.id, line]));
+      const ends = columnEnds(doc, input);
+      expect(ends).toHaveLength(2 * input.edges.length);
+      for (const { id, end, table, column, at, row } of ends) {
+        const { sides, expected } = rule.get(id)!;
+        const i = end === "from" ? 0 : 1;
+        expect([id, end, table, column, sides[i], at.y >= row.top && at.y <= row.bottom]).toEqual([id, end, table, column, expected[i], true]);
+      }
+    },
+  );
 });
+
+/**
+ * A lending library's tables in three boxes: members and their cards, the
+ * books and their copies on the shelves, and the loans and holds at the
+ * desk. Every line names the columns it joins.
+ */
+function lendingLibrary(direction: "right" | "down") {
+  const table = (id: string, area: string, ...keys: string[]) => ({
+    id,
+    label: id,
+    area,
+    columns: [{ name: "id", type: "uuid", pk: true }, ...keys.map((key) => ({ name: key, type: "uuid", fk: true })), { name: "added_on", type: "date" }],
+  });
+  const link = (from: string, column: string, to: string) => ({ from, to, fromColumn: column, toColumn: "id", fromCardinality: "zero-or-many", toCardinality: "one" });
+  return {
+    type: "er",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "people", label: "Members" },
+      { id: "shelves", label: "Shelves" },
+      { id: "desk", label: "Desk" },
+    ],
+    nodes: [
+      table("members", "people"),
+      table("cards", "people", "member_id"),
+      table("books", "shelves"),
+      table("copies", "shelves", "book_id"),
+      table("loans", "desk", "copy_id", "card_id"),
+      table("holds", "desk", "book_id", "member_id"),
+    ],
+    edges: [
+      link("cards", "member_id", "members"),
+      link("copies", "book_id", "books"),
+      link("loans", "copy_id", "copies"),
+      link("loans", "card_id", "cards"),
+      link("holds", "book_id", "books"),
+      link("holds", "member_id", "members"),
+    ],
+  };
+}
 
 /**
  * The marks at one end of a relationship, measured from where the line meets

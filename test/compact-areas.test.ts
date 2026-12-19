@@ -1,0 +1,260 @@
+import type { Document } from "@xmldom/xmldom";
+import { describe, expect, it, vi } from "vitest";
+import { before, blends, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
+import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
+import { areaBoxes, cardById, connectorEnds, connectors, distanceToShape, lineParts, lines, outlineBox, overlapsAlong } from "./helpers/svg";
+
+// ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
+vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
+
+/**
+ * The compact layout with area boxes drawn: cards packed inside their own
+ * area's box, nested boxes inside their parents, the boxes apart, and lines
+ * crossing between them clear of every area's name; and inside the boxes,
+ * the rules each type keeps without them. Every test diagram is first
+ * checked to be packed, so that none passes on ELK's own picture.
+ */
+
+/** A garden centre's classes: kinds of plant under one parent in the nursery, a till in the shop's tills, and pots that stack in pots. */
+function gardenCentre(direction: Direction) {
+  const kinds = ["Shrub", "Herb", "Bulb", "Fern", "Climber"];
+  return {
+    type: "class",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "shop", label: "Shop" },
+      { id: "tills", label: "Tills", parent: "shop" },
+      { id: "nursery", label: "Nursery" },
+    ],
+    nodes: [
+      { id: "plant", label: "Plant", abstract: true, area: "nursery", properties: [{ text: "name: string" }, { text: "price: Pence" }] },
+      ...kinds.map((label) => ({ id: label.toLowerCase(), label, area: "nursery", properties: [{ text: `${label.toLowerCase()}Size: int` }] })),
+      { id: "pot", label: "Pot", area: "nursery", properties: [{ text: "litres: int" }] },
+      { id: "basket", label: "Basket", area: "shop", properties: [{ text: "items: int" }] },
+      { id: "till", label: "Till", area: "tills", methods: [{ text: "ring(basket: Basket): Receipt" }] },
+      { id: "receipt", label: "Receipt", area: "tills", properties: [{ text: "total: Pence" }] },
+      { id: "customer", label: "Customer", properties: [{ text: "loyaltyCard: string" }] },
+    ],
+    edges: [
+      ...kinds.map((label) => ({ from: label.toLowerCase(), to: "plant", kind: "inherits" })),
+      { from: "pot", to: "pot", kind: "aggregation", label: "stacks in", fromLabel: "0..1", toLabel: "0..*" },
+      { from: "customer", to: "basket", kind: "association", label: "fills", fromLabel: "1", toLabel: "0..*" },
+      { from: "basket", to: "plant", kind: "aggregation", label: "holds", fromLabel: "1", toLabel: "0..*" },
+      { from: "basket", to: "pot", kind: "association", fromLabel: "1", toLabel: "0..*" },
+      { from: "till", to: "receipt", kind: "composition", label: "prints", fromLabel: "1", toLabel: "0..*" },
+      { from: "receipt", to: "basket", kind: "dependency", label: "lists" },
+    ],
+  };
+}
+
+/** The ids of the cards in an area's box, at any depth, by what the input says. */
+function cardsIn(input: { areas: readonly { id: string; parent?: string }[]; nodes: readonly { id: string; area?: string }[] }, area: string): string[] {
+  const within = (id: string): string[] => [id, ...input.areas.filter((a) => a.parent === id).flatMap((a) => within(a.id))];
+  const ids = within(area);
+  return input.nodes.filter((node) => node.area !== undefined && ids.includes(node.area)).map((node) => node.id);
+}
+
+/** Every hard rule a drawn picture breaks: none, when it keeps them all. */
+function breaches(doc: Document): Record<string, string[]> {
+  return Object.fromEntries(HARD_RULES.map((rule) => [rule.name, rule.breaches(doc)] as const).filter(([, found]) => found.length > 0));
+}
+
+describe.each<Direction>(["down", "right"])("a class diagram packed in area boxes, going %s", (direction) => {
+  const input = gardenCentre(direction);
+  // Drawn with its fonts, so its counts can be measured.
+  const drawn = packed(input, hardRulesDoc);
+
+  it("keeps every hard rule: every card in its own area's box, nested boxes in their parents, the boxes apart and their names clear", async () => {
+    const doc = await drawn;
+
+    expect(breaches(doc)).toEqual({});
+    expect(areaBoxes(doc).map(({ id, parent }) => [id, parent])).toEqual([
+      ["shop", undefined],
+      ["tills", "shop"],
+      ["nursery", undefined],
+    ]);
+  });
+
+  it("packs each box tight round what it holds: its cards span it, but for its padding and name", async () => {
+    const doc = await drawn;
+
+    for (const { id, box } of areaBoxes(doc)) {
+      const held = cardsIn(input, id).map((card) => outlineBox(cardById(doc, card)));
+      const right = Math.max(...held.map((b) => b.x + b.width));
+      const bottom = Math.max(...held.map((b) => b.y + b.height));
+      // 16px of padding at the side and bottom, and a box inside it pads its own cards that much again.
+      expect(box.x + box.width - right, `${id}'s right edge`).toBeLessThanOrEqual(33);
+      expect(box.y + box.height - bottom, `${id}'s bottom edge`).toBeLessThanOrEqual(33);
+    }
+  });
+
+  it("keeps every parent class before its children along the flow, inside its box", async () => {
+    const doc = await drawn;
+
+    for (const { from, to } of input.edges.filter((edge) => edge.kind === "inherits")) expect(before(doc, to, from, direction), `${to} before ${from}`).toBe(true);
+  });
+
+  it("joins the lines into the parent under one triangle", async () => {
+    const doc = await drawn;
+    const into = lines(doc).filter((line) => line.getAttribute("data-to") === "plant" && line.getAttribute("data-kind") === "inherits");
+
+    expect(into).toHaveLength(5);
+    expect(new Set(into.map((line) => lineParts(line).end!.element.getAttribute("d"))).size).toBe(1);
+    expect(distanceToShape(lineParts(into[0]!).end!.tip, cardById(doc, "plant"))).toBeLessThanOrEqual(1);
+  });
+
+  it("loops the pot's line to itself out and back on the pot", async () => {
+    const doc = await drawn;
+    const loop = lines(doc).find((line) => line.getAttribute("data-from") === "pot" && line.getAttribute("data-to") === "pot")!;
+    const { route, start, end } = lineParts(loop);
+    const pot = outlineBox(cardById(doc, "pot"));
+
+    // Each end on the pot: the tip of its mark, where it has one.
+    for (const tip of [start?.tip ?? route[0]!, end?.tip ?? route.at(-1)!]) expect(distanceToShape(tip, cardById(doc, "pot"))).toBeLessThanOrEqual(1);
+    const out = Math.max(...route.map((p) => Math.max(pot.x - p.x, p.x - pot.x - pot.width, pot.y - p.y, p.y - pot.y - pot.height)));
+    expect(out, "how far the loop runs out").toBeGreaterThanOrEqual(24);
+  });
+});
+
+/**
+ * A work day at an allotment, in boxes: the shed hands the jobs out, the
+ * jobs are done on the plot, some of them in its raised beds, and they're
+ * checked at the potting bench, looping back while some are left. Two
+ * notes.
+ */
+function allotment(direction: Direction) {
+  const jobs = [
+    ["compost", "Turn the compost", "plot"],
+    ["fence", "Mend the fence", "plot"],
+    ["beans", "Sow the broad beans", "beds"],
+    ["brassicas", "Net the brassicas", "beds"],
+    ["onions", "Weed the onions", "beds"],
+  ] as const;
+  return {
+    type: "flow",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "shed", label: "Shed" },
+      { id: "plot", label: "The plot" },
+      { id: "beds", label: "Raised beds", parent: "plot" },
+      { id: "bench", label: "Potting bench" },
+    ],
+    nodes: [
+      { id: "gates", label: "Open the allotment gates", shape: "start", area: "shed" },
+      { id: "rota", label: "Hand out the jobs", shape: "step", area: "shed" },
+      ...jobs.map(([id, label, area]) => ({ id, label, shape: "step", area })),
+      { id: "done", label: "Every job done?", shape: "decision", area: "bench" },
+      { id: "tea", label: "Share a pot of tea", shape: "io", area: "bench" },
+      { id: "lock", label: "Lock the gates", shape: "end" },
+      { id: "posts", label: "Spare posts are behind the shed", shape: "note", about: "fence" },
+      { id: "dusk", label: "Stop at dusk whatever is left", shape: "note", about: "done" },
+    ],
+    edges: [
+      { from: "gates", to: "rota" },
+      ...jobs.map(([id]) => ({ from: "rota", to: id })),
+      ...jobs.map(([id]) => ({ from: id, to: "done" })),
+      { from: "done", to: "rota", label: "not yet" },
+      { from: "done", to: "tea", label: "yes" },
+      { from: "tea", to: "lock" },
+    ],
+  };
+}
+
+describe.each<Direction>(["down", "right"])("a flowchart packed in area boxes, going %s", (direction) => {
+  const input = allotment(direction);
+  // Going right, the jobs stand in one column however they're packed, so packing saves little: but ELK's own picture saves nothing.
+  const drawn = packed(input, undefined, direction === "right" ? 0.97 : 0.9);
+
+  it("keeps every hard rule, the boxes' among them", async () => {
+    expect(breaches(await drawn)).toEqual({});
+  });
+
+  it("keeps every step after the one before it along the flow, across the boxes", async () => {
+    const doc = await drawn;
+    const forward = input.edges.filter((edge) => !(edge.from === "done" && edge.to === "rota"));
+
+    for (const { from, to } of forward) expect(before(doc, from, to, direction), `${from} before ${to}`).toBe(true);
+  });
+
+  it("runs the loop back round the side of the check, along no other line", async () => {
+    const doc = await drawn;
+    const back = lines(doc).find((line) => line.getAttribute("data-from") === "done" && line.getAttribute("data-to") === "rota")!;
+    const { route } = lineParts(back);
+    const runs = runsOf(route);
+
+    expect(runs[0]!.level, "out of the check, across the flow").toBe(direction === "down");
+    for (const other of lines(doc).filter((line) => line !== back)) expect(sharedStretch(route, lineParts(other).route), other.getAttribute("data-id")!).toBe(0);
+  });
+
+  it("puts each note beside the step it's about, in that step's box, joined by a short straight connector", async () => {
+    const doc = await drawn;
+    const boxes = new Map(areaBoxes(doc).map(({ id, box }) => [id, box]));
+
+    expect(connectors(doc)).toHaveLength(2);
+    for (const connector of connectors(doc)) {
+      const [note, about] = [connector.getAttribute("data-from")!, connector.getAttribute("data-to")!];
+      const [start, end] = connectorEnds(connector);
+      const level = Math.abs(start.y - end.y) < 0.5;
+      expect(level || Math.abs(start.x - end.x) < 0.5, `${note}'s connector is straight`).toBe(true);
+      expect(Math.hypot(end.x - start.x, end.y - start.y), `${note}'s connector is short`).toBeLessThanOrEqual(40);
+      const [noteBox, aboutBox] = [outlineBox(cardById(doc, note)), outlineBox(cardById(doc, about))];
+      expect(overlapsAlong(noteBox, aboutBox, level ? "y" : "x"), `${note} beside ${about}`).toBe(true);
+      const area = cardById(doc, about).getAttribute("data-area")!;
+      const box = boxes.get(area)!;
+      expect(noteBox.x >= box.x && noteBox.x + noteBox.width <= box.x + box.width, `${note} in ${area}'s box`).toBe(true);
+    }
+  });
+});
+
+/**
+ * A town library's change map, in boxes: a new self-service kiosk and the
+ * catalogue website call the lending API, which calls services that save
+ * to one database, lines of every status crossing between the boxes.
+ */
+function libraryChanges(direction: Direction) {
+  return {
+    type: "architecture",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "front", label: "Front of house" },
+      { id: "api", label: "API" },
+      { id: "services", label: "Services" },
+      { id: "data", label: "Data" },
+    ],
+    nodes: [
+      { id: "kiosk", label: "Self-service kiosk", kind: "ui", area: "front", status: "new" },
+      { id: "web", label: "Catalogue website", kind: "ui", area: "front" },
+      { id: "desk", label: "Desk terminal", kind: "ui", area: "front", status: "removed" },
+      { id: "lending", label: "Lending API", kind: "api", area: "api", status: "changed" },
+      { id: "loans", label: "Loan service", kind: "service", area: "services", status: "changed" },
+      { id: "holds", label: "Hold service", kind: "service", area: "services" },
+      { id: "fines", label: "Fines service", kind: "service", area: "services", status: "new" },
+      { id: "db", label: "Library database", kind: "database", area: "data" },
+    ],
+    edges: [
+      { from: "kiosk", to: "lending", label: "check out", status: "new" },
+      { from: "web", to: "lending", label: "renew" },
+      { from: "desk", to: "lending", status: "removed" },
+      { from: "lending", to: "loans", status: "changed" },
+      { from: "lending", to: "holds" },
+      { from: "lending", to: "fines", status: "new" },
+      { from: "loans", to: "db", label: "save loan", status: "changed" },
+      { from: "holds", to: "db" },
+      { from: "fines", to: "db", label: "fine due", status: "new" },
+      { from: "desk", to: "db", label: "read loans", status: "removed" },
+    ],
+  };
+}
+
+describe("a change map packed in area boxes", () => {
+  it.each<Direction>(["down", "right"])("never runs lines of different statuses along one stretch between the boxes, %s", async (direction) => {
+    // Going right, the boxes' padding and names take much of what packing saves: but ELK's own picture saves nothing.
+    const doc = await packed(libraryChanges(direction), undefined, direction === "right" ? 0.98 : 0.9);
+
+    expect(breaches(doc)).toEqual({});
+    expect(blends(doc)).toEqual([]);
+  });
+});

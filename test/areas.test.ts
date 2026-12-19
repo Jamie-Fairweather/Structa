@@ -979,16 +979,6 @@ describe("area boxes", () => {
     };
   }
 
-  it.each([[["whole", "sliced", "rolls"]], [["rolls", "whole", "sliced"]], [["sliced", "rolls", "whole"]]])(
-    "keeps the listed order of the cards in an area, as a gentle hint: %j",
-    async (order) => {
-      const doc = await svgDoc(sales(order));
-      const across = order.map((id) => outlineBox(cardById(doc, id)).x);
-
-      expect([...across].sort((a, b) => a - b)).toEqual(across);
-    },
-  );
-
   it.each([[["front", "back"]], [["back", "front"]]])("keeps the listed order of the areas: %j", async (areas) => {
     const doc = await svgDoc(sales(["whole", "sliced"], areas));
     const across = areaBoxes(doc).map(({ box }) => box.x);

@@ -25,7 +25,7 @@ import type { Box } from "../../geometry";
 import { BoxIndex } from "../geometry";
 import type { Frame, LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
-import { PackingCost, type Bounds, type LinkRows, type Spot } from "./cost";
+import { PackingCost, PICTURE, type Bounds, type LinkEnds, type LinkRows, type Sizing, type Spot } from "./cost";
 import { freshStarts, type Fresh } from "./fresh";
 import { labelGaps, plainGap, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
@@ -73,6 +73,16 @@ export interface Packing<C> {
 }
 
 /**
+ * A line as packing weighs it. Between blocks packed in place of cards,
+ * such as areas' boxes, it says where in its block the card at each end
+ * is, from the block's top-left corner, so the line is weighed from that
+ * card: none at an end where it meets the whole box, or the box's `core`.
+ */
+export interface PackedLine extends LayoutLine {
+  readonly inBlock?: { readonly from?: Box; readonly to?: Box };
+}
+
+/**
  * A few arrangements of the cards moved closer together, in the order
  * given, the one that costs least first: one settled from where ELK put
  * them, and others settled from the fresh starts that cost least (see
@@ -80,17 +90,24 @@ export interface Packing<C> {
  * after every card a kept line puts before it, so it keeps the reading
  * order; one that settles breaking it anyway is dropped. The picture never
  * grows up or left of where ELK's cards start, and its shape is weighed
- * with `frame` round it.
+ * with `frame` round it. With `spread`, the cards are first moved on along
+ * the flow from where ELK put them, as little as keeps each its gap from
+ * the others and the reading order (see `Packer.spread`): blocks packed in
+ * place of cards, such as areas' boxes, are bigger or smaller than ELK
+ * made them, so they may overlap where ELK put them. `sizing` says how the
+ * picture's size and shape are weighed: as a whole picture's, unless said.
  */
-export function pack<C extends { readonly width: number; readonly height: number; readonly core?: Box }, L extends LayoutLine>(
+export function pack<C extends { readonly width: number; readonly height: number; readonly core?: Box }, L extends PackedLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
   frame: Frame,
+  { spread = false, sizing = PICTURE }: { readonly spread?: boolean; readonly sizing?: Sizing } = {},
 ): Packing<C>[] {
   if (cards.length < 2) return [{ cards: [...cards], cost: 0 }];
   const effort = EFFORT.find((e) => cards.length <= e.cards)!;
-  const packer = new Packer(cards, lines, order, frame, effort);
+  const packer = new Packer(cards, lines, order, frame, effort, sizing);
+  if (spread) packer.spread();
   const packings = [packer.packed()];
   const ranked = (effort.fresh > 0 ? freshStarts(packer.fresh()) : [])
     .map((spots) => ({ spots, cost: packer.costOf(spots) }))
@@ -123,28 +140,34 @@ class Packer {
   readonly top: number;
   private tries = 0;
 
-  /** Where in each card's box the card its lines join is, for a card packed with its notes (see `notes.ts`). */
-  private readonly cores: readonly (Box | undefined)[];
+  /** Where in its blocks each line in `links` meets them, for blocks packed in place of cards (see `PackedLine`). */
+  private readonly ends: LinkEnds;
 
   constructor(
     cards: readonly PlacedCard<{ readonly width: number; readonly height: number; readonly core?: Box }>[],
-    lines: readonly LayoutLine[],
+    lines: readonly PackedLine[],
     private readonly order: ReadingOrder,
     private readonly frame: Frame,
     private readonly effort: Effort,
+    private readonly sizing: Sizing,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
-    this.cores = cards.map(({ card }) => card.core);
     const joining = lines.filter((line) => line.from !== line.to);
     this.links = joining.map((line) => [line.from, line.to] as const);
+    this.ends = joining.map(({ from, to, inBlock }) => {
+      const ends = [inBlock?.from ?? cards[from]!.card.core, inBlock?.to ?? cards[to]!.card.core] as const;
+      return ends[0] || ends[1] ? ends : undefined;
+    });
     const middle = (span: { top: number; bottom: number }) => (span.top + span.bottom) / 2;
     this.rows = joining.map(({ ports }) => (ports ? ([middle(ports.from), middle(ports.to)] as const) : undefined));
     this.levels = this.spots.map(() => []);
     this.rows.forEach((rows, k) => {
       if (!rows) return;
       const [a, b] = this.links[k]!;
-      this.levels[a]!.push({ other: b, by: rows[1] - rows[0] });
-      this.levels[b]!.push({ other: a, by: rows[0] - rows[1] });
+      // Each row from the top of its block, for a table packed inside one.
+      const [from, to] = [rows[0] + (this.ends[k]?.[0]?.y ?? 0), rows[1] + (this.ends[k]?.[1]?.y ?? 0)];
+      this.levels[a]!.push({ other: b, by: to - from });
+      this.levels[b]!.push({ other: a, by: from - to });
     });
     this.cost = this.costAt(this.spots);
     this.plain = plainGap(lines);
@@ -179,7 +202,7 @@ class Packer {
   }
 
   private costAt(spots: readonly Spot[]): PackingCost {
-    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows, this.cores);
+    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows, this.ends, this.sizing);
   }
 
   /** Moves every card to `spots`, to settle from there. */
@@ -191,6 +214,48 @@ class Packer {
 
   gapOf(a: number, b: number): Gap {
     return this.gaps[a]!.get(b) ?? this.plain;
+  }
+
+  /**
+   * Moves the cards on along the flow, never back, as little as keeps every
+   * two a gap apart and every line along the flow running with it. Cards
+   * go one at a time, each after the cards a kept line puts before it, and
+   * else in order along the flow: each moves past every card already
+   * placed that it's too near.
+   */
+  spread(): void {
+    const { spots, rules } = this;
+    const down = this.order.direction === "down";
+    const [along, alongSize, across, acrossSize] = down ? (["y", "height", "x", "width"] as const) : (["x", "width", "y", "height"] as const);
+    const placed: number[] = [];
+    const isPlaced = spots.map(() => false);
+    const waiting = (c: number) => rules[c]!.some(({ other, first }) => !first && !isPlaced[other]);
+    const byStart = spots.map((_, i) => i).sort((a, b) => spots[a]![along] - spots[b]![along] || a - b);
+    while (placed.length < spots.length) {
+      // The earliest card with every card kept before it placed, or, round a loop of kept lines, the earliest left.
+      const c = byStart.find((i) => !isPlaced[i] && !waiting(i)) ?? byStart.find((i) => !isPlaced[i])!;
+      const spot = spots[c]!;
+      let at = spot[along];
+      for (const { other, first, gap } of rules[c]!) if (!first && isPlaced[other]) at = Math.max(at, spots[other]![along] + spots[other]![alongSize] + gap);
+      for (let moved = true; moved; ) {
+        moved = false;
+        for (const o of placed) {
+          const other = spots[o]!;
+          const gap = this.gapOf(c, o);
+          const [gapAlong, gapAcross] = down ? [gap.y, gap.x] : [gap.x, gap.y];
+          const besideAcross = spot[across] < other[across] + other[acrossSize] + gapAcross && other[across] < spot[across] + spot[acrossSize] + gapAcross;
+          const tooNear = at < other[along] + other[alongSize] + gapAlong && other[along] < at + spot[alongSize] + gapAlong;
+          if (besideAcross && tooNear) {
+            at = other[along] + other[alongSize] + gapAlong;
+            moved = true;
+          }
+        }
+      }
+      spot[along] = at;
+      placed.push(c);
+      isPlaced[c] = true;
+    }
+    this.restart();
   }
 
   /** Moves one card at a time to a spot that lowers the cost, sweep after sweep, until none moves. */
@@ -341,13 +406,17 @@ export function apart(a: { x: number; y: number; width: number; height: number }
   return a.x + a.width + gap.x <= b.x || b.x + b.width + gap.x <= a.x || a.y + a.height + gap.y <= b.y || b.y + b.height + gap.y <= a.y;
 }
 
-/** Each card's lines along the flow, with the gap each keeps: as wide as the two cards need. */
+/**
+ * Each card's lines along the flow, with the gap each keeps: as wide as the
+ * two cards need, less how far inside their blocks the line's own cards
+ * sit, for blocks packed in place of cards (see `Ordered`).
+ */
 function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: number) => Gap): Rule[][] {
   const rules = Array.from({ length: cardCount }, () => [] as Rule[]);
   for (const kept of order.kept) {
     if (!kept) continue;
-    const { first, then } = kept;
-    const gap = order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x;
+    const { first, then, inset = 0 } = kept;
+    const gap = (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x) - inset;
     rules[first]!.push({ other: then, first: true, gap });
     rules[then]!.push({ other: first, first: false, gap });
   }

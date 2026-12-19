@@ -17,7 +17,7 @@ export interface LayoutProfile {
   readonly keepArrangement?: LayoutOptions;
   /**
    * Whether the type gets the compact layout: ELK's arrangement packed
-   * tighter, and its lines drawn again, when the diagram has no area boxes.
+   * tighter, inside area boxes when they're drawn, and its lines drawn again.
    */
   readonly compact?: boolean;
   /**

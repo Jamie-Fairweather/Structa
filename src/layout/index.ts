@@ -10,14 +10,16 @@
  * - line drawing (`line-drawing/`) routes every line again round where the
  *   cards ended up, and places the lines' labels.
  *
- * Packing and line drawing run only for the diagrams `compact.ts` takes on so
- * far, and only when they beat ELK's picture; every other diagram is drawn
- * as ELK lays it out. What the stages work on is in `model.ts`, the
+ * Packing and line drawing run for every type whose profile asks for them,
+ * with area boxes or without, and are kept only when they beat ELK's
+ * picture (see `compact.ts`); otherwise the diagram is drawn as ELK lays it
+ * out. Area boxes are drawn round wherever packing puts their cards (see
+ * `areas.ts`). What the stages work on is in `model.ts`, the
  * geometry they share in `geometry.ts`, and the room they keep between
  * things in `spacing.ts`. `elk.ts` is the only module that loads ELK.
  */
 import type { Direction } from "../input";
-import { compact, isCompact } from "./compact";
+import { compact } from "./compact";
 import { elkStage } from "./elk-stage";
 import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
 import type { LayoutProfile } from "./profiles";
@@ -39,5 +41,5 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
   const arranged = await elkStage(graph, profile, direction);
-  return isCompact(graph, profile) ? compact(arranged, direction, frame, profile.backBeside) : arranged;
+  return profile.compact === true ? compact(arranged, direction, frame, profile.backBeside) : arranged;
 }
