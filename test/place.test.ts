@@ -210,7 +210,7 @@ const SHOP_AREAS = { areas: [{ id: "shop", label: "Shop" }] };
 describe("a placed card's hint", () => {
   it.each(["middle", "Top", 1])("is refused when it isn't an edge: %j", async (place) => {
     expect(await problems(shop([service("till", { place })], []))).toEqual([
-      { path: "nodes[0].place", message: `${JSON.stringify(place)} is not a valid place`, hint: 'use "top", "bottom", "left" or "right"' },
+      { path: "nodes[0].place", message: `${JSON.stringify(place)} is not a valid place`, hint: 'use "top", "bottom", "left" or "right", or {"below": "<id>"} to put it next to another card' },
     ]);
   });
 

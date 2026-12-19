@@ -14,10 +14,17 @@
  * against the flow to or from a card with notes on one side across the
  * flow, its blocks are given a second way too, with those notes on the
  * card's other side (see `givingWay`), and both are packed.
+ *
+ * A card placed next to another packs in one block with it the same way,
+ * with the notes about either, the cards moved next to each other first
+ * (see `next-to.ts`).
  */
 import type { Box } from "../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard } from "./model";
-import type { ReadingOrder } from "./reading-order";
+import { besideEachOther, rootsOf, type Neighbours } from "./next-to";
+import type { PackedLine } from "./packing";
+import { labelGaps, plainGap } from "./packing/gaps";
+import type { Ordered, ReadingOrder } from "./reading-order";
 
 /** What notes are worked out from: each card's size and whether it's a note, or a block packed in place of cards, such as an area's box. */
 export type Noted = Pick<LayoutCard, "width" | "height" | "note"> & { readonly outline?: Box };
@@ -55,31 +62,52 @@ export interface NoteBlocks<C, L> {
  * on the cards themselves; else the blocks with the notes where ELK put
  * them, and when some stand where a loop may come back round, the blocks
  * with those notes on their cards' other sides too. A note's connector is
- * a line from the note to the card it's about.
+ * a line from the note to the card it's about. With `beside`, the cards
+ * placed next to others, by its hints, pack in blocks with them too, and
+ * there are blocks to pack even with no notes.
  */
 export function noteBlocks<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
+  beside?: Omit<Neighbours, "about" | "gapOf">,
 ): NoteBlocks<C, L>[] {
   const about = cards.map((): number | undefined => undefined);
   for (const line of lines) if (isConnector(cards, line) && cards[line.to]!.card.note !== true) about[line.from] = line.to;
-  if (about.every((owner) => owner === undefined)) return [];
+  const hinted = beside !== undefined && beside.hints.some((hint) => hint !== undefined);
+  if (!hinted && about.every((owner) => owner === undefined)) return [];
   const moved = givingWay(cards, lines, order, about);
-  return [cards, ...(moved ? [moved] : [])].map((placed) => blocksOf(placed, lines, order, about));
+  const ways = [cards, ...(moved ? [moved] : [])];
+  if (!hinted) return ways.map((placed) => blocksOf(placed, lines, order, about, about));
+  // Cards placed next to others pack in one block with them, from the card at the end of their hints (see `next-to.ts`).
+  const roots = rootsOf(beside.hints);
+  const together = cards.map((_, i) => roots[about[i] ?? i]);
+  const gaps = labelGaps(lines, cards.length, plainGap(lines));
+  const gapOf = (a: number, b: number) => gaps[a]!.get(b) ?? plainGap(lines);
+  return ways.map((placed) => blocksOf(besideEachOther(placed, { ...beside, about, gapOf }), lines, order, about, together));
 }
 
-/** The blocks of `cards`, placed as they are, each note in the block of the card it's `about`. */
+/**
+ * The blocks of `cards`, placed as they are, each card in the block of the
+ * card `together` names, a note in the block of the card it's `about`.
+ * Lines meet a block at the card it's built round, its core, and at any
+ * other card but a note where that card is in it; and with cards placed
+ * next to others, a line along the flow between two blocks keeps the
+ * order of its own cards in them, rather than of the whole blocks (see
+ * `Ordered`).
+ */
 function blocksOf<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
   about: readonly (number | undefined)[],
+  together: readonly (number | undefined)[],
 ): NoteBlocks<C, L> {
-  // Each card's block, by the card its block is built round: its own, or the card it's a note about.
-  const owners = [...new Set(cards.map((_, i) => about[i] ?? i))].sort((a, b) => a - b);
+  // Each card's block, by the card its block is built round: its own, the card it's a note about, or the one at the end of its hints.
+  const ownerOf = (i: number) => together[i] ?? i;
+  const owners = [...new Set(cards.map((_, i) => ownerOf(i)))].sort((a, b) => a - b);
   const blockOf = new Map(owners.map((owner, b) => [owner, b]));
-  const members = owners.map((owner) => cards.flatMap((_, i) => ((about[i] ?? i) === owner ? [i] : [])));
+  const members = owners.map((owner) => cards.flatMap((_, i) => (ownerOf(i) === owner ? [i] : [])));
   const blocks = members.map((inside, b): PlacedCard<Block> => {
     const left = Math.min(...inside.map((i) => cards[i]!.x));
     const top = Math.min(...inside.map((i) => cards[i]!.y));
@@ -98,18 +126,43 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
     const { card, x, y } = cards[owners[b]!]!;
     return { card: { ...size, outline, core: { x: x - left, y: y - top, width: card.width, height: card.height } }, x: left, y: top };
   });
-  const block = (i: number) => blockOf.get(about[i] ?? i)!;
+  const block = (i: number) => blockOf.get(ownerOf(i))!;
+  const nextTo = together !== about;
+  /** Card `i`'s box inside its block, for a card placed next to others that isn't the card its block is built round. */
+  const inside = (i: number): Box | undefined => {
+    if (!nextTo || ownerOf(i) === i) return undefined;
+    const b = blocks[block(i)]!;
+    return { x: cards[i]!.x - b.x, y: cards[i]!.y - b.y, width: cards[i]!.card.width, height: cards[i]!.card.height };
+  };
+  const down = order.direction === "down";
+  /** How far card `i` starts and ends along the flow inside its block, and how long the block is. */
+  const alongOf = (i: number) => {
+    const b = blocks[block(i)]!;
+    const [start, size] = down ? [cards[i]!.y - b.y, cards[i]!.card.height] : [cards[i]!.x - b.x, cards[i]!.card.width];
+    return { start, end: start + size, length: down ? b.card.height : b.card.width };
+  };
 
   // Lines inside a block, a note's own connector, move with it; every other line joins two blocks, or a block to itself.
   const between = lines.flatMap((line, k) => (about[line.from] !== undefined && line.to === about[line.from] ? [] : [{ line, k }]));
-  const kept = between.map(({ k }) => {
+  const kept = between.map(({ k }): Ordered | undefined => {
     const ordered = order.kept[k];
-    return ordered && { ...ordered, first: block(ordered.first), then: block(ordered.then) };
+    if (!ordered || block(ordered.first) === block(ordered.then)) return undefined;
+    const ends = { first: block(ordered.first), then: block(ordered.then) };
+    if (!nextTo) return { ...ordered, ...ends };
+    // The two blocks may come as much nearer as the line's own cards sit inside them, as long as the cards keep their order.
+    const [a, b] = [alongOf(ordered.first), alongOf(ordered.then)];
+    const inset = (ordered.inset ?? 0) + a.length - a.end + b.start;
+    return { ...ends, ...(inset > 0 ? { inset } : {}) };
   });
   return {
     blocks,
     owners,
-    lines: between.map(({ line }) => ({ ...line, from: block(line.from), to: block(line.to) })),
+    lines: between.map(({ line }) => {
+      const [from, to] = [inside(line.from), inside(line.to)];
+      const inBlock = (line as PackedLine).inBlock;
+      const ends = from || to ? { inBlock: { ...inBlock, ...(from ? { from } : {}), ...(to ? { to } : {}) } } : {};
+      return { ...line, from: block(line.from), to: block(line.to), ...ends };
+    }),
     order: { direction: order.direction, kept },
     place: (moved) =>
       cards.map(({ card, x, y }, i) => {

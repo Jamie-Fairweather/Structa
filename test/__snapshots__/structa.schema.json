@@ -153,12 +153,42 @@
                   "$ref": "#/$defs/id"
                 },
                 "place": {
-                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
-                  "enum": [
-                    "top",
-                    "bottom",
-                    "left",
-                    "right"
+                  "description": "an edge, \"top\", \"bottom\", \"left\" or \"right\", puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area. An object such as {\"below\": \"<id>\"} puts the card next to another instead",
+                  "oneOf": [
+                    {
+                      "enum": [
+                        "top",
+                        "bottom",
+                        "left",
+                        "right"
+                      ]
+                    },
+                    {
+                      "description": "Puts the card next to another, on one side of it: give one of \"above\", \"below\", \"left\" or \"right\", naming the other card. \"below\" means the card's top edge is below the other's bottom edge, the two overlap side to side by at least half the narrower one's width, and no other card or area box lies in the band between them; \"above\", \"left\" and \"right\" likewise. The gap between them is the usual gap between cards, wider only for a line's label between them or where other cards next to them need room, and the notes about either card go with it. Each side of a card can have one card next to it; the hints can't go round in a loop; a note about a shape can't be named; with groupAreas both cards must be in the same area; a card next to one placed at an edge, or next to such a card, can't go further toward that edge; and lines along the flow keep their order, so the two can't be placed against a line's order, side by side when the lines put one before the other, or apart when the lines lead from one through another card to the other, unless the lines close a loop",
+                      "type": "object",
+                      "properties": {
+                        "above": {
+                          "description": "the id of the card this one sits above",
+                          "$ref": "#/$defs/id"
+                        },
+                        "below": {
+                          "description": "the id of the card this one sits below",
+                          "$ref": "#/$defs/id"
+                        },
+                        "left": {
+                          "description": "the id of the card this one sits left of",
+                          "$ref": "#/$defs/id"
+                        },
+                        "right": {
+                          "description": "the id of the card this one sits right of",
+                          "$ref": "#/$defs/id"
+                        }
+                      },
+                      "required": [],
+                      "minProperties": 1,
+                      "maxProperties": 1,
+                      "additionalProperties": false
+                    }
                   ]
                 },
                 "status": {
@@ -538,12 +568,42 @@
                   "$ref": "#/$defs/id"
                 },
                 "place": {
-                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
-                  "enum": [
-                    "top",
-                    "bottom",
-                    "left",
-                    "right"
+                  "description": "an edge, \"top\", \"bottom\", \"left\" or \"right\", puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area. An object such as {\"below\": \"<id>\"} puts the card next to another instead",
+                  "oneOf": [
+                    {
+                      "enum": [
+                        "top",
+                        "bottom",
+                        "left",
+                        "right"
+                      ]
+                    },
+                    {
+                      "description": "Puts the card next to another, on one side of it: give one of \"above\", \"below\", \"left\" or \"right\", naming the other card. \"below\" means the card's top edge is below the other's bottom edge, the two overlap side to side by at least half the narrower one's width, and no other card or area box lies in the band between them; \"above\", \"left\" and \"right\" likewise. The gap between them is the usual gap between cards, wider only for a line's label between them or where other cards next to them need room, and the notes about either card go with it. Each side of a card can have one card next to it; the hints can't go round in a loop; a note about a shape can't be named; with groupAreas both cards must be in the same area; a card next to one placed at an edge, or next to such a card, can't go further toward that edge; and lines along the flow keep their order, so the two can't be placed against a line's order, side by side when the lines put one before the other, or apart when the lines lead from one through another card to the other, unless the lines close a loop",
+                      "type": "object",
+                      "properties": {
+                        "above": {
+                          "description": "the id of the card this one sits above",
+                          "$ref": "#/$defs/id"
+                        },
+                        "below": {
+                          "description": "the id of the card this one sits below",
+                          "$ref": "#/$defs/id"
+                        },
+                        "left": {
+                          "description": "the id of the card this one sits left of",
+                          "$ref": "#/$defs/id"
+                        },
+                        "right": {
+                          "description": "the id of the card this one sits right of",
+                          "$ref": "#/$defs/id"
+                        }
+                      },
+                      "required": [],
+                      "minProperties": 1,
+                      "maxProperties": 1,
+                      "additionalProperties": false
+                    }
                   ]
                 },
                 "status": {
@@ -752,12 +812,42 @@
                   "$ref": "#/$defs/id"
                 },
                 "place": {
-                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
-                  "enum": [
-                    "top",
-                    "bottom",
-                    "left",
-                    "right"
+                  "description": "an edge, \"top\", \"bottom\", \"left\" or \"right\", puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area. An object such as {\"below\": \"<id>\"} puts the card next to another instead",
+                  "oneOf": [
+                    {
+                      "enum": [
+                        "top",
+                        "bottom",
+                        "left",
+                        "right"
+                      ]
+                    },
+                    {
+                      "description": "Puts the card next to another, on one side of it: give one of \"above\", \"below\", \"left\" or \"right\", naming the other card. \"below\" means the card's top edge is below the other's bottom edge, the two overlap side to side by at least half the narrower one's width, and no other card or area box lies in the band between them; \"above\", \"left\" and \"right\" likewise. The gap between them is the usual gap between cards, wider only for a line's label between them or where other cards next to them need room, and the notes about either card go with it. Each side of a card can have one card next to it; the hints can't go round in a loop; a note about a shape can't be named; with groupAreas both cards must be in the same area; a card next to one placed at an edge, or next to such a card, can't go further toward that edge; and lines along the flow keep their order, so the two can't be placed against a line's order, side by side when the lines put one before the other, or apart when the lines lead from one through another card to the other, unless the lines close a loop",
+                      "type": "object",
+                      "properties": {
+                        "above": {
+                          "description": "the id of the card this one sits above",
+                          "$ref": "#/$defs/id"
+                        },
+                        "below": {
+                          "description": "the id of the card this one sits below",
+                          "$ref": "#/$defs/id"
+                        },
+                        "left": {
+                          "description": "the id of the card this one sits left of",
+                          "$ref": "#/$defs/id"
+                        },
+                        "right": {
+                          "description": "the id of the card this one sits right of",
+                          "$ref": "#/$defs/id"
+                        }
+                      },
+                      "required": [],
+                      "minProperties": 1,
+                      "maxProperties": 1,
+                      "additionalProperties": false
+                    }
                   ]
                 },
                 "status": {
@@ -894,12 +984,42 @@
                   "$ref": "#/$defs/id"
                 },
                 "place": {
-                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
-                  "enum": [
-                    "top",
-                    "bottom",
-                    "left",
-                    "right"
+                  "description": "an edge, \"top\", \"bottom\", \"left\" or \"right\", puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area. An object such as {\"below\": \"<id>\"} puts the card next to another instead",
+                  "oneOf": [
+                    {
+                      "enum": [
+                        "top",
+                        "bottom",
+                        "left",
+                        "right"
+                      ]
+                    },
+                    {
+                      "description": "Puts the card next to another, on one side of it: give one of \"above\", \"below\", \"left\" or \"right\", naming the other card. \"below\" means the card's top edge is below the other's bottom edge, the two overlap side to side by at least half the narrower one's width, and no other card or area box lies in the band between them; \"above\", \"left\" and \"right\" likewise. The gap between them is the usual gap between cards, wider only for a line's label between them or where other cards next to them need room, and the notes about either card go with it. Each side of a card can have one card next to it; the hints can't go round in a loop; a note about a shape can't be named; with groupAreas both cards must be in the same area; a card next to one placed at an edge, or next to such a card, can't go further toward that edge; and lines along the flow keep their order, so the two can't be placed against a line's order, side by side when the lines put one before the other, or apart when the lines lead from one through another card to the other, unless the lines close a loop",
+                      "type": "object",
+                      "properties": {
+                        "above": {
+                          "description": "the id of the card this one sits above",
+                          "$ref": "#/$defs/id"
+                        },
+                        "below": {
+                          "description": "the id of the card this one sits below",
+                          "$ref": "#/$defs/id"
+                        },
+                        "left": {
+                          "description": "the id of the card this one sits left of",
+                          "$ref": "#/$defs/id"
+                        },
+                        "right": {
+                          "description": "the id of the card this one sits right of",
+                          "$ref": "#/$defs/id"
+                        }
+                      },
+                      "required": [],
+                      "minProperties": 1,
+                      "maxProperties": 1,
+                      "additionalProperties": false
+                    }
                   ]
                 },
                 "status": {

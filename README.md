@@ -187,7 +187,7 @@ Every diagram is one JSON file with a `type` (`class`, `er`, `flow` or `architec
 - **`areas`**, declared once, with `"area": "<id>"` on each card. Areas can nest by naming a `parent`. Set `"groupAreas": true` to draw them as boxes.
 - **`title` and `description`**, drawn at the top-left.
 - **`direction`**, `down` or `right`. With `place` below, the only layout settings; the order you list nodes in gently guides where the layout starts, though class, architecture, flow and ER diagrams may move loosely linked cards to keep the picture compact, inside their area boxes when they have them.
-- **`place`**, optional, on any node: `top`, `bottom`, `left` or `right` keeps the card at that edge of the picture, or of its own area's box when areas are drawn as boxes. Lines along the flow still keep their order, so Structa refuses a hint they rule out, such as `top` on a card a line comes into going down.
+- **`place`**, optional, on any node: `top`, `bottom`, `left` or `right` keeps the card at that edge of the picture, or of its own area's box when areas are drawn as boxes. Lines along the flow still keep their order, so Structa refuses a hint they rule out, such as `top` on a card a line comes into going down. An object such as `{"below": "store"}` instead keeps the card on that side of another card, overlapping it with nothing between them.
 
 The best way to learn the rest is to start from `node structa.mjs example <type>` and check your file against the schema from `node structa.mjs schema`. A diagram can have up to 500 cards, 1,000 lines and 100 rows per card. Text is plain, in Latin-script letters and common symbols.
 

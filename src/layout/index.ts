@@ -24,7 +24,7 @@ import { elkStage } from "./elk-stage";
 import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
 import type { LayoutProfile } from "./profiles";
 
-export type { Frame, LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, PortSpan, RoutedLine, Scene } from "./model";
+export type { Frame, LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedArea, PlacedCard, PortSpan, RoutedLine, Scene } from "./model";
 export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type LayoutProfile } from "./profiles";
 
 /**
