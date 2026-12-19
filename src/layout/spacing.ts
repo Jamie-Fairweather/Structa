@@ -28,6 +28,13 @@ export const END_PITCH = 16;
 export const LABEL_MARGIN = 4;
 
 /**
+ * How far apart lines' labels keep in a picture that asks for it, such as
+ * a flowchart's: far enough to read as two, rather than stacked one
+ * against the other, as a loop's two lines' labels would be.
+ */
+export const PILL_GAP = 16;
+
+/**
  * Where a count sits beside a line's end, as ELK puts it: `card` px past
  * the count's own clearance from the card, and `line` px to one side of the
  * line.

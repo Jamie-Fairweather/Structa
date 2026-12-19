@@ -57,7 +57,8 @@ export type LinkRows = readonly (readonly [number, number] | undefined)[];
 /**
  * The cost of a picture. Each line between two cards costs the gap between
  * their boxes, across and along, as a line runs between the sides that face
- * each other; a line between tables, how far it runs from one's row to the
+ * each other: for a card packed with its notes, the box of the card itself
+ * within its block (its `core`). A line between tables costs how far it runs from one's row to the
  * other's, side to side (see `tables.ts`), so joined tables pack side by
  * side with their rows level. The picture costs its width plus its height, and how far its
  * shape is from anything between square and 16:9 wide: taller than square,
@@ -83,6 +84,8 @@ export class PackingCost {
     /** Whether crossings are counted: they take long to count, so big diagrams go without. */
     readonly counted: boolean,
     private readonly rows: LinkRows = [],
+    /** Where in each card's box the card its lines join is, from the box's top-left corner: none for the whole box. */
+    private readonly cores: readonly (Box | undefined)[] = [],
   ) {
     this.byCard = spots.map(() => []);
     this.partners = spots.map(() => []);
@@ -95,7 +98,7 @@ export class PackingCost {
     });
     this.gaps = new Float64Array(links.length);
     links.forEach(([a, b], k) => {
-      this.gaps[k] = this.gapOf(k, spots[a]!, spots[b]!);
+      this.gaps[k] = this.gapOf(k, this.coreOf(a), this.coreOf(b));
       this.lineGaps += this.gaps[k]!;
     });
     this.crossings = counted ? this.countCrossings() : 0;
@@ -113,8 +116,8 @@ export class PackingCost {
   crossingsOf(c: number, x: number, y: number): number {
     if (!this.counted) return 0;
     const { spots, links } = this;
-    const moved = { ...spots[c]!, x, y };
-    const at = (i: number): Spot => (i === c ? moved : spots[i]!);
+    const moved = this.coreAt(c, x, y);
+    const at = (i: number): Box => (i === c ? moved : this.coreOf(i));
     const own = this.byCard[c]!;
     const ownRuns = own.map((k) => this.runsOf(k, at));
     let found = 0;
@@ -143,18 +146,20 @@ export class PackingCost {
     const { width, height } = this.spots[c]!;
     const own = this.byCard[c]!;
     const partners = this.partners[c]!;
+    const core = this.cores[c];
+    const [cx, cy, cw, ch] = core ? [x + core.x, y + core.y, core.width, core.height] : [x, y, width, height];
     let lineGaps = this.lineGaps;
     for (let n = 0; n < own.length; n++) {
-      const o = this.spots[partners[n]!]!;
+      const o = this.cores[partners[n]!] ? this.coreOf(partners[n]!) : this.spots[partners[n]!]!;
       const rows = this.rows[own[n]!];
       if (rows) {
-        const moved = { x, y, width, height };
+        const moved = { x: cx, y: cy, width: cw, height: ch };
         const [from, to] = this.links[own[n]!]![0] === c ? [moved, o] : [o, moved];
         lineGaps += sideGap(from, rows[0], to, rows[1]) - this.gaps[own[n]!]!;
         continue;
       }
-      const across = Math.max(0, x - (o.x + o.width), o.x - (x + width));
-      const along = Math.max(0, y - (o.y + o.height), o.y - (y + height));
+      const across = Math.max(0, cx - (o.x + o.width), o.x - (cx + cw));
+      const along = Math.max(0, cy - (o.y + o.height), o.y - (cy + ch));
       lineGaps += across + along - this.gaps[own[n]!]!;
     }
     const wide = others ? Math.max(others.right, x + width) - Math.min(others.left, x) : width;
@@ -167,7 +172,7 @@ export class PackingCost {
     this.crossings += crossed;
     for (const k of this.byCard[c]!) {
       const [a, b] = this.links[k]!;
-      const gap = this.gapOf(k, this.spots[a]!, this.spots[b]!);
+      const gap = this.gapOf(k, this.coreOf(a), this.coreOf(b));
       this.lineGaps += gap - this.gaps[k]!;
       this.gaps[k] = gap;
     }
@@ -175,7 +180,7 @@ export class PackingCost {
 
   /** How many pairs of lines cross, of those that may (see `mayCross`). */
   private countCrossings(): number {
-    const at = (i: number) => this.spots[i]!;
+    const at = (i: number) => this.coreOf(i);
     const runs = this.links.map((_, k) => this.runsOf(k, at));
     let found = 0;
     for (let k = 0; k < runs.length; k++) for (let m = k + 1; m < runs.length; m++) if (this.mayCross(k, m) && runsCross(runs[k]!, runs[m]!)) found++;
@@ -195,14 +200,14 @@ export class PackingCost {
   }
 
   /**
-   * The runs packing reckons line `k` takes, each card where `at` says:
+   * The runs packing reckons line `k` takes, each card's core where `at` says:
    * straight between its cards' middles, or for a line between tables, much
    * as line drawing runs it, from one's row to the other's at right angles:
    * out of the sides facing each other, across to the middle of the gap,
    * up or down and on across; or when the tables overlap across, out of one
    * side of both, past the further one and round.
    */
-  private runsOf(k: number, at: (card: number) => Spot): Run[] {
+  private runsOf(k: number, at: (card: number) => Box): Run[] {
     const [a, b] = this.links[k]!;
     const [from, to] = [at(a), at(b)];
     const rows = this.rows[k];
@@ -227,6 +232,18 @@ export class PackingCost {
   private gapOf(k: number, a: Box, b: Box): number {
     const rows = this.rows[k];
     return rows ? sideGap(a, rows[0], b, rows[1]) : gapBetween(a, b);
+  }
+
+  /** The box of the card card `c`'s lines join, where it is now. */
+  private coreOf(c: number): Box {
+    const spot = this.spots[c]!;
+    return this.coreAt(c, spot.x, spot.y);
+  }
+
+  /** The box of the card card `c`'s lines join, with `c` at (`x`, `y`). */
+  private coreAt(c: number, x: number, y: number): Box {
+    const core = this.cores[c];
+    return core ? { x: x + core.x, y: y + core.y, width: core.width, height: core.height } : { x, y, width: this.spots[c]!.width, height: this.spots[c]!.height };
   }
 
   /** The bounds of every card but `c`: none when it's the only one. */
@@ -265,7 +282,7 @@ export function boundsOf(boxes: readonly Box[]): Bounds | undefined {
   return { left, top, right, bottom };
 }
 
-function middle(s: Spot): { x: number; y: number } {
+function middle(s: Box): { x: number; y: number } {
   return { x: s.x + s.width / 2, y: s.y + s.height / 2 };
 }
 

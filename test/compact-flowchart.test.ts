@@ -1,6 +1,7 @@
-import type { Document } from "@xmldom/xmldom";
+import type { Document, Element } from "@xmldom/xmldom";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { before, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
+import { before, packed, runsOf, sharedStretch, type Direction, type Run } from "./helpers/compact";
 import { HARD_RULES } from "./helpers/hard-rules";
 import {
   cardById,
@@ -13,15 +14,20 @@ import {
   outlineBox,
   outlineOf,
   overlapsAlong,
+  pills,
   polygonOf,
+  svgDoc,
+  type Box,
+  type Point,
 } from "./helpers/svg";
 
 /**
  * Flowcharts in the compact layout: steps packed closer than ELK lays them
  * out, kept in order along the flow, loops back running round the side,
  * notes beside the steps they're about, and every line meeting each shape
- * on its outline. Every test diagram is first checked to be packed, so that
- * none passes on ELK's own picture.
+ * on its outline, and decision loops that read cleanly. Every big test
+ * diagram is first checked to be packed, so that none passes on ELK's own
+ * picture; a small one's loop must read cleanly however it's laid out.
  */
 
 const JOBS = [
@@ -137,5 +143,168 @@ describe.each<Direction>(["down", "right"])("a flowchart in the compact layout, 
     expect(corners).toHaveLength(4);
     const [start] = lineEnds(lineBetween(doc, "done", "tea"));
     expect(Math.min(...corners.map((c) => Math.hypot(c.x - start.x, c.y - start.y)))).toBeLessThanOrEqual(1);
+  });
+});
+
+const PICNIC = [
+  "Bake the rolls",
+  "Toss the salad",
+  "Squeeze the lemonade",
+  "Shake out the rug",
+  "Boil the eggs",
+  "Slice the cake",
+  "Fill the flask",
+  "Find the ball",
+  "Pick the strawberries",
+  "Wrap the sandwiches",
+];
+
+/**
+ * Getting ready for a picnic: the jobs on the list done side by side, then
+ * a check that everything's in the basket, which loops through fetching
+ * what's missing, and with `steps` 2 through packing it too, and back to
+ * the check, with a note about the check and one about a job. ELK lays the
+ * jobs out in one long row going down, six of them, and one long column
+ * going right, ten.
+ */
+function picnic(direction: Direction, steps: 1 | 2 = 1) {
+  const jobs = PICNIC.slice(0, direction === "down" ? 6 : 10);
+  return {
+    type: "flow",
+    direction,
+    nodes: [
+      { id: "sunny", label: "Wake to a sunny day", shape: "start" },
+      { id: "list", label: "Write the picnic list", shape: "step" },
+      ...jobs.map((label) => ({ id: idOf(label), label, shape: "step" })),
+      { id: "packed", label: "Everything in?", shape: "decision" },
+      { id: "fetch", label: "Fetch what's missing", shape: "step" },
+      ...(steps === 2 ? [{ id: "basket", label: "Pack it in the basket", shape: "step" }] : []),
+      { id: "park", label: "Set off for the park", shape: "end" },
+      { id: "ice", label: "Keep the lemonade on ice", shape: "note", about: "lemonade" },
+      { id: "forks", label: "Count the forks twice", shape: "note", about: "packed" },
+    ],
+    edges: [
+      { from: "sunny", to: "list" },
+      ...jobs.map((job) => ({ from: "list", to: idOf(job) })),
+      ...jobs.map((job) => ({ from: idOf(job), to: "packed" })),
+      { from: "packed", to: "park", label: "yes" },
+      { from: "packed", to: "fetch", label: "something's missing" },
+      ...(steps === 2 ? [{ from: "fetch", to: "basket" }] : []),
+      { from: steps === 2 ? "basket" : "fetch", to: "packed", label: "check again" },
+    ],
+  };
+}
+
+/** How many times two routes cross: a level run of one through an upright run of the other, inside both. */
+function crossingsBetween(a: readonly Point[], b: readonly Point[]): number {
+  const cross = (r: Run, s: Run) => r.level && !s.level && s.at > r.from && s.at < r.to && r.at > s.from && r.at < s.to;
+  let found = 0;
+  for (const r of runsOf(a)) for (const s of runsOf(b)) if (cross(r, s) || cross(s, r)) found++;
+  return found;
+}
+
+/** How far apart two boxes are: the wider of the gaps between them across and down, negative when they overlap. */
+function gapBetween(a: Box, b: Box): number {
+  return Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
+}
+
+
+/** A decision loop by its cards' ids: the decision, the card the line back leaves, and the cards round the loop in order between them. */
+interface Loop {
+  readonly decision: string;
+  readonly round: readonly string[];
+}
+
+/**
+ * Checks that a decision loop reads cleanly: no line round the loop crosses
+ * the line back, the line back meets the decision at a corner across the
+ * flow, not where the flow comes in or goes on, and the line out's label and
+ * the line back's keep well apart.
+ */
+function expectCleanLoop(doc: Document, { decision, round }: Loop, direction: Direction) {
+  const back = lineBetween(doc, round.at(-1)!, decision);
+  const along = [decision, ...round].slice(1).map((to, k) => lineBetween(doc, [decision, ...round][k]!, to));
+  for (const line of along) expect(crossingsBetween(lineParts(line).route, lineParts(back).route), `${line.getAttribute("data-id")} crosses the line back`).toBe(0);
+
+  const corners = polygonOf(outlineOf(cardById(doc, decision)));
+  expect(corners).toHaveLength(4);
+  // Going down, the corners across the flow are the left and right ones; going right, the top and bottom ones.
+  const axis = direction === "down" ? "x" : "y";
+  const across = [corners.reduce((a, b) => (b[axis] < a[axis] ? b : a)), corners.reduce((a, b) => (b[axis] > a[axis] ? b : a))];
+  const [, end] = lineEnds(back);
+  expect(Math.min(...across.map((c) => Math.hypot(c.x - end.x, c.y - end.y))), `the line back ends at (${end.x}, ${end.y})`).toBeLessThanOrEqual(1);
+
+  const labelOf = (line: Element) => pills(doc).find((pill) => pill.line === line.getAttribute("data-id"))!.box;
+  expect(gapBetween(labelOf(along[0]!), labelOf(back)), "between the labels").toBeGreaterThanOrEqual(16);
+}
+
+describe.each<[Direction, 1 | 2]>([
+  ["down", 1],
+  ["right", 1],
+  ["down", 2],
+  ["right", 2],
+])("a decision's loop in the compact layout, going %s, through %i step(s)", (direction, steps) => {
+  // Going right, the loop through two steps needs room round the side, and leaves the picture a little less tight.
+  const drawn = packed(picnic(direction, steps), svgDoc, steps === 2 ? 0.95 : 0.9);
+
+  it("keeps the hard rules", async () => {
+    const doc = await drawn;
+    for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+  });
+
+  it("reads cleanly: the lines round it never cross the line back, which comes into the decision at a corner across the flow, and the labels keep apart", async () => {
+    expectCleanLoop(await drawn, { decision: "packed", round: steps === 2 ? ["fetch", "basket"] : ["fetch"] }, direction);
+  });
+});
+
+/**
+ * Brewing a pot of tea: one check, and a loop back to it while the tea
+ * brews. Too small to pack much closer than ELK lays it out, so it's not
+ * checked to be packed.
+ */
+function teapot(direction: Direction) {
+  return {
+    type: "flow",
+    direction,
+    nodes: [
+      { id: "boil", label: "Boil the kettle", shape: "start" },
+      { id: "pour", label: "Pour onto the leaves", shape: "step" },
+      { id: "strong", label: "Strong enough?", shape: "decision" },
+      { id: "brew", label: "Let it brew a little longer", shape: "step" },
+      { id: "drink", label: "Pour a cup", shape: "end" },
+    ],
+    edges: [
+      { from: "boil", to: "pour" },
+      { from: "pour", to: "strong" },
+      { from: "strong", to: "brew", label: "no" },
+      { from: "brew", to: "strong", label: "a minute later" },
+      { from: "strong", to: "drink", label: "yes" },
+    ],
+  };
+}
+
+const FLOW_NOTES = JSON.parse(readFileSync(new URL("../examples/flow-notes.json", import.meta.url), "utf8")) as { nodes: object[] };
+
+describe.each<Direction>(["down", "right"])("a decision's loop in a small flowchart, going %s", (direction) => {
+  it("reads cleanly in a pot of tea", async () => {
+    expectCleanLoop(await svgDoc(teapot(direction)), { decision: "strong", round: ["brew"] }, direction);
+  });
+
+  it("reads cleanly in the sourdough starter example, with a note beside the decision", async () => {
+    expectCleanLoop(await svgDoc({ ...FLOW_NOTES, direction }), { decision: "doubled", round: ["warmer"] }, direction);
+  });
+});
+
+describe("the sourdough starter example, going down", () => {
+  it("keeps its steps in one straight column, though a note beside the check gives way to the loop", async () => {
+    const doc = await svgDoc(FLOW_NOTES);
+    for (const [from, to] of [
+      ["morning", "discard"],
+      ["discard", "weigh"],
+      ["weigh", "stir"],
+      ["stir", "doubled"],
+    ] as const) {
+      expect(runsOf(lineParts(lineBetween(doc, from, to)).route), `${from} to ${to}`).toHaveLength(1);
+    }
   });
 });

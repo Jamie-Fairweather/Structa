@@ -17,11 +17,18 @@
  * about, beside it, and so does a line along the flow across a gap too
  * short for a search to go straight (`straight.ts`). Connectors are drawn
  * first, so a note has the side of its card it's beside, then loops, then
- * the other lines, shortest first, each round the ones before it. Once
- * every line is routed, lanes bunched in a gap between two cards are
- * spread apart (`nudge.ts`). Last, counts go beside their ends and labels on their lines
- * (`labels.ts`), and the gaps too narrow for the lines and labels in them
- * are found (`busy.ts`), so that room can be made there.
+ * the lines that come back against the flow into a decision, so they have
+ * its corners across the flow (see `decision-loops.ts`), then those that
+ * run back out of one, so they have its sides across the flow before the
+ * lines coming into it fill them, then the other lines, shortest first,
+ * each round the ones before it. The lines round a
+ * decision loop and its line back never cross when they can help it,
+ * however many steps the loop goes through. Once every line is routed,
+ * lanes bunched in a gap between two cards are spread apart (`nudge.ts`).
+ * Last, counts go beside their ends and labels on their lines
+ * (`labels.ts`), a flowchart's labels well apart, and the gaps too narrow
+ * for the lines and labels in them are found (`busy.ts`), so that room can
+ * be made there.
  */
 import type { Point } from "../../geometry";
 import { boxOf, normalise } from "../geometry";
@@ -31,12 +38,14 @@ import { LineEnds, IN, OUT, type End, type Group, type Option, type Port } from 
 import { busyGaps } from "./busy";
 import { onTheirRows } from "./columns";
 import { Grid, laneOf } from "./grid";
+import { pointed } from "./outlines";
 import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
 import { loopRoom, loopsMargin, routeLoop, routeTableLoop, type TableLoop } from "./loops";
+import { decisionLoops } from "../decision-loops";
 import { isConnector } from "../notes";
 import { routeConnector, routeShortGap } from "./straight";
-import { Searcher, type Terminal, type Window } from "./search";
+import { Searcher, type Found, type Keeps, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
@@ -97,11 +106,11 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   // A table's links to itself go shortest first, so each runs round the ones already there.
   const tableLoops: TableLoop[] = [];
   const spanOf = (i: number) => Math.abs((ends.groupOf(i, "from")?.port.at ?? 0) - (ends.groupOf(i, "to")?.port.at ?? 0));
-  const loops = lines
+  const selfLoops = lines
     .map((line, i) => ({ line, i }))
     .filter(({ line }) => line.from === line.to)
     .sort((a, b) => (a.line.ports ? spanOf(a.i) : 0) - (b.line.ports ? spanOf(b.i) : 0) || a.i - b.i);
-  for (const { line, i } of loops) {
+  for (const { line, i } of selfLoops) {
     if (line.ports) {
       const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops);
       if (loop.kind === "failed") return loop;
@@ -115,10 +124,20 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   }
   const middle = (card: number) => ({ x: cards[card]!.x + cards[card]!.card.width / 2, y: cards[card]!.y + cards[card]!.card.height / 2 });
   const reach = (line: L) => Math.abs(middle(line.from).x - middle(line.to).x) + Math.abs(middle(line.from).y - middle(line.to).y);
+  // Each decision loop's line back, and the lines along the loop, each kept from crossing the other.
+  const loops = decisionLoops(cards, lines, order);
+  const crossesNot = lines.map((): number[] => []);
+  for (const { back, along } of loops) {
+    crossesNot[back]!.push(...along);
+    for (const k of along) crossesNot[k]!.push(back);
+  }
+  const comesBack = new Set(loops.map(({ back }) => back));
+  // Lines back into a decision first, then lines back out of one, then the rest.
+  const rank = (i: number) => (comesBack.has(i) ? 0 : order.back?.[i] && pointed(cards[lines[i]!.from]!.card) ? 1 : 2);
   const shortestFirst = lines
     .map((line, i) => ({ line, i }))
     .filter(({ line, i }) => line.from !== line.to && routes[i]!.length === 0)
-    .sort((a, b) => reach(a.line) - reach(b.line) || a.i - b.i);
+    .sort((a, b) => rank(a.i) - rank(b.i) || reach(a.line) - reach(b.line) || a.i - b.i);
   for (const { line, i } of shortestFirst) {
     const short = routeShortGap(grid, ends, cards, line, i, order);
     if (short) {
@@ -138,10 +157,18 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     if (from.terminals.length === 0 || to.terminals.length === 0) return { kind: "failed", why: `no free end for ${line.path}` };
     // The line may end on its own trees, but never runs through them.
     const own = [from, to].flatMap((choice) => (choice.kind === "tree" ? [choice.group.owner] : []));
-    const keeps = { lane, closed: own.length === 0 ? undefined : (cell: number) => own.some((owner) => trees.holds(owner, cell)) };
-    const search = (window: Window) => searcher.route(from.terminals, to.terminals, window, keeps);
-    const found =
-      search(windowRound(grid, [...from.terminals, ...to.terminals])) ?? search({ i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 });
+    const closed = own.length === 0 ? undefined : (cell: number) => own.some((owner) => trees.holds(owner, cell));
+    // A decision loop's line back and the lines along the loop never cross when they can help it.
+    const wall = new Set(crossesNot[i]!.flatMap((j) => grid.cellsAlong(routes[j]!)));
+    const walled = wall.size === 0 ? [] : [{ lane, closed, walls: (cell: number) => wall.has(cell) }];
+    const search = (window: Window, keeps: Keeps) => searcher.route(from.terminals, to.terminals, window, keeps);
+    const near = windowRound(grid, [...from.terminals, ...to.terminals]);
+    const everywhere = { i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 };
+    let found: Found | undefined;
+    for (const keeps of [...walled, { lane, closed }]) {
+      found = search(near, keeps) ?? search(everywhere, keeps);
+      if (found) break;
+    }
     if (!found) return { kind: "failed", why: `no route for ${line.path}` };
 
     const { cells } = found;
@@ -168,7 +195,9 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
 
   const shorts = nudge(boxes, routes, endRuns, grid.step);
   onTheirRows(routes, ends.tablePoints);
-  const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end));
+  // A picture whose loops run round the side, a flowchart, keeps its lines' labels apart.
+  const apart = order.back !== undefined;
+  const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end), apart);
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));
   const pills = lines.map((line, i) => {

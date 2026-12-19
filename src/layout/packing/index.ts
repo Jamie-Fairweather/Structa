@@ -21,6 +21,7 @@
  * tried level with each table it's joined to, the rows their line joins
  * side by side, so the line can run straight across.
  */
+import type { Box } from "../../geometry";
 import { BoxIndex } from "../geometry";
 import type { Frame, LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
@@ -81,7 +82,7 @@ export interface Packing<C> {
  * grows up or left of where ELK's cards start, and its shape is weighed
  * with `frame` round it.
  */
-export function pack<C extends { readonly width: number; readonly height: number }, L extends LayoutLine>(
+export function pack<C extends { readonly width: number; readonly height: number; readonly core?: Box }, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
@@ -122,14 +123,18 @@ class Packer {
   readonly top: number;
   private tries = 0;
 
+  /** Where in each card's box the card its lines join is, for a card packed with its notes (see `notes.ts`). */
+  private readonly cores: readonly (Box | undefined)[];
+
   constructor(
-    cards: readonly PlacedCard<{ readonly width: number; readonly height: number }>[],
+    cards: readonly PlacedCard<{ readonly width: number; readonly height: number; readonly core?: Box }>[],
     lines: readonly LayoutLine[],
     private readonly order: ReadingOrder,
     private readonly frame: Frame,
     private readonly effort: Effort,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
+    this.cores = cards.map(({ card }) => card.core);
     const joining = lines.filter((line) => line.from !== line.to);
     this.links = joining.map((line) => [line.from, line.to] as const);
     const middle = (span: { top: number; bottom: number }) => (span.top + span.bottom) / 2;
@@ -174,7 +179,7 @@ class Packer {
   }
 
   private costAt(spots: readonly Spot[]): PackingCost {
-    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows);
+    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.rows, this.cores);
   }
 
   /** Moves every card to `spots`, to settle from there. */
