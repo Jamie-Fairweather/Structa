@@ -8,6 +8,7 @@ import type { Direction } from "../../input";
 import { createElk } from "../elk";
 import { nameRoom, overlaps, segmentBox } from "../geometry";
 import type { Graph, LayoutArea, LayoutCard, LayoutLine, Scene } from "../model";
+import { layerConstraints } from "../hints";
 import { GROUPED, type LayoutProfile } from "../profiles";
 import { againstFlow, buildGraph, ELK_DIRECTION, sharedPorts, type Ends } from "./graph";
 import { placePorts, type Side, type Sides } from "./ports";
@@ -177,20 +178,28 @@ async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutA
   // their boxes, so there each pass lays out afresh, and the side rule's reruns
   // settle the sides.
   const seeded = earlier !== undefined && direction === "down" && graph.areas.length === 0;
-  const elkGraph = buildGraph(graph, direction, ports.byCard, shared.byCard, ends, seeded ? earlier : undefined, beside);
+  const layers = layerConstraints(graph.cards, graph.lines, direction);
+  const graphWith = (layered: ReadonlyMap<number, "FIRST" | "LAST">) =>
+    buildGraph(graph, direction, ports.byCard, shared.byCard, ends, seeded ? earlier : undefined, beside, layered);
   // Outside the try: a missing elk.bundled.js is a broken install, not a layout failure.
   const elk = createElk();
+  const layoutOptions = {
+    ...profile.options,
+    ...(graph.areas.length > 0 ? GROUPED : {}),
+    ...(seeded ? profile.keepArrangement : {}),
+    "elk.direction": ELK_DIRECTION.get(direction)!,
+  };
   let result: ElkNode;
   try {
-    const layoutOptions = {
-      ...profile.options,
-      ...(graph.areas.length > 0 ? GROUPED : {}),
-      ...(seeded ? profile.keepArrangement : {}),
-      "elk.direction": ELK_DIRECTION.get(direction)!,
-    };
-    result = await elk.layout(elkGraph, { layoutOptions });
+    result = await elk.layout(graphWith(layers), { layoutOptions });
   } catch (error) {
-    throw layoutFailed([{ path: "$", message: `the layout engine failed: ${(error as Error)?.message ?? error}` }]);
+    // ELK 0.12.1 can fail on some graphs with many cards in its first or last layer. Packing puts placed cards at their edges anyway.
+    if (layers.size === 0) throw layoutFailed([{ path: "$", message: `the layout engine failed: ${(error as Error)?.message ?? error}` }]);
+    try {
+      result = await elk.layout(graphWith(new Map()), { layoutOptions });
+    } catch (again) {
+      throw layoutFailed([{ path: "$", message: `the layout engine failed: ${(again as Error)?.message ?? again}` }]);
+    }
   }
   return readScene(result, graph, ends, direction);
 }

@@ -6,6 +6,7 @@
 import type { Box } from "../geometry";
 import type { Direction } from "../input";
 import { boxOf } from "./geometry";
+import { turnedRound } from "./hints";
 import type { LayoutCard, LayoutLine, Scene } from "./model";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
@@ -43,16 +44,23 @@ export interface ReadingOrder {
  * or before it for a line laid out `to` first. A line ELK turned round to
  * break a loop runs back against the flow, and a free line, such as an
  * association, says nothing about where its cards go: both may go any way,
- * and so may a line from a card to itself. With `backBeside`, the lines
+ * and so may a line from a card to itself. So does a line that a
+ * placement hint turns round, closing a loop at a card placed at the edge
+ * the flow starts or ends at (see `hints.ts`). With `backBeside`, the lines
  * that run back against the flow are marked to meet their cards on the
  * sides across it when they can.
  */
 export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, backBeside = false): ReadingOrder {
   const { cards } = scene;
+  const turned = turnedRound(
+    cards.map(({ card }) => card),
+    scene.lines.map(({ line }) => line),
+    direction,
+  );
   // A note's connector is an aside: it says nothing about where its cards go.
   const loose = (line: LayoutLine) => line.free || line.from === line.to || cards[line.from]!.card.note || cards[line.to]!.card.note;
-  const kept = scene.lines.map(({ line }): Ordered | undefined => {
-    if (loose(line)) return undefined;
+  const kept = scene.lines.map(({ line }, i): Ordered | undefined => {
+    if (loose(line) || turned[i]) return undefined;
     const [first, then] = line.toFirst ? [line.to, line.from] : [line.from, line.to];
     const [a, b] = [alongFlow(boxOf(cards[first]!), direction), alongFlow(boxOf(cards[then]!), direction)];
     return a.end <= b.start ? { first, then } : undefined;

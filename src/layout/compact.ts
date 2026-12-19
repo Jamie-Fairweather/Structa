@@ -10,6 +10,8 @@ import type { Direction } from "../input";
 import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
 import { routeLength } from "./geometry";
+import { layoutFailed } from "./elk-stage/read";
+import { edgesOf, hintsHold, keptAtEdges, noteOwners } from "./hints";
 import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
@@ -79,6 +81,10 @@ interface Drawer<L, A extends LayoutArea> {
   readonly loops: readonly DecisionLoop[];
   readonly elk: Scene<unknown, unknown, unknown>;
   readonly elkBad: number;
+  /** Whether any card is placed at an edge, so every drawing must keep the hints (see `hints.ts`). */
+  readonly hinted: boolean;
+  /** By each card's place in the list, the axis on whose far end it's placed, with the notes about it, for making room (see `makeRoom`). */
+  readonly far: readonly ("x" | "y" | undefined)[];
 }
 
 /** A picture drawn round some cards: the scene, where the cards were placed for it, and the busy gaps it has. */
@@ -122,6 +128,13 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * arrangement too; and when nothing can be kept, ELK's picture stays as it
  * is. Last, the picture kept gets room in its busy gaps when that could pay
  * (see `relieved`).
+ *
+ * With cards placed at edges, packing keeps every hint (see `hints.ts`),
+ * and so does every drawing kept: one that breaks a hint isn't drawn at
+ * all. ELK's own picture stays only when it keeps them too; when it
+ * doesn't, any drawing may be kept, whether or not it beats ELK's picture,
+ * and ELK's arrangement is drawn round with its placed cards moved out to
+ * their edges.
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -136,23 +149,54 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const boxes = arranged.areas.length > 0 ? new AreaBoxes(arranged.areas.map(({ area }) => area), arranged.cards.map(({ card }) => card)) : undefined;
   // With area boxes, routes go well out of their way not to cross, unless that makes the lines too long (see BOXES_CROSS).
   const crosses = boxes ? [BOXES_CROSS, STEP_COSTS.cross] : [STEP_COSTS.cross];
-  const drawer: Drawer<L, A> = { lines, ...(boxes ? { boxes } : {}), order, frame, quick: !few, loops, elk: arranged, elkBad: badLoops(arranged, loops, order) };
+  const edges = edgesOf(arranged.cards.map(({ card }) => card));
+  const hinted = edges.some((edge) => edge !== undefined);
+  const owners = noteOwners(
+    arranged.cards.map(({ card }) => card),
+    lines,
+  );
+  const far = arranged.cards.map((_, c) => {
+    const edge = edges[owners[c] ?? c];
+    return edge?.far ? edge.axis : undefined;
+  });
+  const drawer: Drawer<L, A> = {
+    lines,
+    ...(boxes ? { boxes } : {}),
+    order,
+    frame,
+    quick: !few,
+    loops,
+    elk: arranged,
+    elkBad: badLoops(arranged, loops, order),
+    hinted,
+    far,
+  };
+  // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
+  const elkBreaks = hinted && !hintsHold(arranged);
   const kept = (cards: readonly PlacedCard<C>[]) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
-      if (drawing && (notWorse(drawing.scene, arranged) || loopsPayFor(drawing, drawer))) return drawing;
+      if (drawing && (elkBreaks || notWorse(drawing.scene, arranged) || loopsPayFor(drawing, drawer))) return drawing;
     }
     return undefined;
   };
   // A note packs with the card it's about, as one block, in each way the blocks may be given (see `notes.ts`).
   const ways = boxes ? [] : noteBlocks(arranged.cards, drawer.lines, order);
-  const packings = boxes
-    ? packInAreas(arranged.cards, arranged.areas, lines, order, frame, boxes)
-    : ways.length > 0
-      ? ways
-          .flatMap((blocks) => pack(blocks.blocks, blocks.lines, blocks.order, frame).map(({ cards, cost }) => ({ cards: blocks.place(cards), cost })))
-          .sort((a, b) => a.cost - b.cost)
-      : pack(arranged.cards, drawer.lines, order, frame);
+  /** The arrangements packing gives, cheapest first; without `settle`, only ELK's, with its placed cards at their edges. */
+  const packed = (settle: boolean) =>
+    boxes
+      ? packInAreas(arranged.cards, arranged.areas, lines, order, frame, boxes, settle)
+      : ways.length > 0
+        ? ways
+            .flatMap((blocks) =>
+              pack(blocks.blocks, blocks.lines, blocks.order, frame, { edges: blocks.owners.map((owner) => edges[owner]), settle }).map(({ cards, cost }) => ({
+                cards: blocks.place(cards),
+                cost,
+              })),
+            )
+            .sort((a, b) => a.cost - b.cost)
+        : pack(arranged.cards, drawer.lines, order, frame, { edges, settle });
+  const packings = packed(true);
   const least = packings[0]!.cost;
   let best: Drawing<C, L, A> | undefined;
   for (const { cards, cost } of packings) {
@@ -160,10 +204,14 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
     const drawing = kept(cards);
     if (drawing && (!best || better(drawing, best))) best = drawing;
   }
-  // Drawn round ELK's own arrangement when no packing is kept, or none keeps every decision loop reading cleanly.
-  const own = !best || best.bad > 0 ? kept(arranged.cards) : undefined;
+  // Drawn round ELK's own arrangement when no packing is kept, or none keeps every decision loop reading cleanly: with its placed cards moved out to their edges, where it breaks a hint.
+  const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
   const chosen = own && (!best || better(own, best)) ? own : best;
-  if (!chosen) return arranged;
+  if (!chosen) {
+    // Every arrangement that keeps the hints failed to draw: no picture can be given that keeps them.
+    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge" }]);
+    return arranged;
+  }
   return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;
 }
 
@@ -180,7 +228,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
  */
 function relieved<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(drawing: Drawing<C, L, A>, drawer: Drawer<L, A>): Drawing<C, L, A> {
   if (drawing.busy.length === 0 || growthCost(drawing) >= crampedCost(drawing.busy)) return drawing;
-  const next = drawWithRoom(makeRoom(drawing.placed, drawing.busy), drawer, drawing.cross);
+  const next = drawWithRoom(makeRoom(drawing.placed, drawing.busy, drawer.far), drawer, drawing.cross);
   const { elk } = drawer;
   if (!next || next.bad > drawing.bad || next.cost >= drawing.cost) return drawing;
   if (next.scene.width * next.scene.height > elk.width * elk.height && !loopsPayFor(next, drawer)) return drawing;
@@ -210,26 +258,30 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  * Lines drawn round `cards`, a step across another line costing each route
  * `cross`, with room made across the picture wherever a loop or a label
  * has nowhere to go, as often as it takes up to MOST_ROUNDS: none when they
- * can't all be drawn, or when the area boxes round the cards would overlap.
+ * can't all be drawn, when the area boxes round the cards would overlap, or
+ * when the picture would break a placement hint.
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
-  { lines, boxes, order, frame, quick, loops, elk }: Drawer<L, A>,
+  { lines, boxes, order, frame, quick, loops, elk, hinted, far }: Drawer<L, A>,
   cross: number,
 ): Drawing<C, L, A> | undefined {
   let placed = cards;
   for (let round = 0; round <= MOST_ROUNDS; round++) {
     // A diamond's or a pill's middle on the grid, so lines can meet it where it comes out furthest.
     placed = middlesOnGrid(placed);
+    // That may have moved a placed card, or one past it, a little: placed cards go back out to their edges.
+    if (hinted) placed = keptAtEdges(placed, lines, (at) => boxes?.round(at) ?? []);
     const areas = boxes?.round(placed) ?? [];
     if (boxes && !boxes.apart(areas, placed)) return undefined;
     const drawn = drawLines(placed, lines, order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
+      if (hinted && !hintsHold(scene)) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
     if (drawn.kind === "failed") return undefined;
-    placed = makeRoom(placed, drawn.rooms);
+    placed = makeRoom(placed, drawn.rooms, far);
   }
   return undefined;
 }

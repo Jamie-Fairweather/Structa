@@ -152,6 +152,15 @@
                   "description": "the id of the area the class is in",
                   "$ref": "#/$defs/id"
                 },
+                "place": {
+                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
+                  "enum": [
+                    "top",
+                    "bottom",
+                    "left",
+                    "right"
+                  ]
+                },
                 "status": {
                   "description": "what the change does to this card; leave it out for no status",
                   "enum": [
@@ -528,6 +537,15 @@
                   "description": "the id of the area the table is in",
                   "$ref": "#/$defs/id"
                 },
+                "place": {
+                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
+                  "enum": [
+                    "top",
+                    "bottom",
+                    "left",
+                    "right"
+                  ]
+                },
                 "status": {
                   "description": "what the change does to this card; leave it out for no status",
                   "enum": [
@@ -733,6 +751,15 @@
                   "description": "the id of the area the shape is in; with groupAreas, a note about a shape is in that shape's area, so it can leave this out",
                   "$ref": "#/$defs/id"
                 },
+                "place": {
+                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
+                  "enum": [
+                    "top",
+                    "bottom",
+                    "left",
+                    "right"
+                  ]
+                },
                 "status": {
                   "description": "what the change does to this card; leave it out for no status",
                   "enum": [
@@ -865,6 +892,15 @@
                 "area": {
                   "description": "the id of the area the card is in",
                   "$ref": "#/$defs/id"
+                },
+                "place": {
+                  "description": "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow (every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line comes into can't be \"top\", nor one it leaves \"bottom\" (going right, \"left\" and \"right\"), unless the line closes a loop or, with groupAreas, joins it to a card outside its area",
+                  "enum": [
+                    "top",
+                    "bottom",
+                    "left",
+                    "right"
+                  ]
                 },
                 "status": {
                   "description": "what the change does to this card; leave it out for no status",

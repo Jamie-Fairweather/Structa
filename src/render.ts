@@ -80,6 +80,7 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
     ...card,
     path: `nodes[${i}]`,
     note: card.kind === "note",
+    ...(nodes[i]!.place === undefined ? {} : { place: nodes[i]!.place }),
   }));
   // Lines whose ends attach at fixed points, as a relationship's do at its tables' columns and headers, get their ports.
   const lines = unplaced.map((line) => {

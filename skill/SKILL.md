@@ -80,7 +80,7 @@ Every type shares the same building blocks:
 }
 ```
 
-- Each node has an `id`, unique across nodes and edges, and a `label`, the name shown. It may have a `description`, an `area` and a `status`.
+- Each node has an `id`, unique across nodes and edges, and a `label`, the name shown. It may have a `description`, an `area`, a `status` and a `place`.
 - Each edge joins the node ids in `from` and `to`, and may have a `label`, a `status` and `"emphasis": true`.
 - The top level may have a `title` and `description`, drawn at the top-left.
 - Unknown fields are errors, so a typo never changes the picture quietly.
@@ -116,6 +116,39 @@ Structa places every card. You steer it two ways:
 
 - List `nodes` in reading order: first where a reader starts, such as the caller, the first step or a parent class, then what follows. The order gently guides where the layout starts, and the connections still win. Class, architecture, flow and ER diagrams are then packed tight, inside their area boxes when they have them, so cards keep only the order their lines set, such as parents before their children or each step after the one before it.
 - `direction` is `down` or `right`. ER diagrams run `right` by default, the others `down`. Class diagrams put parents before their children either way. For a flowchart with a long chain of steps, set `"direction": "right"`: going down, every step must sit below the one before it, so a long chain comes out as a tall strip.
+
+## Placing a card at an edge
+
+Give a card `place` to keep it at one edge of the picture: `top`, `bottom`, `left` or `right`. Use it for a card a reader looks for in a set spot, such as the people using a system on the left or its database at the bottom, and leave the rest to the layout.
+
+```json
+{
+  "type": "architecture",
+  "title": "Bike hire: returning a bike",
+  "nodes": [
+    { "id": "app", "label": "Hire app", "kind": "ui", "place": "left" },
+    { "id": "docks", "label": "Dock sensors", "kind": "external", "place": "right" },
+    { "id": "returns", "label": "Returns service", "kind": "service" },
+    { "id": "fees", "label": "Late fees", "kind": "service" },
+    { "id": "store", "label": "Bike store", "kind": "database", "place": "bottom" }
+  ],
+  "edges": [
+    { "from": "app", "to": "returns", "label": "end the hire" },
+    { "from": "docks", "to": "returns", "label": "bike docked", "kind": "async" },
+    { "from": "returns", "to": "fees" },
+    { "from": "returns", "to": "store", "label": "save return" },
+    { "from": "fees", "to": "store" }
+  ]
+}
+```
+
+The rule Structa keeps, in every picture it draws:
+
+- No other card lies further toward that edge than a placed card. Others may reach just as far and line up with it, so several cards can share one edge.
+- With `"groupAreas": true`, the rule holds inside the card's own area box: no other card or area box in it lies further that way. A card in no area keeps to the edge of the whole picture.
+- The notes `about` a card go with it, and a note about a card can't be placed itself. A note about nothing can.
+
+Lines along the flow still keep their cards in order: going `down`, a line's `from` card sits above its `to` card, and going `right`, left of it. In a class diagram these lines are `inherits` and `implements`, parent first; associations, compositions, aggregations and dependencies don't order their cards. So going `down`, a card such a line comes into can't be `top`, and a card one leaves can't be `bottom`. Going `right`, the same goes for `left` and `right`. Two exceptions: a line that closes a loop may run back, and with `"groupAreas": true` only the cards in the placed card's area count, so a line from a card outside it may come in, unless the lines lead to it from a card in its area. Structa refuses a hint it can't keep and names the line in the way.
 
 ## Keeping labels short
 

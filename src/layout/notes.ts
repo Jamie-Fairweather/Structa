@@ -20,17 +20,18 @@ import type { LayoutCard, LayoutLine, PlacedCard } from "./model";
 import type { ReadingOrder } from "./reading-order";
 
 /** What notes are worked out from: each card's size and whether it's a note, or a block packed in place of cards, such as an area's box. */
-export type Noted = Pick<LayoutCard, "width" | "height" | "note">;
+export type Noted = Pick<LayoutCard, "width" | "height" | "note"> & { readonly outline?: Box };
 
 /**
  * A block packing moves as one: a card with its notes, or a card alone,
  * with where the card itself is in it, from its top-left corner, for a
- * card with notes.
+ * card with notes, and the box round what's drawn of its cards.
  */
 export interface Block {
   readonly width: number;
   readonly height: number;
   readonly core?: Box;
+  readonly outline?: Box;
 }
 
 /**
@@ -44,6 +45,8 @@ export interface NoteBlocks<C, L> {
   readonly lines: readonly L[];
   readonly order: ReadingOrder;
   readonly place: (blocks: readonly PlacedCard<Block>[]) => PlacedCard<C>[];
+  /** The card each block is built round, by the block's place in the list: so a block is placed where its card is (see `hints.ts`). */
+  readonly owners: readonly number[];
 }
 
 /**
@@ -83,9 +86,17 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
     const right = Math.max(...inside.map((i) => cards[i]!.x + cards[i]!.card.width));
     const bottom = Math.max(...inside.map((i) => cards[i]!.y + cards[i]!.card.height));
     const size = { width: right - left, height: bottom - top };
-    if (inside.length === 1) return { card: size, x: left, y: top };
+    // The box round what's drawn of its cards, for placement hints, which measure cards as they're drawn.
+    const drawn = inside.map((i) => {
+      const { card, x, y } = cards[i]!;
+      const outline = card.outline ?? { x: 0, y: 0, width: card.width, height: card.height };
+      return { left: x + outline.x - left, top: y + outline.y - top, right: x + outline.x + outline.width - left, bottom: y + outline.y + outline.height - top };
+    });
+    const [oLeft, oTop] = [Math.min(...drawn.map((d) => d.left)), Math.min(...drawn.map((d) => d.top))];
+    const outline = { x: oLeft, y: oTop, width: Math.max(...drawn.map((d) => d.right)) - oLeft, height: Math.max(...drawn.map((d) => d.bottom)) - oTop };
+    if (inside.length === 1) return { card: { ...size, outline }, x: left, y: top };
     const { card, x, y } = cards[owners[b]!]!;
-    return { card: { ...size, core: { x: x - left, y: y - top, width: card.width, height: card.height } }, x: left, y: top };
+    return { card: { ...size, outline, core: { x: x - left, y: y - top, width: card.width, height: card.height } }, x: left, y: top };
   });
   const block = (i: number) => blockOf.get(about[i] ?? i)!;
 
@@ -97,6 +108,7 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
   });
   return {
     blocks,
+    owners,
     lines: between.map(({ line }) => ({ ...line, from: block(line.from), to: block(line.to) })),
     order: { direction: order.direction, kept },
     place: (moved) =>

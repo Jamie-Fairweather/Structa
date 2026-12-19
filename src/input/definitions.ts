@@ -372,6 +372,133 @@ function areaField(description: string) {
   return optional("area", { kind: "ref", to: "area" }, description);
 }
 
+/**
+ * The edges a card can be placed at: that edge of the whole picture, or,
+ * with area boxes, of its own area's box. Nothing else there lies further
+ * that way, though other cards may line up with it.
+ */
+export const PLACES = ["top", "bottom", "left", "right"] as const;
+export type Place = (typeof PLACES)[number];
+
+/**
+ * Where a card is placed. Every type of node shares this one definition, so
+ * that a later kind of placement widens it in one place.
+ */
+const PLACE: ChoiceDef<Place> = { kind: "choice", values: PLACES, later: false };
+
+const PLACE_DESCRIPTION =
+  "puts the card at that edge of the picture, or with groupAreas of its own area's box: nothing else in it lies further that way, " +
+  "though other cards may line up with it, and the notes about the card go with it. Lines that keep their cards in order along the flow " +
+  "(every line but a class diagram's associations, compositions, aggregations and dependencies) still do, so going down a card such a line " +
+  'comes into can\'t be "top", nor one it leaves "bottom" (going right, "left" and "right"), unless the line closes a loop or, with groupAreas, ' +
+  "joins it to a card outside its area";
+
+/** A card's place field, shared by every type of node. */
+function placeField() {
+  return optional("place", PLACE, PLACE_DESCRIPTION);
+}
+
+/** The ends of an edge that keep their order along the flow: the field naming the card that comes first, then the other's. */
+type OrderedEnds = readonly ["from", "to"] | readonly ["to", "from"];
+
+/** A node as checked, for the rule on where cards are placed. */
+interface CheckedPlaced {
+  readonly id?: string;
+  readonly area?: string;
+  readonly place?: string;
+}
+
+/**
+ * A card placed at the edge the flow starts from (top going down, left
+ * going right) can't have a line along the flow coming into it from a card
+ * that has to be before it, and one placed at the edge the flow ends at
+ * can't have a line along the flow going out to one that has to be after
+ * it. Without area boxes every other card is in the way; with them, the
+ * cards in the placed card's own area, at any depth, and those leading to
+ * them along the flow. A line that closes a loop of lines along the flow is
+ * fine: one line in every loop runs back against the flow, as a flowchart's
+ * loop back does, and that can be this one. `orderOf` says which edges keep
+ * their order, and which way round; a line whose ends name no node was
+ * reported already. Each placed card is reported once, at its first line in
+ * the way.
+ */
+const placeRule =
+  (orderOf: (edge: Fields) => OrderedEnds | undefined): Rule =>
+  (checked) => {
+    const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
+    const direction = checked.direction as Direction | undefined;
+    if (direction === undefined || !nodes.some((node) => node.place !== undefined)) return [];
+    const index = new Map<string, number>();
+    nodes.forEach((node, i) => {
+      if (typeof node.id === "string" && !index.has(node.id)) index.set(node.id, i);
+    });
+    const lines = ((checked.edges ?? []) as readonly Fields[]).flatMap((edge, k) => {
+      const ends = orderOf(edge);
+      if (ends === undefined) return [];
+      const [first, then] = [index.get(edge[ends[0]] as string), index.get(edge[ends[1]] as string)];
+      return first === undefined || then === undefined || first === then ? [] : [{ k, first, then }];
+    });
+    const next = nodes.map(() => [] as number[]);
+    for (const { first, then } of lines) next[first]!.push(then);
+    const reach = new Map<number, ReadonlySet<number>>();
+    /** Every card `from` leads to along the flow, itself included. */
+    const reachedFrom = (from: number): ReadonlySet<number> => {
+      const known = reach.get(from);
+      if (known) return known;
+      const seen = new Set([from]);
+      const stack = [from];
+      for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+        for (const n of next[at]!) {
+          if (seen.has(n)) continue;
+          seen.add(n);
+          stack.push(n);
+        }
+      }
+      reach.set(from, seen);
+      return seen;
+    };
+    const parents = new Map<string, string | undefined>();
+    for (const area of (checked.areas ?? []) as readonly CheckedArea[]) if (typeof area.id === "string" && !parents.has(area.id)) parents.set(area.id, area.parent);
+    /** Whether card `other` is in `area` or an area inside it, at any depth. */
+    const inArea = (other: number, area: string) => {
+      const seen = new Set<string>();
+      for (let a = nodes[other]!.area; a !== undefined && !seen.has(a); a = parents.get(a)) {
+        if (a === area) return true;
+        seen.add(a);
+      }
+      return false;
+    };
+    const boxes = checked.groupAreas === true;
+    const [start, end] = direction === "down" ? (["top", "bottom"] as const) : (["left", "right"] as const);
+    const [before, after] = direction === "down" ? ["above", "below"] : ["left of", "right of"];
+    const found: Required<Problem>[] = [];
+    nodes.forEach((node, x) => {
+      if (node.place !== start && node.place !== end) return;
+      const area = boxes ? node.area : undefined;
+      // An area that names nothing was reported already.
+      if (area !== undefined && !parents.has(area)) return;
+      const inFrame = (w: number) => w !== x && (area === undefined || inArea(w, area));
+      const name = (i: number) => JSON.stringify(nodes[i]!.id);
+      const edge = area === undefined ? `the ${node.place}` : `the ${node.place} of its area ${JSON.stringify(area)}`;
+      const atStart = node.place === start;
+      for (const { k, first, then } of lines) {
+        if ((atStart ? then : first) !== x) continue;
+        const other = atStart ? first : then;
+        // A line that closes a loop may run back against the flow.
+        if (reachedFrom(x).has(other) && reachedFrom(other).has(x)) continue;
+        // The card in the way: the line's other card, or one in the frame that leads to it (or, at the end, that it leads to).
+        const inWay = inFrame(other) ? other : nodes.findIndex((_, w) => inFrame(w) && (atStart ? reachedFrom(w).has(other) : reachedFrom(other).has(w)));
+        if (inWay === -1) continue;
+        const side = atStart ? before : after;
+        const how = inWay === other ? `edges[${k}] puts ${name(other)} ${side} it` : `${name(inWay)} is ${side} it along the lines, through edges[${k}]`;
+        const hint = `remove "place": lines along the flow keep their order, so ${name(inWay)} stays ${side} ${name(x)}`;
+        found.push({ path: `nodes[${x}].place`, message: `can't put ${name(x)} at ${edge}: ${how}`, hint });
+        return;
+      }
+    });
+    return found;
+  };
+
 /** An area as checked: a field that had a problem is missing. */
 interface CheckedArea {
   readonly id?: string;
@@ -503,6 +630,17 @@ const noteAreaRule: Rule = (checked) => {
   });
 };
 
+/**
+ * A note about a shape sits beside that shape, and goes wherever the shape
+ * is placed, so it can't be placed itself. A note about nothing can.
+ */
+const notePlaceRule: Rule = (checked) =>
+  ((checked.nodes ?? []) as readonly (CheckedFlowNode & { readonly place?: string })[]).flatMap((note, i) => {
+    if (note.shape !== "note" || note.about === undefined || note.place === undefined) return [];
+    const message = "a note about a shape sits beside it, so it can't be placed itself";
+    return [{ path: `nodes[${i}].place`, message, hint: `remove "place", or put it on ${JSON.stringify(note.about)}: its notes go with it` }];
+  });
+
 const FLOW_NODE = object({
   noun: "node",
   fields: [
@@ -514,6 +652,7 @@ const FLOW_NODE = object({
       "a sentence or two drawn smaller under the label, and shown in the tooltip",
     ),
     areaField("the id of the area the shape is in; with groupAreas, a note about a shape is in that shape's area, so it can leave this out"),
+    placeField(),
     optional("status", STATUS, "what the change does to this card; leave it out for no status"),
     required("shape", { kind: "choice", values: FLOW_SHAPES, later: false }, "the shape drawn"),
     conditional(
@@ -785,6 +924,7 @@ const CLASS_NODE = object({
       "a short sentence drawn under the name",
     ),
     areaField("the id of the area the class is in"),
+    placeField(),
     optional("status", STATUS, "what the change does to this card; leave it out for no status"),
     ...classCardFields(false),
   ],
@@ -907,6 +1047,7 @@ const ARCHITECTURE_NODE = object({
       "a sentence or two drawn smaller and muted under the label, and shown in the tooltip",
     ),
     areaField("the id of the area the card is in"),
+    placeField(),
     optional("status", STATUS, "what the change does to this card; leave it out for no status"),
     required(
       "kind",
@@ -989,6 +1130,7 @@ const TABLE_NODE = object({
       "a short sentence drawn under the name",
     ),
     areaField("the id of the area the table is in"),
+    placeField(),
     optional("status", STATUS, "what the change does to this card; leave it out for no status"),
     optional(
       "columns",
@@ -1089,10 +1231,16 @@ const ER_EDGE = edge({ kind: "ref", to: "node" }, "", [
 ]);
 
 /** Each implemented type's definition. The registry of diagram types lists them, in the spec's order. */
-export const CLASS_DIAGRAM = diagram("class", CLASS_NODE, CLASS_EDGE, "down", [areaRule, parentLoopRule]);
-export const ER_DIAGRAM = diagram("er", TABLE_NODE, ER_EDGE, "right", [areaRule, columnEndsRule]);
-export const FLOW_DIAGRAM = diagram("flow", FLOW_NODE, FLOW_EDGE, "down", [areaRule, noteAreaRule]);
-export const ARCHITECTURE_DIAGRAM = diagram("architecture", ARCHITECTURE_NODE, ARCHITECTURE_EDGE, "down", [areaRule]);
+/** Lines from their `from` card to their `to` card along the flow: every line of a flowchart, an architecture diagram and an ER diagram. */
+const FROM_FIRST = (): OrderedEnds => ["from", "to"];
+
+/** Of a class diagram's lines, only inherits and implements keep an order along the flow: the parent, their `to`, first. */
+const PARENT_FIRST = (edge: Fields): OrderedEnds | undefined => (typeof edge.kind === "string" && PARENT_KINDS.has(edge.kind) ? ["to", "from"] : undefined);
+
+export const CLASS_DIAGRAM = diagram("class", CLASS_NODE, CLASS_EDGE, "down", [areaRule, parentLoopRule, placeRule(PARENT_FIRST)]);
+export const ER_DIAGRAM = diagram("er", TABLE_NODE, ER_EDGE, "right", [areaRule, columnEndsRule, placeRule(FROM_FIRST)]);
+export const FLOW_DIAGRAM = diagram("flow", FLOW_NODE, FLOW_EDGE, "down", [areaRule, noteAreaRule, notePlaceRule, placeRule(FROM_FIRST)]);
+export const ARCHITECTURE_DIAGRAM = diagram("architecture", ARCHITECTURE_NODE, ARCHITECTURE_EDGE, "down", [areaRule, placeRule(FROM_FIRST)]);
 
 /**
  * What a diagram whose `type` names none of `types` is checked against: only
