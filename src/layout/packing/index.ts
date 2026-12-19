@@ -19,6 +19,7 @@
  * the flow, its later card a gap past its earlier one. Ties go to the spot
  * tried first, so the same cards always pack the same way.
  */
+import type { Box } from "../../geometry";
 import { BoxIndex } from "../geometry";
 import type { Frame, LayoutLine, PlacedCard } from "../model";
 import { alongFlow, type ReadingOrder } from "../reading-order";
@@ -74,11 +75,12 @@ export interface Packing<C> {
  * A few arrangements of the cards moved closer together, in the order
  * given, the one that costs least first: one settled from where ELK put
  * them, and others settled from the fresh starts that cost least (see
- * `fresh.ts`), as many as EFFORT allows. The picture never grows up or
- * left of where ELK's cards start, and its shape is weighed with `frame`
- * round it.
+ * `fresh.ts`), as many as EFFORT allows. A fresh start that settles
+ * breaking the reading order is laid out strictly and settled again, and
+ * dropped if it still breaks it. The picture never grows up or left of
+ * where ELK's cards start, and its shape is weighed with `frame` round it.
  */
-export function pack<C extends { readonly width: number; readonly height: number }, L extends LayoutLine>(
+export function pack<C extends { readonly width: number; readonly height: number; readonly core?: Box }, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
@@ -88,12 +90,21 @@ export function pack<C extends { readonly width: number; readonly height: number
   const effort = EFFORT.find((e) => cards.length <= e.cards)!;
   const packer = new Packer(cards, lines, order, frame, effort);
   const packings = [packer.packed()];
-  const ranked = (effort.fresh > 0 ? freshStarts(packer.fresh()) : [])
-    .map((spots) => ({ spots, cost: packer.costOf(spots) }))
-    .sort((a, b) => a.cost - b.cost);
-  for (const { spots } of ranked.slice(0, effort.fresh)) {
+  const fresh = effort.fresh > 0 ? packer.fresh() : undefined;
+  const starts = fresh ? freshStarts(fresh) : [];
+  // Laid out strictly, in case a fresh start leaves a card beside one it must come after, and settling doesn't
+  // mend it. Worked out only when a fresh start first needs it.
+  let strict: Spot[][] | undefined;
+  const ranked = starts.map((spots, k) => ({ spots, k, cost: packer.costOf(spots) })).sort((a, b) => a.cost - b.cost);
+  for (const { spots, k } of ranked.slice(0, effort.fresh)) {
     packer.startFrom(spots);
-    packings.push(packer.packed());
+    let packed = packer.packed();
+    if (!packer.keepsEveryOrder()) {
+      strict ??= freshStarts(fresh!, true);
+      packer.startFrom(strict[k]!);
+      packed = packer.packed();
+    }
+    if (packer.keepsEveryOrder()) packings.push(packed);
   }
   return packings
     .sort((a, b) => a.cost - b.cost)
@@ -113,14 +124,18 @@ class Packer {
   readonly top: number;
   private tries = 0;
 
+  /** Where in each card's box the card its lines join is, for a card packed with its notes (see `notes.ts`). */
+  private readonly cores: readonly (Box | undefined)[];
+
   constructor(
-    cards: readonly PlacedCard<{ readonly width: number; readonly height: number }>[],
+    cards: readonly PlacedCard<{ readonly width: number; readonly height: number; readonly core?: Box }>[],
     lines: readonly LayoutLine[],
     private readonly order: ReadingOrder,
     private readonly frame: Frame,
     private readonly effort: Effort,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
+    this.cores = cards.map(({ card }) => card.core);
     this.links = lines.filter((line) => line.from !== line.to).map((line) => [line.from, line.to] as const);
     this.cost = this.costAt(this.spots);
     this.gaps = labelGaps(lines, cards.length);
@@ -154,7 +169,7 @@ class Packer {
   }
 
   private costAt(spots: readonly Spot[]): PackingCost {
-    return new PackingCost(spots, this.links, this.frame, this.effort.counted);
+    return new PackingCost(spots, this.links, this.frame, this.effort.counted, this.cores);
   }
 
   /** Moves every card to `spots`, to settle from there. */
@@ -263,6 +278,11 @@ class Packer {
     for (const [o, gap] of wider) if (!apart(box, this.spots[o]!, gap)) return false;
     const near = this.index.near({ x: x - CARD_GAP, y: y - CARD_GAP, width: width + 2 * CARD_GAP, height: height + 2 * CARD_GAP });
     return near.every((o) => o === c || wider.has(o) || apart(box, this.spots[o]!, PLAIN_GAP));
+  }
+
+  /** Whether every card keeps every line it has along the flow running with it, where it is now. */
+  keepsEveryOrder(): boolean {
+    return this.spots.every((spot, c) => this.keepsOrder(c, spot.x, spot.y));
   }
 
   /** Whether card `c` at (x, y) keeps every line it has along the flow running with it. */

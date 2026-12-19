@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="674" height="988" viewBox="0 0 674 988">
+<svg xmlns="http://www.w3.org/2000/svg" width="674" height="870" viewBox="0 0 674 870">
 <defs>
 <pattern id="structa-grid-custom-1d6cc028" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#3b5470" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-custom-1d6cc028" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#010409" flood-opacity="0.5"/></filter>
 </defs>
-<rect width="674" height="988" fill="#0f1b2a"/>
-<rect width="674" height="988" fill="url(#structa-grid-custom-1d6cc028)"/>
+<rect width="674" height="870" fill="#0f1b2a"/>
+<rect width="674" height="870" fill="url(#structa-grid-custom-1d6cc028)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#e4eef7">Weekend bread orders</text>
 </g>
@@ -14,171 +14,171 @@
 </g>
 <g class="card" data-id="online" data-kind="io" data-status="changed">
 <title>Take orders online</title>
-<path class="outline" d="M298.5 128 L457.5 128 L443.5 172 L284.5 172 Z" fill="#16263a" stroke="#f2a541" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)" stroke-linejoin="round"/>
-<text x="371" y="155.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Take orders online</text>
+<path class="outline" d="M295.5 128 L454.5 128 L440.5 172 L281.5 172 Z" fill="#16263a" stroke="#f2a541" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)" stroke-linejoin="round"/>
+<text x="368" y="155.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Take orders online</text>
 <g class="badge">
-<rect x="382.5" y="120" width="63" height="16" rx="8" fill="#16263a"/>
-<rect x="382.5" y="120" width="63" height="16" rx="8" fill="#f2a541" fill-opacity="0.25" stroke="#f2a541" stroke-width="1"/>
-<text x="414" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f7c27a" text-anchor="middle">CHANGED</text>
+<rect x="379.5" y="120" width="63" height="16" rx="8" fill="#16263a"/>
+<rect x="379.5" y="120" width="63" height="16" rx="8" fill="#f2a541" fill-opacity="0.25" stroke="#f2a541" stroke-width="1"/>
+<text x="411" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f7c27a" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="phone" data-kind="io" data-status="removed">
 <title>Take orders by phone</title>
 <g class="faded" opacity="0.5">
-<path class="outline" d="M46 248 L227 248 L213 292 L32 292 Z" fill="#16263a" stroke="#ef6f6c" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)" stroke-linejoin="round"/>
-<text x="129.5" y="275.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Take orders by phone</text>
-<line class="strike" x1="55.45" y1="270.89" x2="203.55" y2="270.89" stroke="#e4eef7" stroke-width="1.25"/>
+<path class="outline" d="M52.5 248 L233.5 248 L219.5 292 L38.5 292 Z" fill="#16263a" stroke="#ef6f6c" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)" stroke-linejoin="round"/>
+<text x="136" y="275.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Take orders by phone</text>
+<line class="strike" x1="61.95" y1="270.89" x2="210.05" y2="270.89" stroke="#e4eef7" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="152" y="240" width="63" height="16" rx="8" fill="#16263a"/>
-<rect x="152" y="240" width="63" height="16" rx="8" fill="#ef6f6c" fill-opacity="0.25" stroke="#ef6f6c" stroke-width="1"/>
-<text x="183.5" y="251.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f59a98" text-anchor="middle">REMOVED</text>
+<rect x="158.5" y="240" width="63" height="16" rx="8" fill="#16263a"/>
+<rect x="158.5" y="240" width="63" height="16" rx="8" fill="#ef6f6c" fill-opacity="0.25" stroke="#ef6f6c" stroke-width="1"/>
+<text x="190" y="251.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f59a98" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="card" data-id="close" data-kind="step" data-status="new">
 <title>Close orders on Thursday night</title>
-<rect class="outline" x="267" y="228" width="208" height="64" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
-<text x="371" y="255.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Close orders on Thursday</text>
-<text x="371" y="275.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">night</text>
+<rect class="outline" x="267" y="226" width="208" height="64" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
+<text x="371" y="253.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Close orders on Thursday</text>
+<text x="371" y="273.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">night</text>
 <g class="badge">
-<rect x="426" y="220" width="37" height="16" rx="8" fill="#16263a"/>
-<rect x="426" y="220" width="37" height="16" rx="8" fill="#2ec4a6" fill-opacity="0.25" stroke="#2ec4a6" stroke-width="1"/>
-<text x="444.5" y="231.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#5fe0c4" text-anchor="middle">NEW</text>
+<rect x="426" y="218" width="37" height="16" rx="8" fill="#16263a"/>
+<rect x="426" y="218" width="37" height="16" rx="8" fill="#2ec4a6" fill-opacity="0.25" stroke="#2ec4a6" stroke-width="1"/>
+<text x="444.5" y="229.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#5fe0c4" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="bake" data-kind="subprocess" data-status="unchanged">
 <title>Bake on Friday</title>
-<rect class="outline" x="113.17" y="416" width="150" height="44" rx="4" fill="#16263a" stroke="#5d7c9c" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
-<path class="marks" d="M123.17 416 L123.17 460 M253.17 416 L253.17 460" fill="none" stroke="#5d7c9c" stroke-width="1.5"/>
-<text x="188.17" y="443.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Bake on Friday</text>
+<rect class="outline" x="77" y="374" width="150" height="44" rx="4" fill="#16263a" stroke="#5d7c9c" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
+<path class="marks" d="M87 374 L87 418 M217 374 L217 418" fill="none" stroke="#5d7c9c" stroke-width="1.5"/>
+<text x="152" y="401.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Bake on Friday</text>
 <g class="badge">
-<rect x="173.17" y="408" width="78" height="16" rx="8" fill="#16263a"/>
-<rect x="173.17" y="408" width="78" height="16" rx="8" fill="#5d7c9c" fill-opacity="0.25" stroke="#5d7c9c" stroke-width="1"/>
-<text x="212.17" y="419.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8fb3d1" text-anchor="middle">UNCHANGED</text>
+<rect x="137" y="366" width="78" height="16" rx="8" fill="#16263a"/>
+<rect x="137" y="366" width="78" height="16" rx="8" fill="#5d7c9c" fill-opacity="0.25" stroke="#5d7c9c" stroke-width="1"/>
+<text x="176" y="377.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8fb3d1" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="card" data-id="weigh" data-kind="step" data-status="new">
 <title>Weigh each loaf</title>
-<rect class="outline" x="88.5" y="584" width="142" height="44" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
-<text x="159.5" y="611.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Weigh each loaf</text>
+<rect class="outline" x="32" y="502" width="142" height="44" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
+<text x="103" y="529.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Weigh each loaf</text>
 <g class="badge">
-<rect x="181.5" y="576" width="37" height="16" rx="8" fill="#16263a"/>
-<rect x="181.5" y="576" width="37" height="16" rx="8" fill="#2ec4a6" fill-opacity="0.25" stroke="#2ec4a6" stroke-width="1"/>
-<text x="200" y="587.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#5fe0c4" text-anchor="middle">NEW</text>
+<rect x="125" y="494" width="37" height="16" rx="8" fill="#16263a"/>
+<rect x="125" y="494" width="37" height="16" rx="8" fill="#2ec4a6" fill-opacity="0.25" stroke="#2ec4a6" stroke-width="1"/>
+<text x="143.5" y="505.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#5fe0c4" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="box" data-kind="step" data-status="unchanged">
 <title>Box and label the order</title>
-<rect class="outline" x="100.5" y="684" width="188" height="44" rx="10" fill="#16263a" stroke="#5d7c9c" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
-<text x="194.5" y="711.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Box and label the order</text>
+<rect class="outline" x="32" y="610" width="188" height="44" rx="10" fill="#16263a" stroke="#5d7c9c" stroke-width="1.5" filter="url(#structa-shadow-custom-1d6cc028)"/>
+<text x="126" y="637.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Box and label the order</text>
 <g class="badge">
-<rect x="198.5" y="676" width="78" height="16" rx="8" fill="#16263a"/>
-<rect x="198.5" y="676" width="78" height="16" rx="8" fill="#5d7c9c" fill-opacity="0.25" stroke="#5d7c9c" stroke-width="1"/>
-<text x="237.5" y="687.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8fb3d1" text-anchor="middle">UNCHANGED</text>
+<rect x="130" y="602" width="78" height="16" rx="8" fill="#16263a"/>
+<rect x="130" y="602" width="78" height="16" rx="8" fill="#5d7c9c" fill-opacity="0.25" stroke="#5d7c9c" stroke-width="1"/>
+<text x="169" y="613.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8fb3d1" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="card" data-id="collect" data-kind="end">
 <title>Customer collects on Saturday</title>
-<rect class="outline" x="52" y="852" width="184" height="64" rx="32" fill="#16263a" stroke="#2b4563" stroke-width="1" filter="url(#structa-shadow-custom-1d6cc028)"/>
-<text x="144" y="879.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Customer collects on</text>
-<text x="144" y="899.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Saturday</text>
+<rect class="outline" x="36" y="734" width="184" height="64" rx="32" fill="#16263a" stroke="#2b4563" stroke-width="1" filter="url(#structa-shadow-custom-1d6cc028)"/>
+<text x="128" y="761.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Customer collects on</text>
+<text x="128" y="781.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e4eef7" text-anchor="middle">Saturday</text>
 </g>
 <g class="line" data-id="edges[0]" data-kind="flow" data-from="online" data-to="close" data-status="new">
 <title>Take orders online → Close orders on Thursday night</title>
-<path d="M371 172 L371 219" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
-<path d="M371 228 L366.5 219 L375.5 219 Z" fill="#2ec4a6"/>
+<path d="M368 172 L368 217" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
+<path d="M368 226 L363.5 217 L372.5 217 Z" fill="#2ec4a6"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="flow" data-from="close" data-to="bake" data-status="new">
 <title>Close orders on Thursday night → Bake on Friday: final list</title>
-<path d="M371 292 L371 376 Q371 384 363 384 L153.83 384 Q145.83 384 145.83 392 L145.83 407" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
-<path d="M145.83 416 L141.33 407 L150.33 407 Z" fill="#2ec4a6"/>
+<path d="M288 290 L288 334 Q288 342 280 342 L112 342 Q104 342 104 350 L104 365" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
+<path d="M104 374 L99.5 365 L108.5 365 Z" fill="#2ec4a6"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="flow" data-from="phone" data-to="bake" data-status="removed">
 <title>Take orders by phone → Bake on Friday: call-ins</title>
 <g class="faded" opacity="0.5">
-<path d="M129.5 292 L129.5 407" fill="none" stroke="#ef6f6c" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M129.5 416 L125 407 L134 407 Z" fill="#ef6f6c"/>
+<path d="M120 292 L120 365" fill="none" stroke="#ef6f6c" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M120 374 L115.5 365 L124.5 365 Z" fill="#ef6f6c"/>
 </g>
 </g>
 <g class="line" data-id="edges[3]" data-kind="flow" data-from="bake" data-to="weigh" data-status="new">
 <title>Bake on Friday → Weigh each loaf: once cool</title>
-<path d="M129.5 460 L129.5 575" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
-<path d="M129.5 584 L125 575 L134 575 Z" fill="#2ec4a6"/>
+<path d="M112 418 L112 493" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
+<path d="M112 502 L107.5 493 L116.5 493 Z" fill="#2ec4a6"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="flow" data-from="weigh" data-to="box" data-status="new">
 <title>Weigh each loaf → Box and label the order</title>
-<path d="M129.5 628 L129.5 675" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
-<path d="M129.5 684 L125 675 L134 675 Z" fill="#2ec4a6"/>
+<path d="M112 546 L112 601" fill="none" stroke="#2ec4a6" stroke-width="3" stroke-linejoin="round"/>
+<path d="M112 610 L107.5 601 L116.5 601 Z" fill="#2ec4a6"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="flow" data-from="bake" data-to="box" data-status="removed">
 <title>Bake on Friday → Box and label the order</title>
 <g class="faded" opacity="0.5">
-<path d="M145.83 460 L145.83 476 Q145.83 484 153.83 484 L246.5 484 Q254.5 484 254.5 492 L254.5 644 Q254.5 652 246.5 652 L166.5 652 Q158.5 652 158.5 660 L158.5 675" fill="none" stroke="#ef6f6c" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M158.5 684 L154 675 L163 675 Z" fill="#ef6f6c"/>
+<path d="M200 418 L200 566 Q200 574 192 574 L104 574 Q96 574 96 582 L96 601" fill="none" stroke="#ef6f6c" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M96 610 L91.5 601 L100.5 601 Z" fill="#ef6f6c"/>
 </g>
 </g>
 <g class="line" data-id="edges[6]" data-kind="flow" data-from="box" data-to="collect" data-status="changed">
 <title>Box and label the order → Customer collects on Saturday: from 8 am</title>
-<path d="M144 728 L144 843" fill="none" stroke="#f2a541" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M144 852 L139.5 843 L148.5 843 Z" fill="#f2a541"/>
+<path d="M128 654 L128 725" fill="none" stroke="#f2a541" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M128 734 L123.5 725 L132.5 725 Z" fill="#f2a541"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[1]">
 <title>Close orders on Thursday night → Bake on Friday: final list</title>
-<rect x="341" y="340" width="60" height="20" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1"/>
-<text x="371" y="354.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">final list</text>
+<rect x="182" y="332" width="60" height="20" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1"/>
+<text x="212" y="346.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">final list</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Take orders by phone → Bake on Friday: call-ins</title>
-<rect x="100.5" y="340" width="58" height="20" rx="10" fill="#0f1b2a"/>
+<rect x="91" y="319" width="58" height="20" rx="10" fill="#0f1b2a"/>
 <g class="faded" opacity="0.5">
-<rect x="100.5" y="340" width="58" height="20" rx="10" fill="#16263a" stroke="#ef6f6c" stroke-width="1"/>
-<text x="129.5" y="354.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">call-ins</text>
-<line class="strike" x1="108.87" y1="350.77" x2="150.13" y2="350.77" stroke="#e4eef7" stroke-width="1.25"/>
+<rect x="91" y="319" width="58" height="20" rx="10" fill="#16263a" stroke="#ef6f6c" stroke-width="1"/>
+<text x="120" y="333.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">call-ins</text>
+<line class="strike" x1="99.37" y1="329.77" x2="140.63" y2="329.77" stroke="#e4eef7" stroke-width="1.25"/>
 </g>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>Bake on Friday → Weigh each loaf: once cool</title>
-<rect x="93.5" y="508" width="72" height="20" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1"/>
-<text x="129.5" y="522.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">once cool</text>
+<rect x="76" y="446" width="72" height="20" rx="10" fill="#16263a" stroke="#2ec4a6" stroke-width="1"/>
+<text x="112" y="460.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">once cool</text>
 </g>
 <g class="line-label" data-line="edges[6]">
 <title>Box and label the order → Customer collects on Saturday: from 8 am</title>
-<rect x="106.5" y="776" width="75" height="20" rx="10" fill="#16263a" stroke="#f2a541" stroke-width="1"/>
-<text x="144" y="790.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">from 8 am</text>
+<rect x="90.5" y="680" width="75" height="20" rx="10" fill="#16263a" stroke="#f2a541" stroke-width="1"/>
+<text x="128" y="694.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e4eef7" text-anchor="middle">from 8 am</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="948" x2="52" y2="948" stroke="#2ec4a6" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="830" x2="52" y2="830" stroke="#2ec4a6" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="940" width="37" height="16" rx="8" fill="#16263a"/>
-<rect x="58" y="940" width="37" height="16" rx="8" fill="#2ec4a6" fill-opacity="0.25" stroke="#2ec4a6" stroke-width="1"/>
-<text x="76.5" y="951.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#5fe0c4" text-anchor="middle">NEW</text>
+<rect x="58" y="822" width="37" height="16" rx="8" fill="#16263a"/>
+<rect x="58" y="822" width="37" height="16" rx="8" fill="#2ec4a6" fill-opacity="0.25" stroke="#2ec4a6" stroke-width="1"/>
+<text x="76.5" y="833.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#5fe0c4" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="legend-item" data-status="changed">
-<line class="swatch" x1="115" y1="948" x2="135" y2="948" stroke="#f2a541" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="115" y1="830" x2="135" y2="830" stroke="#f2a541" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="141" y="940" width="63" height="16" rx="8" fill="#16263a"/>
-<rect x="141" y="940" width="63" height="16" rx="8" fill="#f2a541" fill-opacity="0.25" stroke="#f2a541" stroke-width="1"/>
-<text x="172.5" y="951.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f7c27a" text-anchor="middle">CHANGED</text>
+<rect x="141" y="822" width="63" height="16" rx="8" fill="#16263a"/>
+<rect x="141" y="822" width="63" height="16" rx="8" fill="#f2a541" fill-opacity="0.25" stroke="#f2a541" stroke-width="1"/>
+<text x="172.5" y="833.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f7c27a" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-status="removed">
-<line class="swatch" x1="224" y1="948" x2="244" y2="948" stroke="#ef6f6c" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="224" y1="830" x2="244" y2="830" stroke="#ef6f6c" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="250" y="940" width="63" height="16" rx="8" fill="#16263a"/>
-<rect x="250" y="940" width="63" height="16" rx="8" fill="#ef6f6c" fill-opacity="0.25" stroke="#ef6f6c" stroke-width="1"/>
-<text x="281.5" y="951.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f59a98" text-anchor="middle">REMOVED</text>
+<rect x="250" y="822" width="63" height="16" rx="8" fill="#16263a"/>
+<rect x="250" y="822" width="63" height="16" rx="8" fill="#ef6f6c" fill-opacity="0.25" stroke="#ef6f6c" stroke-width="1"/>
+<text x="281.5" y="833.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#f59a98" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="legend-item" data-status="unchanged">
-<line class="swatch" x1="333" y1="948" x2="353" y2="948" stroke="#5d7c9c" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="333" y1="830" x2="353" y2="830" stroke="#5d7c9c" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="359" y="940" width="78" height="16" rx="8" fill="#16263a"/>
-<rect x="359" y="940" width="78" height="16" rx="8" fill="#5d7c9c" fill-opacity="0.25" stroke="#5d7c9c" stroke-width="1"/>
-<text x="398" y="951.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8fb3d1" text-anchor="middle">UNCHANGED</text>
+<rect x="359" y="822" width="78" height="16" rx="8" fill="#16263a"/>
+<rect x="359" y="822" width="78" height="16" rx="8" fill="#5d7c9c" fill-opacity="0.25" stroke="#5d7c9c" stroke-width="1"/>
+<text x="398" y="833.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8fb3d1" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 </g>

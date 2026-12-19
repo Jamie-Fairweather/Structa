@@ -278,6 +278,11 @@ function seedTrays(columns: number, rows: number, firstColumn = "Tray #") {
   return { type: "flow", nodes, edges };
 }
 
+/** A diagram with every node in one area box, the box drawn. */
+function inOneBox(diagram: { nodes: readonly object[] }) {
+  return { ...diagram, groupAreas: true, areas: [{ id: "shed", label: "Potting shed" }], nodes: diagram.nodes.map((node) => ({ ...node, area: "shed" })) };
+}
+
 /** The size of a diagram's SVG, which is its PNG's size at scale 1. */
 async function sizeOf(diagram: object): Promise<{ width: number; height: number }> {
   return svgSize((await render(diagram, { embedFonts: false })).svg);
@@ -387,8 +392,9 @@ describe("PNG size limits", () => {
 
   it("draws a PNG just under 100,000,000 pixels", { timeout: 120_000 }, async () => {
     // A grid near the limit, its first column widened a character at a time to come as close under it as it can.
+    // In one area box, ELK lays it out as it is, so the picture grows a little with each character, not in jumps as cards pack.
     const sowing = "Sow tray # thinly and evenly, then cover the seed with a fine layer of sieved compost";
-    const diagram = (length: number) => seedTrays(15, 24, sowing.slice(0, length));
+    const diagram = (length: number) => inOneBox(seedTrays(14, 24, sowing.slice(0, length)));
     const pixels = async (length: number) => {
       const { width, height } = await sizeOf(diagram(length));
       return width * 4 * height * 4;

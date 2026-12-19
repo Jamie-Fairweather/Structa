@@ -39,5 +39,5 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
   const arranged = await elkStage(graph, profile, direction);
-  return isCompact(graph, profile) ? compact(arranged, direction, frame) : arranged;
+  return isCompact(graph, profile) ? compact(arranged, direction, frame, profile.backBeside) : arranged;
 }

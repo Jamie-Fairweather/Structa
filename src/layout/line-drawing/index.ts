@@ -6,17 +6,27 @@
  * search (`search.ts`) that keeps them short, with few bends, off each
  * other and a little way from cards. Each end meets its card at a slot on
  * one of its sides (`ends.ts`), spread from the other ends there, and runs
- * straight out of it past the mark at its end. Lines that share a mark end
- * at one slot and run into it as one tree (`trees.ts`). Lines of different
- * statuses never run along one stretch, so their colours never blend; they
- * may cross. A shared end's straight run out of its card is kept for its
- * lines' status before any line is drawn. A line from a card to itself
- * loops out of one side (`loops.ts`). Loops are drawn first, then the other
- * lines, shortest first, each round the ones before it. Once every line is
- * routed, lanes bunched in a gap between two cards are spread apart
- * (`nudge.ts`). Last, counts go beside their ends and labels on their lines
- * (`labels.ts`), and the gaps too narrow for the lines and labels in them
- * are found (`busy.ts`), so that room can be made there.
+ * straight out of it past the mark at its end, preferring the place where
+ * the card's outline comes out furthest, such as a diamond's corner
+ * (`outlines.ts`). Lines that share a mark end at one slot and run into it
+ * as one tree (`trees.ts`). Lines of different statuses never run along
+ * one stretch, so their colours never blend; they may cross. A shared
+ * end's straight run out of its card is kept for its lines' status before
+ * any line is drawn. A line from a card to itself loops out of one side
+ * (`loops.ts`). A note's connector runs straight across to the card it's
+ * about, beside it, and so does a line along the flow across a gap too
+ * short for a search to go straight (`straight.ts`). Connectors are drawn
+ * first, so a note has the side of its card it's beside, then loops, then
+ * the lines that come back against the flow into a decision, so they have
+ * its corners across the flow (see `decision-loops.ts`), then the other
+ * lines, shortest first, each round the ones before it. The lines round a
+ * decision loop and its line back never cross when they can help it,
+ * however many steps the loop goes through. Once every line is routed,
+ * lanes bunched in a gap between two cards are spread apart (`nudge.ts`).
+ * Last, counts go beside their ends and labels on their lines
+ * (`labels.ts`), a flowchart's labels well apart, and the gaps too narrow
+ * for the lines and labels in them are found (`busy.ts`), so that room can
+ * be made there.
  */
 import type { Point } from "../../geometry";
 import { boxOf, normalise } from "../geometry";
@@ -28,7 +38,10 @@ import { Grid, laneOf } from "./grid";
 import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
 import { loopRoom, routeLoop } from "./loops";
-import { Searcher, type Terminal, type Window } from "./search";
+import { decisionLoops } from "../decision-loops";
+import { isConnector } from "../notes";
+import { routeConnector, routeShortGap } from "./straight";
+import { Searcher, type Found, type Keeps, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
@@ -82,6 +95,10 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     grid.holdLane(cells, level, laneOf(lines[line]!.status));
   }
 
+  // A note's connector runs straight across to the card it's about, beside it, when it can; else it's routed as lines are.
+  for (const [i, line] of lines.entries()) {
+    if (isConnector(cards, line)) routes[i] = routeConnector(grid, ends, cards, line, i) ?? [];
+  }
   for (const [i, line] of lines.entries()) {
     if (line.from !== line.to) continue;
     const route = routeLoop(grid, ends, line, i, order.direction);
@@ -90,11 +107,24 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   }
   const middle = (card: number) => ({ x: cards[card]!.x + cards[card]!.card.width / 2, y: cards[card]!.y + cards[card]!.card.height / 2 });
   const reach = (line: L) => Math.abs(middle(line.from).x - middle(line.to).x) + Math.abs(middle(line.from).y - middle(line.to).y);
+  // Each decision loop's line back, and the lines along the loop, each kept from crossing the other.
+  const loops = decisionLoops(cards, lines, order);
+  const crossesNot = lines.map((): number[] => []);
+  for (const { back, along } of loops) {
+    crossesNot[back]!.push(...along);
+    for (const k of along) crossesNot[k]!.push(back);
+  }
+  const comesBack = new Set(loops.map(({ back }) => back));
   const shortestFirst = lines
     .map((line, i) => ({ line, i }))
-    .filter(({ line }) => line.from !== line.to)
-    .sort((a, b) => reach(a.line) - reach(b.line) || a.i - b.i);
+    .filter(({ line, i }) => line.from !== line.to && routes[i]!.length === 0)
+    .sort((a, b) => Number(!comesBack.has(a.i)) - Number(!comesBack.has(b.i)) || reach(a.line) - reach(b.line) || a.i - b.i);
   for (const { line, i } of shortestFirst) {
+    const short = routeShortGap(grid, ends, cards, line, i, order);
+    if (short) {
+      routes[i] = short;
+      continue;
+    }
     const lane = laneOf(line.status);
     const choose = (end: End): EndChoice => {
       const group = ends.groupOf(i, end);
@@ -108,10 +138,18 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     if (from.terminals.length === 0 || to.terminals.length === 0) return { kind: "failed", why: `no free end for ${line.path}` };
     // The line may end on its own trees, but never runs through them.
     const own = [from, to].flatMap((choice) => (choice.kind === "tree" ? [choice.group.owner] : []));
-    const keeps = { lane, closed: own.length === 0 ? undefined : (cell: number) => own.some((owner) => trees.holds(owner, cell)) };
-    const search = (window: Window) => searcher.route(from.terminals, to.terminals, window, keeps);
-    const found =
-      search(windowRound(grid, [...from.terminals, ...to.terminals])) ?? search({ i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 });
+    const closed = own.length === 0 ? undefined : (cell: number) => own.some((owner) => trees.holds(owner, cell));
+    // A decision loop's line back and the lines along the loop never cross when they can help it.
+    const wall = new Set(crossesNot[i]!.flatMap((j) => grid.cellsAlong(routes[j]!)));
+    const walled = wall.size === 0 ? [] : [{ lane, closed, walls: (cell: number) => wall.has(cell) }];
+    const search = (window: Window, keeps: Keeps) => searcher.route(from.terminals, to.terminals, window, keeps);
+    const near = windowRound(grid, [...from.terminals, ...to.terminals]);
+    const everywhere = { i0: 0, j0: 0, i1: grid.columns - 1, j1: grid.rows - 1 };
+    let found: Found | undefined;
+    for (const keeps of [...walled, { lane, closed }]) {
+      found = search(near, keeps) ?? search(everywhere, keeps);
+      if (found) break;
+    }
     if (!found) return { kind: "failed", why: `no route for ${line.path}` };
 
     const { cells } = found;
@@ -137,7 +175,9 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   }
 
   const shorts = nudge(boxes, routes, endRuns, grid.step);
-  const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end));
+  // A picture whose loops run round the side, a flowchart, keeps its lines' labels apart.
+  const apart = order.back !== undefined;
+  const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end), apart);
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));
   const pills = lines.map((line, i) => {

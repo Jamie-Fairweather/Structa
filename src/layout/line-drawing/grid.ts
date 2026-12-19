@@ -20,7 +20,7 @@ const HUG_DISTANCE = 24;
 const MOST_POINTS = 1_000_000;
 
 /** The fine grid's spacing. */
-const STEP = 8;
+export const STEP = 8;
 
 /** The four ways a line can run, by number, as searches store them. */
 export const DOWN = 0;
@@ -172,6 +172,30 @@ export class Grid {
         (level ? this.levelLanes : this.uprightLanes)[cell]! |= lane;
       }
     }
+  }
+
+  /**
+   * Every grid point a route of level and upright runs, `points`, passes
+   * through, even along a run that starts off a grid point, as one does at
+   * its card.
+   */
+  cellsAlong(points: readonly Point[]): number[] {
+    const cells: number[] = [];
+    const { step, x0, y0 } = this;
+    for (let k = 1; k < points.length; k++) {
+      const [a, b] = [points[k - 1]!, points[k]!];
+      const level = a.y === b.y;
+      const [fixed, from, to, origin, other] = level ? [a.y, a.x, b.x, x0, y0] : [a.x, a.y, b.y, y0, x0];
+      const line = (fixed - other) / step;
+      if (Math.abs(line - Math.round(line)) > 1e-6) continue;
+      const first = Math.ceil((Math.min(from, to) - origin) / step - 1e-9);
+      const last = Math.floor((Math.max(from, to) - origin) / step + 1e-9);
+      for (let n = first; n <= last; n++) {
+        const [i, j] = level ? [n, Math.round(line)] : [Math.round(line), n];
+        if (this.inside(i, j)) cells.push(this.cell(i, j));
+      }
+    }
+    return cells;
   }
 
   /** The grid point exactly at `p`, or none when `p` isn't on one. */
