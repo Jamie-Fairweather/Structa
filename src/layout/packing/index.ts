@@ -277,7 +277,14 @@ class Packer {
    * two a gap apart and every line along the flow running with it. Cards
    * go one at a time, each after the cards a kept line puts before it, and
    * else in order along the flow: each moves past every card already
-   * placed that it's too near.
+   * placed that it's too near. Round a loop of kept lines, the earliest
+   * card left that the others in the loop let start first goes first.
+   *
+   * Two blocks packed in place of cards, such as an area's box and two
+   * cards next to each other, may have kept lines both ways between them:
+   * one block reaches before the other and past it, so it sits beside it.
+   * Such a block too near the other moves across the flow past it, rather
+   * than along.
    */
   spread(): void {
     const { spots, rules } = this;
@@ -286,13 +293,16 @@ class Packer {
     const placed: number[] = [];
     const isPlaced = spots.map(() => false);
     const waiting = (c: number) => rules[c]!.some(({ other, first }) => !first && !isPlaced[other]);
+    // Whether card `c` may start no later than every card left that a kept line puts before it, as blocks may when their cards sit inside them.
+    const mayLead = (c: number) => rules[c]!.every(({ other, first, gap }) => first || isPlaced[other] || spots[other]![alongSize] + gap <= 0);
     const byStart = spots.map((_, i) => i).sort((a, b) => spots[a]![along] - spots[b]![along] || a - b);
     while (placed.length < spots.length) {
-      // The earliest card with every card kept before it placed, or, round a loop of kept lines, the earliest left.
-      const c = byStart.find((i) => !isPlaced[i] && !waiting(i)) ?? byStart.find((i) => !isPlaced[i])!;
+      // The earliest card with every card kept before it placed, or, round a loop of kept lines, the earliest left that may lead, or else the earliest.
+      const c = byStart.find((i) => !isPlaced[i] && !waiting(i)) ?? byStart.find((i) => !isPlaced[i] && mayLead(i)) ?? byStart.find((i) => !isPlaced[i])!;
       const spot = spots[c]!;
       let at = spot[along];
       for (const { other, first, gap } of rules[c]!) if (!first && isPlaced[other]) at = Math.max(at, spots[other]![along] + spots[other]![alongSize] + gap);
+      const bothWays = (o: number) => rules[c]!.some((rule) => rule.other === o && rule.first) && rules[c]!.some((rule) => rule.other === o && !rule.first);
       for (let moved = true; moved; ) {
         moved = false;
         for (const o of placed) {
@@ -302,7 +312,8 @@ class Packer {
           const besideAcross = spot[across] < other[across] + other[acrossSize] + gapAcross && other[across] < spot[across] + spot[acrossSize] + gapAcross;
           const tooNear = at < other[along] + other[alongSize] + gapAlong && other[along] < at + spot[alongSize] + gapAlong;
           if (besideAcross && tooNear) {
-            at = other[along] + other[alongSize] + gapAlong;
+            if (bothWays(o)) spot[across] = other[across] + other[acrossSize] + gapAcross;
+            else at = other[along] + other[alongSize] + gapAlong;
             moved = true;
           }
         }
@@ -467,17 +478,21 @@ export function apart(a: { x: number; y: number; width: number; height: number }
 }
 
 /**
- * Each card's lines along the flow, with the gap each keeps: as wide as the
- * two cards need, less how far inside their blocks the line's own cards
- * sit, for blocks packed in place of cards (see `Ordered`). A line into a
- * card placed at the edge the flow starts at, or out of one at the edge it
- * ends at, is left out: the reading order already lets such a line run back
- * (see `turnedRound`), and the card's hint must hold.
+ * Each card's lines along the flow, and the reading order's steps, with
+ * the gap each keeps: as wide as the two cards need, less how far inside
+ * their blocks the line's own cards sit, for blocks packed in place of
+ * cards (see `Ordered`). A line into a card placed at the edge the flow
+ * starts at, or out of one at the edge it ends at, is left out: the reading
+ * order already lets such a line run back (see `turnedRound`), and the
+ * card's hint must hold. A block packed in place of cards next to each
+ * other is placed where the card at the end of their hints is (see
+ * `notes.ts`), but a line that comes into it, or leaves it, at a card
+ * inside it, away from its ends, isn't one of those: it keeps its order.
  */
 function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: number) => Gap, hints: EdgeHints | undefined): Rule[][] {
   const rules = Array.from({ length: cardCount }, () => [] as Rule[]);
-  for (const kept of order.kept) {
-    if (!kept || hints?.turns(kept.first, kept.then, order.direction)) continue;
+  for (const kept of [...order.kept, ...(order.steps ?? [])]) {
+    if (!kept || (!kept.inset && hints?.turns(kept.first, kept.then, order.direction))) continue;
     const { first, then, inset = 0 } = kept;
     const gap = (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x) - inset;
     rules[first]!.push({ other: then, first: true, gap });

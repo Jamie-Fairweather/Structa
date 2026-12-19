@@ -8,7 +8,7 @@ import type { Direction } from "../../input";
 import { createElk } from "../elk";
 import { boxOf, nameRoom, overlaps, segmentBox } from "../geometry";
 import type { Graph, LayoutArea, LayoutCard, LayoutLine, Scene } from "../model";
-import { layerConstraints, orderedLines, turnedForBoxes } from "../hints";
+import { hintsInBoxes, layerConstraints, orderedLines } from "../hints";
 import { GROUPED, type LayoutProfile } from "../profiles";
 import { alongFlow } from "../reading-order";
 import { againstFlow, buildGraph, ELK_DIRECTION, sharedPorts, type Ends } from "./graph";
@@ -147,7 +147,7 @@ interface Pass<C> {
 
 /**
  * One ELK layout pass. With area boxes and placement hints, the layout
- * picks which line of each loop runs back (see `turnedForBoxes`); when ELK
+ * picks which line of each loop runs back (see `hintsInBoxes`); when ELK
  * runs one of those with the flow, it's laid out again, given those lines
  * the other way round.
  */
@@ -160,7 +160,7 @@ async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutA
   // Inside area boxes ELK keeps each box's cards together, and free lines choosing their way only spread the boxes out.
   const against = againstFlow(graph.lines, graph.cards.length, graph.areas.length === 0);
   const scene = await runWith(graph, profile, direction, pass, against);
-  const turned = turnedForBoxes(graph.cards, graph.lines, graph.areas, direction);
+  const { turned } = hintsInBoxes(graph.cards, graph.lines, graph.areas, direction);
   if (!ranWithFlow(scene, direction).some((ran, i) => ran && turned[i])) return scene;
   return runWith(
     graph,

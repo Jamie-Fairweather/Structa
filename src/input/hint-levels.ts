@@ -5,24 +5,53 @@
  * ends at, the hints themselves, and with area boxes, the boxes.
  *
  * With area boxes, each area's box is packed first, inside out, as one
- * block, knowing nothing of what's outside it. A line from outside a box
- * comes into it at one of its cards, and a line out of it leaves from
- * one; and whatever lies outside, packing a box may put a card lines leave
- * it from no earlier along the flow than one they come into it at, unless
- * something inside the box puts that card first: a line, a hint, or a card
- * placed at the edge of an area in it. So a box comes between two cards
- * when the lines lead from the first into it and out of it to the second,
- * and nothing in it lets it reach from beside one to beside the other.
+ * block, knowing only what's inside it. A line from outside a box comes
+ * into it at one of its cards, and a line out of it leaves from one. When
+ * something inside the box orders two such cards (a line, a hint, or a
+ * card placed at the edge of an area in it), the box keeps that order, as
+ * tight as packing makes it; and when it puts the card lines leave from
+ * at or after the one they come into, the box can't reach from beside one
+ * card outside it to beside another. When nothing inside orders them, the
+ * layout puts the card lines leave from directly before the other where
+ * the hints need it (see `steps`), but no further. So a box comes between
+ * two cards when the lines lead from the first into it and out of it to
+ * the second, and the box can't reach that far.
  *
  * One line of every loop runs back against the flow, and which one is up
  * to the layout, so lines round a loop don't count: neither round a loop
  * of cards, nor with area boxes round a loop of blocks in one frame, as
  * when two boxes are joined both ways. ELK breaks such loops itself; where
  * hints are given, the layout breaks them instead, turning round the lines
- * that would break a hint (see `turnedForHints`).
+ * that would break a hint (see `boxesForHints`).
  */
-import type { Direction } from "./definitions";
+import type { Direction, Side } from "./definitions";
 import { FlowLevels, type Reason, type Way } from "./flow-levels";
+
+/**
+ * Each card's areas, by their ids, outermost first, from the `areas` and
+ * the area each card names: none for a card in no area, or whose area
+ * names nothing. Should the areas' parents go round in a loop, which
+ * validation refuses, a chain stops where it comes back round.
+ */
+export function areaChains(areas: readonly { readonly id?: string; readonly parent?: string }[], cardAreas: readonly (string | undefined)[]): string[][] {
+  const parents = new Map<string, string | undefined>();
+  for (const { id, parent } of areas) if (typeof id === "string" && !parents.has(id)) parents.set(id, parent);
+  return cardAreas.map((area) => {
+    const chain: string[] = [];
+    for (let a = area; a !== undefined && parents.has(a) && !chain.includes(a); a = parents.get(a)) chain.unshift(a);
+    return chain;
+  });
+}
+
+/**
+ * How many levels after the card it's next to a hint on `side` puts a
+ * card, going `direction`: one after below or right of it along the flow,
+ * one before above or left of it, and level with it across the flow.
+ */
+export function riseOf(side: Side, direction: Direction): number {
+  const along = direction === "down" ? side === "above" || side === "below" : side === "left" || side === "right";
+  return along ? (side === "below" || side === "right" ? 1 : -1) : 0;
+}
 
 /** A step to add to the levels: `to` at least `rise` levels after `from`, and why. */
 interface Step {
@@ -73,6 +102,12 @@ export interface LevelHint {
   readonly rise: number;
 }
 
+/** Two cards in an area's box that the layout puts one before the other along the flow, though nothing inside the box asks for it (see `steps`). */
+export interface BoxStep {
+  readonly first: number;
+  readonly then: number;
+}
+
 /**
  * Where line `first`→`then` joins two blocks: the frame both are in, by its
  * area's id, "" for the whole picture, and each block, by a key: a card,
@@ -119,12 +154,18 @@ export function lineKinds(flow: Flow): LineKind[] {
   });
 }
 
-/** An area's box, as the levels weigh it: the cards lines come into it at, and those they leave it from, and where its cards lie inside it. */
+/** What orders the cards inside an area's box (see `insideOf`): the levels, and each card's level in them, as late as they let it. */
+interface Inside {
+  readonly levels: FlowLevels;
+  readonly at: ReadonlyMap<number, number>;
+}
+
+/** An area's box, as the levels weigh it: the cards lines come into it at, and those they leave it from, and what's inside it. */
 interface Box {
   readonly entries: Set<number>;
   readonly exits: Set<number>;
-  /** Each of its cards' level inside it, as late as what's inside it lets (see `rigid`), worked out when first needed. */
-  inside?: ReadonlyMap<number, number>;
+  /** Worked out when first needed. */
+  inside?: Inside;
 }
 
 /**
@@ -165,7 +206,7 @@ export class HintLevels {
     if (edges && this.levels.goesRound()) build(false);
   }
 
-  /** Whether the layout breaks the loops of lines itself (see `turnedForHints`): with area boxes, when some line closes a loop. */
+  /** Whether the layout breaks the loops of lines itself (see `boxesForHints`): with area boxes, when some line closes a loop. */
   get breaksLoops(): boolean {
     return this.flow.chains.some((chain) => chain.length > 0) && this.kinds.some((kind) => kind !== "kept");
   }
@@ -185,24 +226,48 @@ export class HintLevels {
   }
 
   /**
-   * Breaks every loop of lines along the flow, as `turnedForHints` says,
+   * Breaks every loop of lines along the flow, as `boxesForHints` says,
    * beside everything added so far, which it leaves as it is: which lines,
-   * by their place in the flow, are turned round to run back. Some line
-   * may be stuck: running it with the flow breaks a hint, yet turned round
-   * it would close a loop of blocks with the lines run so far, and ELK
-   * would turn one of them back. Then the lines are gone through again,
-   * the stuck ones first, so they run back before the others are weighed;
-   * and should one still be stuck, the reasons it can't run with the flow
-   * are given.
+   * by their place in the flow, are turned round to run back, and a copy
+   * of these levels with the others run with the flow. Some line may be
+   * stuck: running it with the flow breaks a hint, yet turned round it
+   * would close a loop of blocks with the lines run so far, and ELK would
+   * turn one of them back. Then the lines are gone through again, the stuck
+   * ones first, so they run back before the others are weighed; and should
+   * one still be stuck, the reasons it can't run with the flow are given.
    */
-  settle(): { turned: boolean[]; stuck?: Reason[] } {
+  settle(): { turned: boolean[]; settled: HintLevels; stuck?: Reason[] } {
     const loops = this.flow.lines.flatMap((_, i) => (this.kinds[i] === "kept" ? [] : [i]));
     const first: number[] = [];
     for (;;) {
-      const { turned, stuck } = this.copy().settleIn([...first, ...loops.filter((i) => !first.includes(i))]);
-      if (!stuck || first.includes(stuck.line)) return { turned, ...(stuck ? { stuck: stuck.why } : {}) };
+      const settled = this.copy();
+      const { turned, stuck } = settled.settleIn([...first, ...loops.filter((i) => !first.includes(i))]);
+      if (!stuck || first.includes(stuck.line)) return { turned, settled, ...(stuck ? { stuck: stuck.why } : {}) };
       first.push(stuck.line);
     }
+  }
+
+  /**
+   * The steps the layout adds inside the area boxes so that everything
+   * added so far holds: in each box, a card lines leave it from before a
+   * card lines come into it at, where nothing inside the box orders the
+   * two but the levels outside it put the second after the first. Packed
+   * knowing only what's inside it, the box might put them level, or the
+   * other way round; with the step, it puts the first directly before the
+   * second, as far as the levels let a box reach (see `rigid`).
+   */
+  steps(): BoxStep[] {
+    return [...this.boxes].flatMap(([area, { entries, exits }]) => {
+      if (entries.size === 0 || exits.size === 0) return [];
+      const { levels: inner } = this.insideOf(area);
+      return [...exits].flatMap((exit) =>
+        [...entries].flatMap((entry) => {
+          if (entry === exit || inner.furthest(entry, exit) || inner.furthest(exit, entry)) return [];
+          const way = this.levels.furthest(exit, entry);
+          return way && way.rise >= 1 ? [{ first: exit, then: entry }] : [];
+        }),
+      );
+    });
   }
 
   /** Breaks the loops as `settle` says, going through the lines in `order`, and stops at the first line stuck. */
@@ -303,29 +368,34 @@ export class HintLevels {
   }
 
   /**
-   * Keeps card `exit`, which a line leaves `area`'s box from, no earlier
-   * along the flow than card `entry`, which a line comes into it at: the
-   * box is packed knowing nothing of those lines, so it may put the two
-   * level. Where what's inside the box puts `exit` before `entry`, the two
-   * are weighed as the box lies with each card as late along the flow as
-   * that lets it (see `insideOf`): so every two cards of a box are weighed
-   * from the one arrangement of it, and steps through several of them add
-   * up to no more than that arrangement puts between the first and last.
+   * Keeps card `exit`, which a line leaves `area`'s box from, no further
+   * before card `entry`, which a line comes into it at, than the box can
+   * put it: the box is packed knowing only what's inside it, as tight as
+   * that lets it. The two are weighed as the box lies with each card as
+   * late along the flow as what's inside it lets (see `insideOf`), so every
+   * two cards of a box are weighed from the one arrangement of it, and
+   * steps through several of them add up to no more than that arrangement
+   * puts between the first and last. Where something inside the box orders
+   * the two, that's as far as it reaches, and not at all when it puts
+   * `exit` at or after `entry`; where nothing does, the layout may put
+   * `exit` directly before `entry` (see `steps`).
    */
   private rigid(area: string, entry: number, exit: number): Step[] {
     if (entry === exit) return [];
-    const inside = this.insideOf(area);
-    return [{ from: entry, to: exit, rise: Math.min(0, inside.get(exit)! - inside.get(entry)!), why: { kind: "box", area, entry, exit } }];
+    const { levels: inner, at } = this.insideOf(area);
+    const apart = at.get(exit)! - at.get(entry)!;
+    const rise = inner.furthest(entry, exit) || inner.furthest(exit, entry) ? Math.min(0, apart) : Math.min(-1, apart);
+    return [{ from: entry, to: exit, rise, why: { kind: "box", area, entry, exit } }];
   }
 
   /**
-   * Each of `area`'s cards' level inside its box, each as late along the
-   * flow as what's inside the box lets it: the kept lines, the hints and
-   * the cards placed at edges inside it. As outside, cards placed at edges
-   * that break the order together are left out, and so is each hint that
-   * can't hold beside those and the hints before it.
+   * What orders `area`'s cards inside its box: the kept lines, the hints
+   * and the cards placed at edges inside it, as levels, and each card's
+   * level in them, as late along the flow as they let it. As outside, cards
+   * placed at edges that break the order together are left out, and so is
+   * each hint that can't hold beside those and the hints before it.
    */
-  private insideOf(area: string): ReadonlyMap<number, number> {
+  private insideOf(area: string): Inside {
     const box = this.boxOf(area);
     if (box.inside) return box.inside;
     const { chains, lines } = this.flow;
@@ -350,9 +420,9 @@ export class HintLevels {
     }
     // Each card lies before the last level by the furthest way from it to another card.
     const cards = chains.flatMap((chain, c) => (within(c) ? [c] : []));
-    const inside = new Map(cards.map((c) => [c, -Math.max(0, ...cards.map((other) => inner.furthest(c, other)?.rise ?? 0))]));
-    box.inside = inside;
-    return inside;
+    const at = new Map(cards.map((c) => [c, -Math.max(0, ...cards.map((other) => inner.furthest(c, other)?.rise ?? 0))]));
+    box.inside = { levels: inner, at };
+    return box.inside;
   }
 
   /**
@@ -393,24 +463,30 @@ function addEdges(levels: FlowLevels, chains: Flow["chains"], placed: readonly P
 }
 
 /**
- * Which lines along the flow the layout turns round so the hints can
- * hold, by their place in `flow.lines`, with area boxes: some of the lines
- * round a loop, of cards or of blocks. Those lines don't count when hints
- * are weighed, as one line of each loop runs back; but ELK, which breaks
- * the loops, keeps the others in order, and may keep the very ones the
- * hints need to run back. So the layout breaks the loops itself: each
- * line round one, in the order given, runs with the flow unless it would
- * close a loop of blocks in its frame with the lines run with the flow so
- * far, or break something beside the kept lines, the boxes, the cards
- * `placed` at edges, every hint `hints` and those lines; then it's turned
- * round (see `HintLevels.settle`). Validation refuses a hint that leaves a
- * line stuck, so every loop is broken and every hint kept. None without
- * boxes or hints, or when no line closes a loop.
+ * What the layout does with area boxes so that the cards `placed` at edges
+ * and the hints `hints` hold: which lines along the flow it turns round, by
+ * their place in `flow.lines`, and which steps it adds inside the boxes
+ * (see `HintLevels.steps`).
+ *
+ * Lines round a loop, of cards or of blocks, don't count when hints are
+ * weighed, as one line of each loop runs back; but ELK, which breaks the
+ * loops, keeps the others in order, and may keep the very ones the hints
+ * need to run back. So the layout breaks the loops itself: each line round
+ * one, in the order given, runs with the flow unless it would close a loop
+ * of blocks in its frame with the lines run with the flow so far, or break
+ * something beside the kept lines, the boxes, the cards placed at edges,
+ * every hint and those lines; then it's turned round (see
+ * `HintLevels.settle`). Validation refuses a hint that leaves a line stuck,
+ * so every loop is broken and every hint kept. Neither lines nor steps
+ * without boxes, or without hints and cards placed at edges; and no line is
+ * turned when none closes a loop.
  */
-export function turnedForHints(flow: Flow, placed: readonly PlacedOnFlow[], hints: readonly LevelHint[]): boolean[] {
-  if (hints.length === 0 && placed.length === 0) return flow.lines.map(() => false);
+export function boxesForHints(flow: Flow, placed: readonly PlacedOnFlow[], hints: readonly LevelHint[]): { turned: boolean[]; steps: BoxStep[] } {
+  const none = { turned: flow.lines.map(() => false), steps: [] };
+  if ((hints.length === 0 && placed.length === 0) || flow.chains.every((chain) => chain.length === 0)) return none;
   const levels = new HintLevels(flow, lineKinds(flow), placed, hints);
-  if (!levels.breaksLoops) return flow.lines.map(() => false);
   for (const hint of hints) if (levels.holds(hint)) levels.add(hint);
-  return levels.settle().turned;
+  if (!levels.breaksLoops) return { turned: none.turned, steps: levels.steps() };
+  const { turned, settled } = levels.settle();
+  return { turned, steps: settled.steps() };
 }

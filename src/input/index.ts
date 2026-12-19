@@ -65,6 +65,7 @@ export {
 export { fieldPath, type Result } from "./check";
 export { schemaOf, themeSchemaOf } from "./schema";
 export { THEME_FILE } from "./definitions";
+export { areaChains, boxesForHints, riseOf, type BoxStep, type Flow, type LevelHint, type PlacedOnFlow } from "./hint-levels";
 
 /** A theme file, as checked: every colour it gives as #rrggbb, and the built-in theme it extends, light when left out. */
 export type ThemeFile = Checked<typeof THEME_FILE>;

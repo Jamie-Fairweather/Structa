@@ -94,7 +94,8 @@ export function noteBlocks<C extends Noted, L extends LayoutLine>(
  * other card but a note where that card is in it; and with cards placed
  * next to others, a line along the flow between two blocks keeps the
  * order of its own cards in them, rather than of the whole blocks (see
- * `Ordered`).
+ * `Ordered`). The reading order's steps between cards are kept the same
+ * way.
  */
 function blocksOf<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
@@ -144,16 +145,21 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
 
   // Lines inside a block, a note's own connector, move with it; every other line joins two blocks, or a block to itself.
   const between = lines.flatMap((line, k) => (about[line.from] !== undefined && line.to === about[line.from] ? [] : [{ line, k }]));
-  const kept = between.map(({ k }): Ordered | undefined => {
-    const ordered = order.kept[k];
-    if (!ordered || block(ordered.first) === block(ordered.then)) return undefined;
+  /** Two cards kept in order, as their blocks: none when they're in the same block. */
+  const ofBlocks = (ordered: Ordered): Ordered | undefined => {
+    if (block(ordered.first) === block(ordered.then)) return undefined;
     const ends = { first: block(ordered.first), then: block(ordered.then) };
     if (!nextTo) return { ...ordered, ...ends };
-    // The two blocks may come as much nearer as the line's own cards sit inside them, as long as the cards keep their order.
+    // The two blocks may come as much nearer as the cards sit inside them, as long as the cards keep their order.
     const [a, b] = [alongOf(ordered.first), alongOf(ordered.then)];
     const inset = (ordered.inset ?? 0) + a.length - a.end + b.start;
     return { ...ends, ...(inset > 0 ? { inset } : {}) };
+  };
+  const kept = between.map(({ k }) => {
+    const ordered = order.kept[k];
+    return ordered && ofBlocks(ordered);
   });
+  const steps = (order.steps ?? []).flatMap((step) => ofBlocks(step) ?? []);
   return {
     blocks,
     owners,
@@ -163,7 +169,7 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
       const ends = from || to ? { inBlock: { ...inBlock, ...(from ? { from } : {}), ...(to ? { to } : {}) } } : {};
       return { ...line, from: block(line.from), to: block(line.to), ...ends };
     }),
-    order: { direction: order.direction, kept },
+    order: { direction: order.direction, kept, ...(steps.length > 0 ? { steps } : {}) },
     place: (moved) =>
       cards.map(({ card, x, y }, i) => {
         const b = block(i);

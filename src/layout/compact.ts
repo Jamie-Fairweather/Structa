@@ -16,7 +16,7 @@ import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
-import { nextToHolds, rootsOf } from "./next-to";
+import { nextToHolds, PUSHED, rootsOf, UNPUSHED } from "./next-to";
 import { noteBlocks } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
@@ -101,9 +101,13 @@ interface Drawer<L, A extends LayoutArea> {
   readonly steady: readonly Ordered[];
 }
 
-/** Whether every placement hint holds in a picture: at the edges, and next to other cards. */
-function allHintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): boolean {
-  return hintsHold(scene) && nextToHolds({ ...scene, lines: scene.lines.map(({ line }) => line) });
+/**
+ * Whether every placement hint holds in a picture: at the edges, and next
+ * to other cards, as far apart as their gap and `slack` more (see
+ * `nextToHolds`).
+ */
+function allHintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, slack: number): boolean {
+  return hintsHold(scene) && nextToHolds({ ...scene, lines: scene.lines.map(({ line }) => line) }, slack);
 }
 
 /** A picture drawn round some cards: the scene, where the cards were placed for it, and the busy gaps it has. */
@@ -211,7 +215,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
     ),
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
-  const elkBreaks = hinted && !allHintsHold(arranged);
+  const elkBreaks = hinted && !allHintsHold(arranged, UNPUSHED);
   const kept = (cards: readonly PlacedCard<C>[]) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
@@ -324,7 +328,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     const drawn = drawLines(placed, lines, order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
-      if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;
+      if ((hinted && !allHintsHold(scene, PUSHED)) || !inOrder(scene, steady, order.direction)) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
     if (drawn.kind === "failed") return undefined;

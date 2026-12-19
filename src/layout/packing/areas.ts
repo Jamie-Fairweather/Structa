@@ -226,8 +226,8 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
   items.forEach(({ card }, i) => {
     for (const c of card.holds.keys()) itemOf.set(c, i);
   });
-  const { joining, kept, back } = linesBetween(items, itemOf, cards, lines, order);
-  const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(back ? { back } : {}) };
+  const { joining, kept, back, steps } = linesBetween(items, itemOf, cards, lines, order);
+  const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(back ? { back } : {}), ...(steps.length > 0 ? { steps } : {}) };
   // A card's hint is at an edge of this level's box, or next to another card in it; an inner area's block has neither.
   const cardOf = (item: Item) => (item.block ? undefined : item.holds.keys().next().value!);
   const itemEdges = items.map(({ card }) => (card.block ? undefined : edges[cardOf(card)!]));
@@ -253,7 +253,9 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
  * The lines that join two of a level's items, each between those items,
  * with where in a block each end's card sits, and their reading order: a
  * line along the flow keeps its two cards in order, which lets their
- * blocks come as much nearer as the cards sit inside them.
+ * blocks come as much nearer as the cards sit inside them. So does each of
+ * the reading order's steps between two of the level's items (see
+ * `ReadingOrder`).
  */
 function linesBetween(
   items: readonly PlacedCard<Item>[],
@@ -261,7 +263,7 @@ function linesBetween(
   cards: readonly PlacedCard<LayoutCard>[],
   lines: readonly LayoutLine[],
   order: ReadingOrder,
-): { joining: PackedLine[]; kept: (Ordered | undefined)[]; back: boolean[] | undefined } {
+): { joining: PackedLine[]; kept: (Ordered | undefined)[]; back: boolean[] | undefined; steps: Ordered[] } {
   const down = order.direction === "down";
   /** Card `c`'s box inside its item, when that's a block. */
   const inside = (c: number): Box | undefined => {
@@ -277,6 +279,12 @@ function linesBetween(
     if (!box) return undefined;
     return down ? { start: box.y, end: box.y + box.height, size: size.height } : { start: box.x, end: box.x + box.width, size: size.width };
   };
+  /** Cards `first` and `then` in order, as their items, which may come as much nearer as the cards sit inside them. */
+  const between = ({ first, then }: Ordered): Ordered => {
+    const [a, b] = [alongOf(first), alongOf(then)];
+    const inset = (a ? a.size - a.end : 0) + (b ? b.start : 0);
+    return { first: itemOf.get(first)!, then: itemOf.get(then)!, ...(inset > 0 ? { inset } : {}) };
+  };
   const joining: PackedLine[] = [];
   const kept: (Ordered | undefined)[] = [];
   const back: boolean[] = [];
@@ -287,10 +295,11 @@ function linesBetween(
     joining.push({ ...line, from, to, ...(fromBox || toBox ? { inBlock: { ...(fromBox ? { from: fromBox } : {}), ...(toBox ? { to: toBox } : {}) } } : {}) });
     back.push(order.back?.[k] ?? false);
     const ordered = order.kept[k];
-    if (!ordered) return kept.push(undefined);
-    const [a, b] = [alongOf(ordered.first), alongOf(ordered.then)];
-    const inset = (a ? a.size - a.end : 0) + (b ? b.start : 0);
-    kept.push({ first: itemOf.get(ordered.first)!, then: itemOf.get(ordered.then)!, ...(inset > 0 ? { inset } : {}) });
+    kept.push(ordered && between(ordered));
   });
-  return { joining, kept, back: order.back ? back : undefined };
+  const steps = (order.steps ?? []).filter(({ first, then }) => {
+    const [a, b] = [itemOf.get(first), itemOf.get(then)];
+    return a !== undefined && b !== undefined && a !== b;
+  });
+  return { joining, kept, back: order.back ? back : undefined, steps: steps.map(between) };
 }

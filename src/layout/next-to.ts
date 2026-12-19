@@ -29,7 +29,7 @@ import { StructaError } from "../errors";
 import { reach, LEEWAY, type Edge } from "./hints";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedCard, Scene } from "./model";
-import type { Gap } from "./packing/gaps";
+import { labelGaps, plainGap, type Gap } from "./packing/gaps";
 
 /** Each side, as the edge it faces toward: the axis it's across, and whether it's at that axis's far end. */
 export const SIDE_EDGES: Readonly<Record<Side, Edge>> = {
@@ -257,17 +257,32 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
 type Placed = Pick<Scene<LayoutCard, LayoutLine, LayoutArea>, "cards" | "areas"> & { readonly lines: readonly LayoutLine[] };
 
 /**
- * Whether every next-to hint holds in a picture: each card placed next to
- * another is on its side, overlapping it across that side by at least
- * SHARED of the narrower one, and no other card, but the notes about the
- * two, and no area box but those round both of them, lies in the band
- * between them.
+ * How much further apart than their gap two cards next to each other may
+ * be in a picture packing drew: as far as `besideEachOther` may push one
+ * out to find room beside the others, and the little that lines meeting a
+ * diamond or a pill, and cards placed at edges, may move them after (see
+ * SPARE). ELK's own picture has no such pushes, so there they may be only
+ * SPARE further apart.
  */
-export function nextToHolds({ cards, lines, areas }: Placed): boolean {
+export const PUSHED = MOST_PUSHES * STEP + SPARE;
+export const UNPUSHED = SPARE;
+
+/**
+ * Whether every next-to hint holds in a picture: each card placed next to
+ * another is on its side, no further from it than their gap (see
+ * `packing/gaps.ts`) and `slack` more, overlapping it across that side by
+ * at least SHARED of the narrower one, and no other card, but the notes
+ * about the two, and no area box but those round both of them, lies in the
+ * band between them.
+ */
+export function nextToHolds({ cards, lines, areas }: Placed, slack: number): boolean {
   if (!cards.some(({ card }) => card.nextTo !== undefined)) return true;
   const owners = cards.map((): number | undefined => undefined);
   for (const { from, to } of lines) if (from !== to && cards[from]!.card.note === true && cards[to]!.card.note !== true) owners[from] = to;
+  const plain = plainGap(lines);
+  const gaps = labelGaps(lines, cards.length, plain);
   const boxOf = (c: number) => drawn(cards[c]!.card, cards[c]!.x, cards[c]!.y);
+  const wholeOf = (c: number): Box => ({ x: cards[c]!.x, y: cards[c]!.y, width: cards[c]!.card.width, height: cards[c]!.card.height });
   const holding = (area: { x: number; y: number; width: number; height: number }, box: Box) =>
     area.x <= box.x + LEEWAY && area.y <= box.y + LEEWAY && area.x + area.width >= box.x + box.width - LEEWAY && area.y + area.height >= box.y + box.height - LEEWAY;
   return cards.every(({ card }, a) => {
@@ -276,6 +291,10 @@ export function nextToHolds({ cards, lines, areas }: Placed): boolean {
     const [mine, theirs] = [boxOf(a), boxOf(b)];
     const between = band(mine, theirs, side);
     if (!between || !besideBy(mine, theirs, side)) return false;
+    // Packing places a card next to another its gap from the other's whole box (see `besideEachOther`).
+    const { axis, far } = SIDE_EDGES[side];
+    const [own, other] = [span(wholeOf(a), axis), span(wholeOf(b), axis)];
+    if ((far ? own.start - other.end : other.start - own.end) > (gaps[a]!.get(b) ?? plain)[axis] + slack + LEEWAY) return false;
     const ours = (c: number) => c === a || c === b || owners[c] === a || owners[c] === b;
     if (cards.some((_, c) => !ours(c) && overlap(boxOf(c), between))) return false;
     return areas.every((area) => (holding(area, mine) && holding(area, theirs)) || !overlap(area, between));
