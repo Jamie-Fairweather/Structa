@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
+import { detours } from "./helpers/compact";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 
 // ELK is watched at its loader, so the reading order can be checked against the lines ELK ran with the flow.
@@ -9,7 +10,8 @@ vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/
 /**
  * The layout's hard rules hold on every example and every large layout test
  * diagram, with areas as tags and as boxes. Each diagram is drawn once each
- * way, and every rule is checked on that one picture.
+ * way, and every rule is checked on that one picture; and on it too, that
+ * no line takes a long way round.
  */
 
 /** Every .json file in a folder, by name, read. */
@@ -29,6 +31,24 @@ const diagrams = [...diagramsIn("../examples/"), ...diagramsIn("../scripts/layou
  */
 const KNOWN_BREACHES: ReadonlySet<string> = new Set([]);
 
+/**
+ * How much longer than the shortest right-angle route between its ends a
+ * line may run, and a little more: room to run out of its cards and round
+ * a card in the way. Not a hard rule, as a line may go round a bundle of
+ * lines rather than cross them all, but no line goes much further.
+ */
+const DETOUR_FACTOR = 1.6;
+const DETOUR_MARGIN = 160;
+
+/**
+ * Diagrams, as "<diagram> (tags|boxes)", where a line still takes a long way
+ * round, each still checked and expected to fail. In the music school's
+ * flowchart with area tags, the "no" line into Tune the strings goes round
+ * the card into its top rather than cross the line back from it, as a
+ * decision loop's lines never cross when they can help it.
+ */
+const KNOWN_DETOURS: ReadonlySet<string> = new Set(["examples/flow-areas.json (tags)"]);
+
 describe.each(diagrams.flatMap(({ name, input }) => [false, true].map((groupAreas) => ({ name, input, groupAreas, way: groupAreas ? "boxes" : "tags" }))))(
   "the hard rules on $name ($way)",
   ({ name, input, groupAreas, way }) => {
@@ -42,10 +62,19 @@ describe.each(diagrams.flatMap(({ name, input }) => [false, true].map((groupArea
         expect(rule.breaches(await doc(), drawnInput)).toEqual([]);
       });
     }
+
+    (KNOWN_DETOURS.has(`${name} (${way})`) ? it.fails : it)("takes no line a long way round", async () => {
+      expect(detours(await doc(), DETOUR_FACTOR, DETOUR_MARGIN)).toEqual([]);
+    });
   },
 );
 
 it("knows no breach that names a diagram or rule it doesn't check", () => {
   const checked = diagrams.flatMap(({ name }) => ["tags", "boxes"].flatMap((way) => HARD_RULES.map((rule) => `${name} (${way}): ${rule.name}`)));
   expect([...KNOWN_BREACHES].filter((breach) => !checked.includes(breach))).toEqual([]);
+});
+
+it("knows no detour that names a diagram it doesn't check", () => {
+  const checked = diagrams.flatMap(({ name }) => [`${name} (tags)`, `${name} (boxes)`]);
+  expect([...KNOWN_DETOURS].filter((known) => !checked.includes(known))).toEqual([]);
 });
