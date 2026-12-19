@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
 import { problems, rejection } from "./helpers/errors";
+import { elkRuns } from "./helpers/elk";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, drawsKeepingAll, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
 import { svgDoc } from "./helpers/svg";
@@ -762,6 +763,440 @@ describe("a card's hint to sit next to another", () => {
       ]);
       // Without the churn's hint, the coop's line to the pen runs back.
       await drawsKeepingAll({ ...input, nodes: input.nodes.map((node) => (node.id === "churn" ? service("churn") : node)) });
+    });
+
+    it("holds with a label on a line, going right, keeping ELK's own choice of the line round the box's loop that runs back", async () => {
+      // The path leads back into the beds, so lines join them both ways; ELK runs one of them back, and that keeps the hint.
+      const watered = services(
+        [service("gate"), service("beans", { area: "beds" }), service("path", { place: { right: "gate" } }), service("carrots", { area: "beds" })],
+        [line("gate", "carrots"), line("beans", "path"), { from: "path", to: "carrots", label: "waters" }],
+        { ...BEDS, direction: "right" },
+      );
+      const kitchen: Diagram = {
+        type: "flow",
+        direction: "right",
+        groupAreas: true,
+        areas: [{ id: "kitchen", label: "Kitchen" }],
+        nodes: [
+          { id: "order", label: "Order", shape: "step" },
+          { id: "knead", label: "Knead", shape: "step", area: "kitchen" },
+          { id: "pay", label: "Pay", shape: "step", place: { right: "order" } },
+          { id: "rise", label: "Rise", shape: "step", area: "kitchen" },
+        ],
+        edges: [line("order", "pay"), line("knead", "pay"), line("pay", "rise"), { from: "order", to: "rise", label: "reads from" }],
+      };
+      const peas = services(
+        [service("gate"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { right: "gate" } }), service("peas", { area: "beds" })],
+        [line("gate", "carrots"), line("beans", "path"), { from: "path", to: "peas", label: "waters" }],
+        { ...BEDS, direction: "right" },
+      );
+
+      for (const input of [watered, kitchen, peas]) await drawsKeepingAll(input);
+    });
+
+    it("holds going down with cards next to each other inside a box and outside it, and with two boxes joined through cards next to each other", async () => {
+      // The feed sits below the hay in the barn, the trough left of the gate outside it; the barrow and the bucket below it join the coop and the pen.
+      const barn = services(
+        [
+          service("hay", { area: "barn" }),
+          service("oats", { area: "barn" }),
+          service("gate"),
+          service("trough", { place: { left: "gate" } }),
+          service("feed", { area: "barn", place: { below: "hay" } }),
+          service("stable", { area: "barn" }),
+          service("field", { area: "barn" }),
+        ],
+        [line("hay", "gate"), line("trough", "stable"), line("hay", "feed"), line("feed", "field"), line("gate", "stable")],
+        { groupAreas: true, areas: [{ id: "barn", label: "Barn" }] },
+      );
+      const yard = services(
+        [
+          service("hens", { area: "coop" }),
+          service("barrow"),
+          service("bucket", { place: { below: "barrow" } }),
+          service("goats", { area: "pen" }),
+          service("milk", { area: "pen" }),
+          service("crate"),
+          service("eggs", { area: "coop" }),
+        ],
+        [line("milk", "crate"), line("bucket", "goats"), line("hens", "barrow"), line("crate", "eggs"), line("barrow", "bucket")],
+        {
+          groupAreas: true,
+          areas: [
+            { id: "pen", label: "Pen" },
+            { id: "coop", label: "Coop" },
+          ],
+        },
+      );
+
+      for (const input of [barn, yard]) await drawsKeepingAll(input);
+    });
+
+    it("holds when the lines into and out of the box have labels, going right, the box stretching past them", async () => {
+      const WATERS = "a fairly long label on this line that needs room";
+      // The gate's line into the beds has a label; so do both lines of the second garden, into the beds and out of them.
+      const labelled = (type: "flow" | "architecture", both: boolean): Diagram => {
+        const card = (id: string, more: object = {}) => ({ id, label: id, ...(type === "flow" ? { shape: "step" } : { kind: "service" }), ...more });
+        return {
+          type,
+          direction: "right",
+          ...BEDS,
+          nodes: [card("gate"), card("beans", { area: "beds" }), card("path", { place: { right: "gate" } }), card("carrots", { area: "beds" })],
+          edges: [{ from: "gate", to: "carrots", label: both ? WATERS : "reads from" }, both ? { from: "beans", to: "path", label: WATERS } : line("beans", "path")],
+        };
+      };
+
+      for (const type of ["flow", "architecture"] as const) for (const both of [false, true]) await drawsKeepingAll(labelled(type, both));
+    });
+
+    it("holds with a tall card elsewhere in the picture, the box stretching only as far as the cards beside it, going down and going right", async () => {
+      // The steps r to v sit next to each other in a chain; the box's cards come in from r and s and go out to t and v. The note is tall, or a decision is.
+      const chain = (direction: Direction, tall: object): Diagram => {
+        const { along } = sidesFor(direction);
+        const step = (id: string, more: object = {}) => ({ id, label: id.toUpperCase(), shape: "step", ...more });
+        return {
+          type: "flow",
+          direction,
+          groupAreas: true,
+          areas: [{ id: "a", label: "Area A" }],
+          nodes: [
+            step("r"),
+            step("q", { place: { [along]: "r" } }),
+            step("t", { place: { [along]: "q" } }),
+            step("s", { place: { [along]: "t" } }),
+            step("u", { place: { [along]: "s" } }),
+            step("v", { place: { [along]: "u" } }),
+            step("x", { area: "a" }),
+            step("e", { area: "a" }),
+            { id: "z", ...tall },
+          ],
+          edges: [line("r", "x"), line("x", "t"), line("s", "e"), line("e", "v")],
+        };
+      };
+      const LONG = { label: "A long unrelated step whose label wraps onto several lines of text so the card is tall and wide too", shape: "step" };
+      const DECISION = { label: "Is it ready?", shape: "decision" };
+
+      for (const direction of ["down", "right"] as const) for (const tall of [LONG, DECISION]) await drawsKeepingAll(chain(direction, tall));
+    });
+
+    it("holds when two cards next to each other are joined both ways by labelled lines, though ELK drew them further apart", async () => {
+      const input: Diagram = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [
+          { id: "a0", label: "Area 0" },
+          { id: "a1", label: "Area 1" },
+        ],
+        nodes: [
+          { id: "n0", label: "Card 0", shape: "step", place: { below: "n3" } },
+          { id: "n2", label: "Card 2", shape: "step", area: "a1" },
+          { id: "n3", label: "Card 3", shape: "step" },
+          { id: "n4", label: "Card 4", shape: "step", area: "a0" },
+        ],
+        edges: [line("n4", "n2"), { from: "n3", to: "n0", label: "a label on this line" }, line("n4", "n0"), line("n4", "n3"), { from: "n0", to: "n3", label: "a label on this line" }],
+      };
+
+      await drawsKeepingAll(input);
+    });
+
+    it("keeps ELK's own choice of the line round a loop of boxes that runs back, when that keeps every hint", async () => {
+      // ELK runs back a line round the loop through the swaps box that keeps every hint, so it isn't laid out again to turn another round.
+      const garden = { ...(JSON.parse(readFileSync("scripts/layout-fixtures/architecture-garden-swaps.json", "utf8")) as Diagram), groupAreas: true };
+      const runs = async (input: Diagram) => {
+        const before = elkRuns();
+        await drawsKeepingAll(input);
+        return elkRuns() - before;
+      };
+
+      expect(await runs(garden)).toBe(await runs(unplaced(garden)));
+    });
+
+    /** Diagrams found by drawing random ones, with labelled lines, decisions and long labels: each draws, keeping every hint and hard rule. */
+    it.each([
+      [
+        "two cards side by side across the flow, a line between them round a loop through a box, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "box0", label: "Box 0" }],
+          nodes: [
+            { id: "c0", label: "Card 0", shape: "step", area: "box0" },
+            { id: "c1", label: "Card 1", shape: "decision", area: "box0" },
+            { id: "c2", label: "Card 2", shape: "step", area: "box0" },
+            { id: "c3", label: "Card 3", shape: "step" },
+            { id: "c4", label: "Card 4", shape: "step", place: { right: "c3" } },
+            { id: "c5", label: "Card 5", shape: "step", area: "box0" },
+            { id: "c6", label: "Card 6", shape: "step", area: "box0" },
+          ],
+          edges: [{ from: "c4", to: "c5" }, { from: "c1", to: "c3" }, { from: "c2", to: "c5" }, { from: "c4", to: "c6" }, { from: "c0", to: "c2", label: "reads from" }, { from: "c3", to: "c4" }, { from: "c5", to: "c6" }, { from: "c1", to: "c2" }, { from: "c3", to: "c0" }],
+        },
+      ],
+      [
+        "a box inside another beside two cards next to each other, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "box0", label: "Box 0" }, { id: "box1", label: "Box 1", parent: "box0" }],
+          nodes: [
+            { id: "c0", label: "Card 0", shape: "step", area: "box1" },
+            { id: "c1", label: "Card 1", shape: "step", area: "box0" },
+            { id: "c2", label: "Card 2", shape: "step" },
+            { id: "c3", label: "Card 3", shape: "step", place: { left: "c2" } },
+            { id: "c4", label: "Card 4", shape: "step", area: "box0" },
+            { id: "c5", label: "Card 5", shape: "step", area: "box1" },
+          ],
+          edges: [{ from: "c1", to: "c2" }, { from: "c1", to: "c4" }, { from: "c3", to: "c4" }, { from: "c0", to: "c5" }, { from: "c4", to: "c5" }],
+        },
+      ],
+      [
+        "labelled lines, a decision and a long label, cards next to each other along and across the flow, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0 with a much longer label that wraps over lines", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", shape: "step", area: "a1" },
+            { id: "n3", label: "Card 3", shape: "step", place: { right: "n0" } },
+            { id: "n4", label: "Card 4", shape: "step", area: "a0" },
+            { id: "n5", label: "Card 5", shape: "step", area: "a1" },
+            { id: "n6", label: "Card 6", shape: "step", area: "a1" },
+            { id: "n7", label: "Card 7", shape: "decision", area: "a1", place: { above: "n6" } },
+            { id: "n8", label: "Card 8", shape: "step", place: { left: "n0" } },
+          ],
+          edges: [{ from: "n5", to: "n0", label: "a label on this line" }, { from: "n8", to: "n2", label: "a label on this line" }, { from: "n6", to: "n2", label: "a label on this line" }, { from: "n7", to: "n4" }, { from: "n7", to: "n1" }, { from: "n1", to: "n4" }, { from: "n0", to: "n7" }, { from: "n7", to: "n8" }],
+        },
+      ],
+      [
+        "labelled lines and long labels, three cards next to each other along the flow, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step", area: "a0" },
+            { id: "n1", label: "Card 1", shape: "step", place: { right: "n3" } },
+            { id: "n2", label: "Card 2", shape: "step", area: "a1" },
+            { id: "n3", label: "Card 3 with a much longer label that wraps over lines", shape: "step", place: { right: "n7" } },
+            { id: "n4", label: "Card 4", shape: "step", area: "a1" },
+            { id: "n5", label: "Card 5", shape: "step" },
+            { id: "n6", label: "Card 6 with a much longer label that wraps over lines", shape: "step" },
+            { id: "n7", label: "Card 7", shape: "step" },
+          ],
+          edges: [{ from: "n1", to: "n3" }, { from: "n1", to: "n0", label: "a label on this line" }, { from: "n3", to: "n2" }, { from: "n6", to: "n0", label: "a label on this line" }, { from: "n4", to: "n0" }, { from: "n7", to: "n2", label: "a label on this line" }, { from: "n4", to: "n1" }, { from: "n5", to: "n1" }],
+        },
+      ],
+      [
+        "a decision with a card below it, joined both ways by labelled lines, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step", area: "a1" },
+            { id: "n1", label: "Card 1", shape: "step", area: "a0" },
+            { id: "n3", label: "Card 3", shape: "step", place: { below: "n4" } },
+            { id: "n4", label: "Card 4", shape: "decision" },
+          ],
+          edges: [{ from: "n3", to: "n4" }, { from: "n0", to: "n1" }, { from: "n4", to: "n3", label: "a label on this line" }, { from: "n3", to: "n1", label: "a label on this line" }, { from: "n4", to: "n3", label: "a label on this line" }],
+        },
+      ],
+      [
+        "a card at the top of a box, and a box inside another, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1", parent: "a0" }, { id: "a2", label: "Area 2" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step", area: "a1" },
+            { id: "n2", label: "Card 2", shape: "step", place: { below: "n0" } },
+            { id: "n3", label: "Card 3", area: "a2", shape: "step", place: "top" },
+            { id: "n4", label: "Card 4", area: "a0", shape: "step" },
+            { id: "n5", label: "Card 5", shape: "step", area: "a2" },
+            { id: "n6", label: "Card 6", area: "a1", shape: "step" },
+            { id: "n7", label: "Card 7", shape: "step" },
+          ],
+          edges: [{ from: "n0", to: "n5" }, { from: "n3", to: "n4" }, { from: "n0", to: "n7" }, { from: "n2", to: "n4" }, { from: "n0", to: "n2" }, { from: "n7", to: "n1" }, { from: "n5", to: "n7" }, { from: "n3", to: "n1" }, { from: "n6", to: "n7" }, { from: "n2", to: "n5" }, { from: "n0", to: "n4" }, { from: "n1", to: "n2" }],
+        },
+      ],
+      [
+        "labelled lines and a card at the right, down",
+        {
+          type: "architecture",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", kind: "service", area: "a0" },
+            { id: "n1", label: "Card 1", area: "a0", kind: "service" },
+            { id: "n2", label: "Card 2", kind: "external" },
+            { id: "n3", label: "Card 3", area: "a0", kind: "service" },
+            { id: "n4", label: "Card 4", area: "a0", kind: "external" },
+            { id: "n5", label: "Card 5", kind: "ui", place: { left: "n2" } },
+            { id: "n6", label: "Card 6", kind: "ui" },
+            { id: "n7", label: "Card 7", area: "a0", kind: "service" },
+            { id: "n8", label: "Card 8", kind: "service", place: "right" },
+          ],
+          edges: [{ from: "n1", to: "n2" }, { from: "n1", to: "n8" }, { from: "n0", to: "n6" }, { from: "n4", to: "n8" }, { from: "n1", to: "n3" }, { from: "n4", to: "n7", label: "yes" }, { from: "n5", to: "n6" }, { from: "n5", to: "n7" }, { from: "n3", to: "n5", label: "yes" }],
+        },
+      ],
+      [
+        "two decisions and a labelled line, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }, { id: "a2", label: "Area 2", parent: "a0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a1", shape: "step" },
+            { id: "n3", label: "Card 3", area: "a2", shape: "step" },
+            { id: "n4", label: "Card 4", area: "a2", shape: "step" },
+            { id: "n5", label: "Card 5", shape: "step", place: { left: "n1" } },
+            { id: "n6", label: "Card 6", area: "a2", shape: "step" },
+            { id: "n7", label: "Card 7", area: "a2", shape: "decision" },
+            { id: "n8", label: "Card 8", area: "a1", shape: "step" },
+            { id: "n9", label: "Card 9", shape: "decision" },
+          ],
+          edges: [{ from: "n1", to: "n2" }, { from: "n0", to: "n8" }, { from: "n3", to: "n7" }, { from: "n4", to: "n6", label: "reads from" }, { from: "n5", to: "n3" }, { from: "n5", to: "n7" }, { from: "n0", to: "n3" }, { from: "n0", to: "n1" }, { from: "n0", to: "n7" }],
+        },
+      ],
+      [
+        "two decisions and labelled lines, cards side by side across the flow, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a0", shape: "step" },
+            { id: "n1", label: "Card 1", area: "a0", shape: "decision" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "decision" },
+            { id: "n3", label: "Card 3", shape: "step" },
+            { id: "n4", label: "Card 4", shape: "step", place: { right: "n3" } },
+            { id: "n5", label: "Card 5", area: "a0", shape: "step" },
+            { id: "n6", label: "Card 6", area: "a0", shape: "step" },
+          ],
+          edges: [{ from: "n4", to: "n5" }, { from: "n1", to: "n3" }, { from: "n2", to: "n5" }, { from: "n1", to: "n6", label: "no" }, { from: "n4", to: "n6" }, { from: "n0", to: "n2", label: "reads from" }, { from: "n3", to: "n4" }, { from: "n5", to: "n6" }, { from: "n1", to: "n2" }, { from: "n3", to: "n0" }],
+        },
+      ],
+      [
+        "four hints round two boxes, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step", area: "a1" },
+            { id: "n1", label: "Card 1", area: "a1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "step" },
+            { id: "n3", label: "Card 3", shape: "step" },
+            { id: "n4", label: "Card 4", area: "a0", shape: "step", place: { right: "n2" } },
+            { id: "n5", label: "Card 5", shape: "step", place: { left: "n3" } },
+            { id: "n6", label: "Card 6", area: "a0", shape: "step", place: { below: "n4" } },
+            { id: "n7", label: "Card 7", area: "a1", shape: "step", place: { right: "n1" } },
+            { id: "n8", label: "Card 8", shape: "step" },
+            { id: "n9", label: "Card 9", area: "a1", shape: "step" },
+          ],
+          edges: [{ from: "n0", to: "n3" }, { from: "n2", to: "n6" }, { from: "n7", to: "n9" }, { from: "n6", to: "n9" }, { from: "n4", to: "n6" }, { from: "n3", to: "n7" }, { from: "n4", to: "n5" }, { from: "n1", to: "n5" }, { from: "n5", to: "n7" }, { from: "n0", to: "n5" }, { from: "n5", to: "n8" }, { from: "n0", to: "n2" }],
+        },
+      ],
+      [
+        "two decisions beside cards side by side across the flow, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1", parent: "a0" }, { id: "a2", label: "Area 2", parent: "a1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a2", shape: "decision" },
+            { id: "n1", label: "Card 1", area: "a1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "step" },
+            { id: "n3", label: "Card 3", area: "a0", shape: "step", place: { left: "n2" } },
+            { id: "n4", label: "Card 4", shape: "step" },
+            { id: "n5", label: "Card 5", area: "a1", shape: "step" },
+            { id: "n6", label: "Card 6", area: "a2", shape: "decision" },
+          ],
+          edges: [{ from: "n4", to: "n6" }, { from: "n1", to: "n2" }, { from: "n2", to: "n4" }, { from: "n3", to: "n4" }, { from: "n0", to: "n4" }, { from: "n1", to: "n5" }, { from: "n3", to: "n5" }, { from: "n4", to: "n5" }, { from: "n0", to: "n6" }, { from: "n5", to: "n6" }],
+        },
+      ],
+      [
+        "two cards below others, a decision and a labelled line, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "step" },
+            { id: "n3", label: "Card 3", shape: "step", place: { below: "n1" } },
+            { id: "n4", label: "Card 4", area: "a0", shape: "decision" },
+            { id: "n5", label: "Card 5", shape: "step" },
+            { id: "n6", label: "Card 6", area: "a0", shape: "step", place: { below: "n4" } },
+            { id: "n7", label: "Card 7", area: "a0", shape: "step" },
+          ],
+          edges: [{ from: "n0", to: "n2" }, { from: "n3", to: "n4" }, { from: "n0", to: "n3" }, { from: "n1", to: "n4" }, { from: "n5", to: "n6" }, { from: "n1", to: "n7", label: "reads from" }, { from: "n6", to: "n7" }, { from: "n0", to: "n5" }, { from: "n1", to: "n6" }],
+        },
+      ],
+      [
+        "two decisions and a labelled line beside cards side by side, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1", parent: "a0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step" },
+            { id: "n1", label: "Card 1", area: "a1", shape: "step" },
+            { id: "n2", label: "Card 2", shape: "decision" },
+            { id: "n3", label: "Card 3", area: "a1", shape: "step" },
+            { id: "n4", label: "Card 4", shape: "step" },
+            { id: "n5", label: "Card 5", area: "a1", shape: "step" },
+            { id: "n6", label: "Card 6", shape: "step", area: "a1" },
+            { id: "n7", label: "Card 7", area: "a0", shape: "decision" },
+            { id: "n8", label: "Card 8", area: "a1", shape: "step" },
+            { id: "n9", label: "Card 9", shape: "step", place: { right: "n0" } },
+          ],
+          edges: [{ from: "n2", to: "n3" }, { from: "n1", to: "n5" }, { from: "n4", to: "n5" }, { from: "n3", to: "n5" }, { from: "n0", to: "n2" }, { from: "n7", to: "n4" }, { from: "n4", to: "n9" }, { from: "n2", to: "n8", label: "yes" }, { from: "n1", to: "n6" }],
+        },
+      ],
+      [
+        "a decision, a labelled line and twelve lines, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "decision" },
+            { id: "n3", label: "Card 3", shape: "step" },
+            { id: "n4", label: "Card 4", shape: "step", place: { below: "n0" } },
+            { id: "n5", label: "Card 5", shape: "step", area: "a0" },
+            { id: "n6", label: "Card 6", shape: "step" },
+            { id: "n7", label: "Card 7", area: "a0", shape: "step" },
+            { id: "n8", label: "Card 8", area: "a0", shape: "step" },
+            { id: "n9", label: "Card 9", shape: "step" },
+          ],
+          edges: [{ from: "n2", to: "n4" }, { from: "n0", to: "n3" }, { from: "n2", to: "n7" }, { from: "n4", to: "n5", label: "reads from" }, { from: "n8", to: "n4" }, { from: "n1", to: "n7" }, { from: "n3", to: "n5" }, { from: "n6", to: "n7" }, { from: "n2", to: "n9" }, { from: "n6", to: "n9" }, { from: "n0", to: "n6" }, { from: "n4", to: "n9" }],
+        },
+      ],
+    ] as [string, Diagram][])("draws %s", async (_, input) => {
+      await drawsKeepingAll(input);
     });
   });
 

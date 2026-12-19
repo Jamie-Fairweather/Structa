@@ -264,7 +264,8 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const chosen = own && (!best || better(own, best)) ? own : best;
   if (!chosen) {
     // Every arrangement that keeps the hints failed to draw: no picture can be given that keeps them.
-    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
+    // With area boxes, ELK's picture is given when nothing else can be, as long as its cards next to each other are only further apart than packing would put them.
+    if (elkBreaks && !(boxes && allHintsHold(arranged))) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
     return arranged;
   }
   return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;

@@ -30,6 +30,9 @@ export interface ElkLayout {
 /** What ELK last laid out, and the layers its cards were asked for: none until it's laid one out. */
 const last: { layout?: ElkLayout; layers?: readonly (string | undefined)[] } = {};
 
+/** How many layouts ELK has done (see `elkRuns`). */
+let runs = 0;
+
 /** ELK's option for the layer a card must go in: FIRST or LAST, at either end of the flow. */
 const LAYER = "elk.layered.layering.layerConstraint";
 
@@ -44,6 +47,7 @@ export function watchedElk(real: { createElk: () => ELK }): { createElk: () => E
           const layers: (string | undefined)[] = [];
           visitCards(graph, (node, c) => (layers[c] = node.layoutOptions?.[LAYER]));
           last.layers = layers;
+          runs++;
           const result = await elk.layout(graph, args);
           last.layout = layoutOf(result);
           return result;
@@ -51,6 +55,11 @@ export function watchedElk(real: { createElk: () => ELK }): { createElk: () => E
       } as ELK;
     },
   };
+}
+
+/** How many layouts ELK has done so far: a picture takes one, or more when it's laid out again. */
+export function elkRuns(): number {
+  return runs;
 }
 
 /** Where ELK placed every card and area's box in its last layout, the cards in the order they're drawn. */

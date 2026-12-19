@@ -153,7 +153,7 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
     // The two blocks may come as much nearer as the cards sit inside them, as long as the cards keep their order.
     const [a, b] = [alongOf(ordered.first), alongOf(ordered.then)];
     const inset = (ordered.inset ?? 0) + a.length - a.end + b.start;
-    return { ...ends, ...(inset !== 0 ? { inset } : {}) };
+    return { ...ends, ...(inset !== 0 ? { inset } : {}), ...(ordered.gap !== undefined ? { gap: ordered.gap } : {}) };
   };
   const kept = between.map(({ k }) => {
     const ordered = order.kept[k];

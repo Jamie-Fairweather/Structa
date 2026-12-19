@@ -596,23 +596,20 @@ interface PlacedInFrame extends PlacedOnFlow {
  */
 function placedOnFlow(checked: Fields, direction: Direction): PlacedInFrame[] {
   const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
-  const parents = new Map<string, string | undefined>();
-  for (const area of (checked.areas ?? []) as readonly CheckedArea[]) if (typeof area.id === "string" && !parents.has(area.id)) parents.set(area.id, area.parent);
-  /** Whether card `other` is in `area` or an area inside it, at any depth. */
-  const inArea = (other: number, area: string) => {
-    const seen = new Set<string>();
-    for (let a = nodes[other]!.area; a !== undefined && !seen.has(a); a = parents.get(a)) {
-      if (a === area) return true;
-      seen.add(a);
-    }
-    return false;
-  };
+  const areas = (checked.areas ?? []) as readonly CheckedArea[];
+  const known = new Set(areas.map(({ id }) => id));
+  // Each card's areas, outermost first: card `other` is in an area, at any depth, when its chain has it.
+  const chains = areaChains(
+    areas,
+    nodes.map((node) => node.area),
+  );
+  const inArea = (other: number, area: string) => chains[other]!.includes(area);
   const boxes = checked.groupAreas === true;
   const [start, end] = direction === "down" ? ["top", "bottom"] : ["left", "right"];
   return nodes.flatMap((node, card) => {
     if (node.place !== start && node.place !== end) return [];
     const area = boxes ? node.area : undefined;
-    if (area !== undefined && !parents.has(area)) return [];
+    if (area !== undefined && !known.has(area)) return [];
     return [{ card, atStart: node.place === start, area, inFrame: (other: number) => other !== card && (area === undefined || inArea(other, area)) }];
   });
 }
@@ -692,8 +689,8 @@ const nextToRule =
     if (asked.length === 0) return [];
     const direction = checked.direction as Direction | undefined;
     // With area boxes, the lines round a loop don't count: the layout picks which of them runs back.
-    const counted = direction === undefined ? undefined : flowOf(checked, orderOf, direction).counted;
-    const { index, before, way } = flowLines(nodes, (checked.edges ?? []) as readonly Fields[], orderOf, counted);
+    const flow = direction === undefined ? undefined : flowOf(checked, orderOf, direction);
+    const { index, before, way } = flowLines(nodes, (checked.edges ?? []) as readonly Fields[], orderOf, flow?.counted);
     const areaIds = new Set(((checked.areas ?? []) as readonly CheckedArea[]).map((area) => area.id));
     const name = (i: number) => JSON.stringify(nodes[i]!.id);
     const found = new Map<number, Required<Problem>>();
@@ -760,7 +757,7 @@ const nextToRule =
     };
     const along = (side: Side) => (direction === "down" ? side === "above" || side === "below" : side === "left" || side === "right");
     const [ahead, behind] = direction === "down" ? ["above", "below"] : ["left of", "right of"];
-    const levels = direction === undefined ? undefined : hintLevels(checked, orderOf, direction, hintOf);
+    const levels = direction === undefined || flow === undefined ? undefined : hintLevels(checked, orderOf, direction, flow, hintOf);
     const through = (ks: readonly number[]) => (ks.length === 1 ? `edges[${ks[0]}]` : `${ks.slice(0, -1).map((k) => `edges[${k}]`).join(", ")} and edges[${ks.at(-1)}]`);
     /** How the lines put card `a` before card `b`. */
     const order = (a: number, b: number) => {
@@ -812,10 +809,15 @@ const nextToRule =
  * break the order, which `placeRule` doesn't look for, they're left out
  * too, so only the lines, the boxes and the hints are weighed.
  */
-function hintLevels(checked: Fields, orderOf: (edge: Fields) => OrderedEnds | undefined, direction: Direction, hints: ReadonlyMap<number, NextToHint>) {
+function hintLevels(
+  checked: Fields,
+  orderOf: (edge: Fields) => OrderedEnds | undefined,
+  direction: Direction,
+  { flow, kinds }: ReturnType<typeof flowOf>,
+  hints: ReadonlyMap<number, NextToHint>,
+) {
   const nodes = (checked.nodes ?? []) as readonly CheckedPlaced[];
   const refused = new Set(placeProblems(checked, orderOf).map(({ card }) => card));
-  const { flow, kinds } = flowOf(checked, orderOf, direction);
   const placed = placedOnFlow(checked, direction).filter(({ card }) => !refused.has(card));
   // What orders the cards inside each area's box: every hint, as the hints are all kept when the diagram is drawn.
   const inner = [...hints.values()].map(({ card, side, of }) => ({ card, of, rise: riseOf(side, direction) }));

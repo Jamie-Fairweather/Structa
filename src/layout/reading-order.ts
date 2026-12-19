@@ -4,12 +4,11 @@
  * keep it.
  */
 import type { Box } from "../geometry";
-import type { Direction } from "../input";
+import type { BoxStep, Direction } from "../input";
 import { boxOf } from "./geometry";
-import type { BoxStep } from "../input";
-import { LEEWAY, orderedLines, turnedRound, type BoxPlan } from "./hints";
+import { flowAxis, LEEWAY, orderedLines, turnedRound, type BoxPlan } from "./hints";
 import type { LayoutCard, LayoutLine, Scene } from "./model";
-import { labelGaps, plainGap } from "./packing/gaps";
+import { plainGap } from "./packing/gaps";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
 export interface Ordered {
@@ -21,10 +20,15 @@ export interface Ordered {
    * first card's end before its block's end and the other card's start
    * after its block's start. The two blocks may come that much nearer
    * along the flow than two cards would, as long as the cards keep their
-   * order. Less than none for a step that keeps two cards further apart
-   * than a line would (see `ReadingOrder.steps`). None for cards.
+   * order. None for cards.
    */
   readonly inset?: number;
+  /**
+   * The gap to keep between the two cards along the flow, in place of the
+   * gap packing keeps between them: for a step that keeps them further
+   * apart than a line would (see `ReadingOrder.steps`). None for a line.
+   */
+  readonly gap?: number;
 }
 
 export interface ReadingOrder {
@@ -42,9 +46,8 @@ export interface ReadingOrder {
    * Two cards in an area's box kept one before the other along the flow,
    * though no line joins them, so that the box stretches as far as
    * placement hints need it to (see `hintsInBoxes`): packing keeps each as
-   * it keeps a line's cards in order, as many levels apart as the step
-   * asks, each level as long as the longest card and the widest gap. None
-   * when there are none.
+   * it keeps a line's cards in order, as far apart as the cards and gaps
+   * outside the box that the step stands for. None when there are none.
    */
   readonly steps?: readonly Ordered[];
 }
@@ -83,19 +86,28 @@ export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, dire
   return { direction, kept, ...steps, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
 }
 
+/** By each line's index, whether a picture runs it with the flow: one that keeps an order along the flow, its first card wholly before its other. */
+export function ranWithFlow(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction): boolean[] {
+  const { cards } = scene;
+  return orderedLines(
+    cards.map(({ card }) => card),
+    scene.lines.map(({ line }) => line),
+  ).map((o) => o !== undefined && alongFlow(boxOf(cards[o.first]!), direction).end <= alongFlow(boxOf(cards[o.then]!), direction).start);
+}
+
 /**
  * The steps `steps` inside area boxes as packing keeps them: each its first
- * card before its other, as many levels apart as it asks, each level after
- * the first as long as the longest card along the flow and the widest gap
- * between two cards, so the box stretches at least as far as the cards and
- * gaps outside it that it sits beside.
+ * card before its other, their starts as far apart as the step's length,
+ * the cards and gaps outside the box it stands for (see `hintsInBoxes`).
+ * Should those go round further along, the step's length is unknown: then
+ * each level it rises is as long as the shortest card along the flow and
+ * the plain gap, so the box stretches at least that far.
  */
 function stepsApart(steps: readonly BoxStep[], cards: readonly LayoutCard[], lines: readonly LayoutLine[], direction: Direction): Ordered[] {
-  const axis = direction === "down" ? "y" : "x";
-  const plain = plainGap(lines);
-  const gap = Math.max(plain[axis], ...labelGaps(lines, cards.length, plain).flatMap((gaps) => [...gaps.values()].map((g) => g[axis])));
-  const level = Math.max(...cards.map((card) => (axis === "y" ? card.height : card.width))) + gap;
-  return steps.map(({ first, then, rise }) => ({ first, then, ...(rise > 1 ? { inset: -(rise - 1) * level } : {}) }));
+  const axis = flowAxis(direction);
+  const size = (c: number) => (axis === "y" ? cards[c]!.height : cards[c]!.width);
+  const level = Math.min(...cards.map((_, c) => size(c))) + plainGap(lines)[axis];
+  return steps.map(({ first, then, rise, length = rise * level }) => ({ first, then, gap: length - size(first) }));
 }
 
 /**

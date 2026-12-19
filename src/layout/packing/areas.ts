@@ -282,10 +282,10 @@ function linesBetween(
     return down ? { start: box.y, end: box.y + box.height, size: size.height } : { start: box.x, end: box.x + box.width, size: size.width };
   };
   /** Cards `first` and `then` in order, as their items, which may come as much nearer as the cards sit inside them. */
-  const between = ({ first, then, inset: apart = 0 }: Ordered): Ordered => {
+  const between = ({ first, then, inset: apart = 0, gap }: Ordered): Ordered => {
     const [a, b] = [alongOf(first), alongOf(then)];
     const inset = apart + (a ? a.size - a.end : 0) + (b ? b.start : 0);
-    return { first: itemOf.get(first)!, then: itemOf.get(then)!, ...(inset !== 0 ? { inset } : {}) };
+    return { first: itemOf.get(first)!, then: itemOf.get(then)!, ...(inset !== 0 ? { inset } : {}), ...(gap !== undefined ? { gap } : {}) };
   };
   const joining: PackedLine[] = [];
   const kept: (Ordered | undefined)[] = [];

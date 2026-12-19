@@ -261,7 +261,8 @@ type Placed = Pick<Scene<LayoutCard, LayoutLine, LayoutArea>, "cards" | "areas">
  * be in ELK's own picture, with area boxes: the little that lines meeting
  * a diamond or a pill, and cards placed at edges, may move them (see
  * SPARE). ELK may leave such a pair far apart, beside a tall box, and then
- * its picture isn't given: the pair is packed next to each other instead.
+ * the pair is packed next to each other instead: ELK's picture is given
+ * only should packing find no picture that keeps every hint.
  * Packing places a card next to another their gap apart, pushed out only
  * to find room beside the others (see `besideEachOther`), so the pictures
  * it draws aren't weighed for this.

@@ -32,11 +32,17 @@ export interface LevelHint {
 }
 
 /** A step from one point to another: the other lies at least `rise` levels further along the flow. */
-interface Step {
+export interface Step {
   readonly to: number;
   readonly rise: number;
   readonly why: Reason;
 }
+
+/**
+ * How far a step from point `from` takes a way along the flow, in some
+ * other measure than levels, such as px (see `FlowLevels.furthest`).
+ */
+export type Weigh = (from: number, step: Step) => number;
 
 /** The furthest way from one point to another: how many levels it rises, and the steps along it. */
 export interface Way {
@@ -107,8 +113,11 @@ export class FlowLevels {
    * over the points whose way grew, until none grows. Should the steps go
    * round and come back further along, which adding them one at a time
    * keeps from happening, that is the furthest way, as no hint can hold.
+   * With `weigh`, each step is weighed that way rather than by its rise,
+   * and the way that's furthest by that measure is found: it may go round
+   * further along, though the levels don't.
    */
-  furthest(from: number, to: number): Way | undefined {
+  furthest(from: number, to: number, weigh: Weigh = (_, step) => step.rise): Way | undefined {
     const rise = this.steps.map(() => -Infinity);
     const came = this.steps.map((): { from: number; step: Step } | undefined => undefined);
     const grown = this.steps.map(() => 0);
@@ -118,8 +127,9 @@ export class FlowLevels {
     for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
       waiting.delete(at);
       for (const step of this.steps[at]!) {
-        if (rise[at]! + step.rise <= rise[step.to]!) continue;
-        rise[step.to] = rise[at]! + step.rise;
+        const by = weigh(at, step);
+        if (rise[at]! + by <= rise[step.to]!) continue;
+        rise[step.to] = rise[at]! + by;
         came[step.to] = { from: at, step };
         if (++grown[step.to]! > this.steps.length) return { rise: Infinity, why: [step.why] };
         if (!waiting.has(step.to)) {

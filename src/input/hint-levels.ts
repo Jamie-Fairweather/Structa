@@ -29,9 +29,9 @@
  * `hintsInBoxes` in `layout/hints.ts`), so the two always agree.
  */
 import type { Direction, Side } from "./definitions";
-import { FlowLevels, type LevelHint, type Reason } from "./flow-levels";
+import { FlowLevels, type LevelHint, type Reason, type Weigh } from "./flow-levels";
 
-export type { LevelHint };
+export type { LevelHint, Weigh };
 
 /**
  * Each card's areas, by their ids, outermost first, from the `areas` and
@@ -96,12 +96,15 @@ export interface PlacedOnFlow {
 /**
  * Two cards in an area's box that the layout puts `rise` levels or more
  * apart along the flow, `first` first, though nothing inside the box asks
- * for that (see `HintLevels.steps`).
+ * for that (see `HintLevels.steps`); and with a way to weigh the steps
+ * between cards, how far apart that puts their starts, at least, which is
+ * none should the steps go round further along that way.
  */
 export interface BoxStep {
   readonly first: number;
   readonly then: number;
   readonly rise: number;
+  readonly length?: number;
 }
 
 /**
@@ -244,9 +247,11 @@ export class HintLevels {
    * before the first, and nothing inside puts them that far apart. Packed
    * knowing only what's inside it, the box might put them nearer, level,
    * or the other way round; with the step, it stretches to put them as far
-   * apart as they need.
+   * apart as they need. With `weigh`, each step also says how far apart
+   * the steps between cards, weighed that way, put the two (see
+   * `FlowLevels.furthest`).
    */
-  steps(): BoxStep[] {
+  steps(weigh?: Weigh): BoxStep[] {
     return [...this.boxes].flatMap(([area, { entries, exits }]) => {
       if (entries.size === 0 || exits.size === 0) return [];
       const inner = this.insideOf(area);
@@ -254,7 +259,9 @@ export class HintLevels {
         [...entries].flatMap((entry) => {
           if (entry === exit || inner.furthest(entry, exit)) return [];
           const rise = this.levels.furthest(exit, entry)?.rise ?? 0;
-          return rise >= 1 && rise > (inner.furthest(exit, entry)?.rise ?? 0) ? [{ first: exit, then: entry, rise }] : [];
+          if (rise < 1 || rise <= (inner.furthest(exit, entry)?.rise ?? 0)) return [];
+          const length = weigh && this.levels.furthest(exit, entry, weigh)?.rise;
+          return [{ first: exit, then: entry, rise, ...(length !== undefined && Number.isFinite(length) ? { length } : {}) }];
         }),
       );
     });
@@ -275,6 +282,16 @@ export class HintLevels {
       else if (this.kinds[i] === "blocks") return { turned, stuck: { line: i, why: broken } };
     }
     return { turned };
+  }
+
+  /**
+   * Runs lines `lines` of the flow with the flow, by their place in it, as
+   * the layout's own pass may have: whether that breaks nothing added so
+   * far. Lines that would close a loop of blocks may, as a box can reach
+   * before and past the cards beside it.
+   */
+  runs(lines: readonly number[]): boolean {
+    return lines.every((i) => this.tryKeep(i) === undefined);
   }
 
   /**
