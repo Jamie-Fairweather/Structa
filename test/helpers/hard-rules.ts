@@ -177,5 +177,45 @@ export const tagsAndBadgesClear: HardRule = {
   },
 };
 
-/** Every hard rule, in the order the spec lists them. */
-export const HARD_RULES: readonly HardRule[] = [cardsApart, linesClearOfCards, labelsClear, areaNamesClear, tagsAndBadgesClear];
+/** Whether box `inner` lies wholly within box `outer`, at least 1px in from its edges. */
+function insideBox(inner: Box, outer: Box): boolean {
+  return inner.x >= outer.x + 1 && inner.y >= outer.y + 1 && inner.x + inner.width <= outer.x + outer.width - 1 && inner.y + inner.height <= outer.y + outer.height - 1;
+}
+
+/** Each drawn area box, with the ids of the areas it holds at any depth, its own first. */
+function areasWithin(doc: Document): { id: string; box: Box; within: string[] }[] {
+  const drawn = areaBoxes(doc);
+  const holds = (id: string): string[] => [id, ...drawn.filter((a) => a.parent === id).flatMap((a) => holds(a.id))];
+  return drawn.map(({ id, box }) => ({ id, box, within: holds(id) }));
+}
+
+/**
+ * With the area boxes drawn, every card is inside its own area's box, its
+ * badge and all, and every box inside its parent's; and no card is on the
+ * box of an area it isn't in. Without boxes there's nothing to break.
+ */
+export const cardsInTheirBoxes: HardRule = {
+  name: "every card and area is inside its area's box",
+  breaches(doc) {
+    const areas = areasWithin(doc);
+    const extents = cards(doc).map((card) => ({ id: idOf(card), area: card.getAttribute("data-area") ?? "", box: cardExtent(card) }));
+    return areas.flatMap(({ id, box, within }) => [
+      ...extents.filter((card) => within.includes(card.area) && !insideBox(card.box, box)).map((card) => `${card.id} is outside ${id}'s box`),
+      ...extents.filter((card) => !within.includes(card.area) && overlaps(card.box, box)).map((card) => `${card.id} is on ${id}'s box`),
+      ...areas.filter((inner) => inner.id !== id && within.includes(inner.id) && !insideBox(inner.box, box)).map((inner) => `${inner.id}'s box is outside ${id}'s`),
+    ]);
+  },
+};
+
+/** With the area boxes drawn, no two overlap, unless one is inside the other. */
+export const areaBoxesApart: HardRule = {
+  name: "area boxes never overlap",
+  breaches(doc) {
+    return pairs(areasWithin(doc))
+      .filter(([a, b]) => !a.within.includes(b.id) && !b.within.includes(a.id) && overlaps(a.box, b.box))
+      .map(([a, b]) => `${a.id}'s box overlaps ${b.id}'s`);
+  },
+};
+
+/** Every hard rule, in the order the spec lists them, then the promises area boxes make. */
+export const HARD_RULES: readonly HardRule[] = [cardsApart, linesClearOfCards, labelsClear, areaNamesClear, tagsAndBadgesClear, cardsInTheirBoxes, areaBoxesApart];

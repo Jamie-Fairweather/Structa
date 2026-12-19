@@ -15,15 +15,15 @@
 </g>
 <g class="area" data-area="people">
 <title>Members</title>
-<rect class="area-box" x="2086" y="146" width="464" height="182" rx="12" fill="#818b98" fill-opacity="0.08" stroke="#d1d9e0" stroke-width="1"/>
+<rect class="area-box" x="2158" y="146" width="392" height="182" rx="12" fill="#818b98" fill-opacity="0.08" stroke="#d1d9e0" stroke-width="1"/>
 </g>
 <g class="area" data-area="kitchen">
 <title>Kitchen</title>
-<rect class="area-box" x="561" y="120" width="1296" height="298" rx="12" fill="#818b98" fill-opacity="0.08" stroke="#d1d9e0" stroke-width="1"/>
+<rect class="area-box" x="569" y="120" width="1288" height="298" rx="12" fill="#818b98" fill-opacity="0.08" stroke="#d1d9e0" stroke-width="1"/>
 </g>
 <g class="area" data-area="pantry" data-parent="kitchen">
 <title>Pantry</title>
-<rect class="area-box" x="585" y="183" width="824" height="219" rx="12" fill="#818b98" fill-opacity="0.08" stroke="#d1d9e0" stroke-width="1"/>
+<rect class="area-box" x="585" y="194" width="824" height="208" rx="12" fill="#818b98" fill-opacity="0.08" stroke="#d1d9e0" stroke-width="1"/>
 </g>
 <g class="card" data-id="members" data-kind="table" data-area="people">
 <title>members</title>
@@ -191,7 +191,7 @@
 </g>
 <g class="line" data-id="edges[1]" data-kind="relationship" data-from="bakes" data-to="members">
 <title>bakes (zero-or-many) – members (zero-or-one): tasted by</title>
-<path d="M1841 267 L1895.5 267 Q1901 267 1901 272.5 L1901 272.5 Q1901 278 1906.5 278 L2034 278 Q2042 278 2042 270 L2042 259 Q2042 251 2050 251 L2133 251 Q2138 251 2138 246 L2138 246 Q2138 241 2143 241 L2174 241" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1841 267 L1880 267 Q1888 267 1888 259 L1888 249 Q1888 241 1896 241 L2174 241" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
 <path d="M1841 260 L1853 267 L1841 274" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="1862" cy="267" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
@@ -203,7 +203,7 @@
 </g>
 <g class="line" data-id="edges[2]" data-kind="relationship" data-from="bake-ingredients" data-to="bakes">
 <title>bake_ingredients (zero-or-many) – bakes (one)</title>
-<path d="M961 289 L989 289 Q997 289 997 281 L997 223 Q997 215 1005 215 L1481 215" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M961 289 L1000 289 Q1008 289 1008 281 L1008 223 Q1008 215 1016 215 L1481 215" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
 <path d="M961 282 L973 289 L961 296" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="982" cy="289" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
@@ -236,33 +236,33 @@
 </g>
 <g class="area-names">
 <g class="area-name" data-area="people">
-<rect x="2099" y="154" width="60.91" height="16" fill="#ebedef"/>
-<text x="2102" y="166.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#59636e">Members</text>
+<rect x="2171" y="154" width="60.91" height="16" fill="#ebedef"/>
+<text x="2174" y="166.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#59636e">Members</text>
 </g>
 <g class="area-name" data-area="kitchen">
-<rect x="574" y="128" width="50.59" height="16" fill="#ebedef"/>
-<text x="577" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#59636e">Kitchen</text>
+<rect x="582" y="128" width="50.59" height="16" fill="#ebedef"/>
+<text x="585" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#59636e">Kitchen</text>
 </g>
 <g class="area-name" data-area="pantry">
-<rect x="598" y="191" width="44.03" height="16" fill="#e2e5e8"/>
-<text x="601" y="203.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#59636e">Pantry</text>
+<rect x="598" y="202" width="44.03" height="16" fill="#e2e5e8"/>
+<text x="601" y="214.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#59636e">Pantry</text>
 </g>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>bakes (zero-or-many) – members (one): baked by</title>
-<rect x="1937" y="230.5" width="69" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="1971.5" y="244.87" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">baked by</text>
+<rect x="1973" y="231" width="69" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="2007.5" y="245.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">baked by</text>
 </g>
 <g class="line-label" data-line="edges[1]">
 <title>bakes (zero-or-many) – members (zero-or-one): tasted by</title>
-<rect x="1937" y="267.5" width="69" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="1971.5" y="281.87" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">tasted by</text>
+<rect x="1897.5" y="231" width="69" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="1932" y="245.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">tasted by</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>allergy_notes (zero-or-many) – bake_ingredients (one): for</title>
-<rect x="456" y="237.5" width="33" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="472.5" y="251.87" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">for</text>
+<rect x="480" y="238" width="33" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="496.5" y="252.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">for</text>
 </g>
 </g>
 <g class="legend">

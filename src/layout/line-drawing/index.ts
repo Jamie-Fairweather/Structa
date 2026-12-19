@@ -31,8 +31,9 @@
  * be made there.
  */
 import type { Point } from "../../geometry";
+import { nameRooms } from "../areas";
 import { boxOf, normalise } from "../geometry";
-import type { LayoutCard, LayoutLine, PlacedCard, Room, RoutedLine, Scene } from "../model";
+import type { LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, Room, RoutedLine, Scene } from "../model";
 import type { ReadingOrder } from "../reading-order";
 import { LineEnds, IN, OUT, type End, type Group, type Option, type Port } from "./ends";
 import { busyGaps } from "./busy";
@@ -45,7 +46,7 @@ import { loopRoom, loopsMargin, routeLoop, routeTableLoop, type TableLoop } from
 import { decisionLoops } from "../decision-loops";
 import { isConnector } from "../notes";
 import { routeConnector, routeShortGap } from "./straight";
-import { Searcher, type Found, type Keeps, type Terminal, type Window } from "./search";
+import { Searcher, STEP_COSTS, type Found, type Keeps, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
 /** How far past its two cards, in grid steps, a line's search looks first, before it looks everywhere. */
@@ -56,8 +57,8 @@ const SEARCH_MARGIN = 40;
  * every gap holds its lines); or room to make first, for loops or labels
  * with nowhere to go; or, when room can't help, nothing.
  */
-export type Drawn<C, L> =
-  | { readonly kind: "drawn"; readonly scene: Scene<C, L, never>; readonly busy: readonly Room[] }
+export type Drawn<C, L, A = never> =
+  | { readonly kind: "drawn"; readonly scene: Scene<C, L, A>; readonly busy: readonly Room[] }
   | { readonly kind: "room"; readonly rooms: readonly Room[] }
   | { readonly kind: "failed"; readonly why: string };
 
@@ -73,19 +74,27 @@ type EndChoice =
  * Routes every line round `cards`, and places its labels, keeping the
  * reading order's sides for the lines that hold it. With `quick`, each
  * route is nearly the cheapest rather than the cheapest, found much faster
- * (see `search.ts`). The scene comes back with its content's top-left
- * corner at (0, 0).
+ * (see `search.ts`). Lines and labels keep out of the room round the
+ * names of `areas`, boxes round the cards, as cards' clearance keeps them
+ * off cards (see `areas.ts`); they may cross the boxes' edges anywhere
+ * else. A step across another line costs `cross` (see `search.ts`). The
+ * scene comes back with its content's top-left corner at (0, 0).
  */
-export function drawLines<C extends LayoutCard, L extends LayoutLine>(
+export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea = never>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
   quick = false,
-): Drawn<C, L> {
+  areas: readonly PlacedArea<A>[] = [],
+  cross: number = STEP_COSTS.cross,
+): Drawn<C, L, A> {
   const boxes = cards.map(boxOf);
-  const grid = new Grid(boxes, loopsMargin(lines));
+  const names = nameRooms(areas);
+  // What lines and labels keep clear of: the cards, and the room round the areas' names.
+  const obstacles = [...boxes, ...names];
+  const grid = new Grid(boxes, loopsMargin(lines), names, areas);
   const ends = new LineEnds(grid, cards, lines, order);
-  const searcher = new Searcher(grid, quick);
+  const searcher = new Searcher(grid, quick, cross);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
   /** How far each line's ends must run straight out of their cards, for nudging: none known for a loop. */
@@ -193,18 +202,18 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     if (to.group) trees.grow(to.group.owner, [...cells].reverse(), IN[goal.side]);
   }
 
-  const shorts = nudge(boxes, routes, endRuns, grid.step);
+  const shorts = nudge(obstacles, routes, endRuns, grid.step);
   onTheirRows(routes, ends.tablePoints);
   // A picture whose loops run round the side, a flowchart, keeps its lines' labels apart.
   const apart = order.back !== undefined;
-  const labels = placeLabels(boxes, lines, routes, (i, end: End) => ends.showsCount(i, end), apart);
+  const labels = placeLabels(obstacles, lines, routes, (i, end: End) => ends.showsCount(i, end), apart);
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));
   const pills = lines.map((line, i) => {
     const at = labels.at[i]!.label;
     return at && line.label ? { ...at, ...line.label } : undefined;
   });
-  return { kind: "drawn", scene: normalise<C, L, never>([], [...cards], routed), busy: busyGaps(boxes, routes, pills, shorts) };
+  return { kind: "drawn", scene: normalise<C, L, A>([...areas], [...cards], routed), busy: busyGaps(boxes, routes, pills, shorts) };
 }
 
 /**

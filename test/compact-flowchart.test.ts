@@ -1,6 +1,6 @@
 import type { Document, Element } from "@xmldom/xmldom";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { before, packed, runsOf, sharedStretch, type Direction, type Run } from "./helpers/compact";
 import { HARD_RULES } from "./helpers/hard-rules";
 import {
@@ -20,6 +20,9 @@ import {
   type Box,
   type Point,
 } from "./helpers/svg";
+
+// ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
+vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
 
 /**
  * Flowcharts in the compact layout: steps packed closer than ELK lays them

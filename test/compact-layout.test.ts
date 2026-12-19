@@ -1,5 +1,5 @@
 import type { Document } from "@xmldom/xmldom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "../src/index";
 import { before, blends, cardBounds, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
 import { HARD_RULES, labelsClear, linesClearOfCards } from "./helpers/hard-rules";
@@ -17,9 +17,13 @@ import {
   lines,
   outlineBox,
   pills,
+  svgDoc,
   type EndMark,
   type Point,
 } from "./helpers/svg";
+
+// ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
+vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
 
 /**
  * The compact layout, which class and architecture diagrams without area
@@ -231,7 +235,8 @@ describe("the compact layout's shape", () => {
 
   it.each<Direction>(["down", "right"])("draws a gateway calling more services than fit on its side facing them, %s", async (direction) => {
     const input = gateway(direction);
-    const doc = await packed(input);
+    // Going right, squaring ELK's tall column costs a little room: its shape, checked below, shows it was packed.
+    const doc = await packed(input, svgDoc, direction === "right" ? 0.95 : 0.9);
 
     for (const { from, to } of input.edges) expect(before(doc, from, to, direction), `${from} before ${to}`).toBe(true);
     const { width, height } = cardBounds(doc);
@@ -485,9 +490,7 @@ describe("the compact layout's statuses", () => {
   };
 
   it("keeps a shared triangle's way out for its own status, so a line of another drawn first can't take it", async () => {
-    // ELK's own picture of the fleet, kept when the lines can't all be drawn, already fills under nine
-    // tenths of the area box's, so the packed picture must beat four fifths of it.
-    const doc = await packed(fleet, fontsDoc, 0.8);
+    const doc = await packed(fleet, fontsDoc);
 
     for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
     expect(blends(doc)).toEqual([]);

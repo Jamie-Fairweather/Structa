@@ -821,9 +821,9 @@ describe("class line ends", () => {
   });
 
   it.each(["down", "right"] as const)(
-    "never run past the first bend of their line: on a short loop from a class to itself, the diamond shrinks to fit, direction %s",
+    "never run past the first bend of their line, and are drawn whole, on loops from a class to itself in an area box, direction %s",
     async (direction) => {
-      // In an area box, so ELK draws the loops, as it does for every diagram with area boxes.
+      // In an area box, which the compact layout packs and draws lines in as it does without one.
       const input = beds(direction);
       const doc = await svgDoc({
         ...input,
@@ -841,8 +841,8 @@ describe("class line ends", () => {
         expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
         return Math.hypot(far.x - start!.tip.x, far.y - start!.tip.y);
       });
-      // ELK puts the inner loop just 10px off the card, so its diamond is shorter than the outer one's.
-      expect(Math.min(...sizes)).toBeLessThan(Math.max(...sizes));
+      // Each loop runs out far enough for its whole diamond, so both are the same size.
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(0.5);
     },
   );
 
@@ -861,6 +861,21 @@ describe("class line ends", () => {
       }
     },
   );
+
+  it("shrink a diamond to fit a loop from a class to itself too short for it", async () => {
+    // The compact layout's loops run further out, which makes this one class's picture bigger than
+    // ELK's, so ELK's picture stays, with its inner loop just 10px off the card.
+    const doc = await svgDoc(beds("down"));
+
+    const sizes = lines(doc).map((line) => {
+      const { route, start } = lineParts(line);
+      const far = start!.corners[2]!;
+      // The line starts at the diamond's far corner, so the diamond stops at the loop's first bend.
+      expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
+      return Math.hypot(far.x - start!.tip.x, far.y - start!.tip.y);
+    });
+    expect(Math.min(...sizes)).toBeLessThan(Math.max(...sizes));
+  });
 
   it.each(["composition", "aggregation"])("put a %s line's diamond at from, the owner, its tip on the card, the line starting behind it", async (kind) => {
     const doc = await svgDoc(shed({ kind }));

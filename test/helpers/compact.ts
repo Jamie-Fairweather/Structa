@@ -5,29 +5,53 @@
  */
 import type { Document } from "@xmldom/xmldom";
 import { expect } from "vitest";
-import { cardById, cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
+import { elkLayout } from "./elk";
+import { areaBoxes, cardById, cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
 
 export type Direction = "down" | "right";
 
 /** The box round every card in a picture. */
 export function cardBounds(doc: Document): Box {
-  const boxes = cards(doc).map(outlineBox);
+  return boundsOf(cards(doc).map(outlineBox));
+}
+
+/** The box round some boxes. */
+function boundsOf(boxes: readonly Box[]): Box {
   const [left, top] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
   return { x: left, y: top, width: Math.max(...boxes.map((b) => b.x + b.width)) - left, height: Math.max(...boxes.map((b) => b.y + b.height)) - top };
 }
 
 /**
- * The picture of `input`, drawn by `draw`, once it's checked to be packed
- * by the compact layout: its cards fill a box at most `most` the size of
- * ELK's cards' box, a tenth smaller unless said, laid out with every card in
- * one area box, as ELK lays out every diagram with area boxes. A test that
- * draws through it fails on a quiet fallback to ELK's own picture.
+ * How much nearer each other two cards' middles must be than ELK put them
+ * to count as moved nearer: the compact layout puts a diamond's or a
+ * pill's middle on its routing grid, whose step this is.
  */
-export async function packed(input: { nodes: readonly object[] }, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
+const NUDGE = 8;
+
+/**
+ * The picture of `input`, drawn by `draw`, once it's checked to be packed
+ * by the compact layout, so a test that draws through it fails on a quiet
+ * fallback to ELK's own arrangement, whether with ELK's lines or with lines
+ * drawn again round it. Some two cards sit nearer each other, across or
+ * along, than ELK put them: drawing lines again round ELK's arrangement
+ * only ever moves cards apart, to make room. And its cards, and its area
+ * boxes when they're drawn, fill a box at most `most` the size of the box
+ * round them in ELK's own arrangement, a tenth smaller unless said. ELK's
+ * arrangement is read at its loader, so a test file that draws through it
+ * mocks the loader with `watchedElk` (see `elk.ts`).
+ */
+export async function packed(input: object, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
   const doc = await draw(input);
-  const elk = await svgDoc({ ...input, groupAreas: true, areas: [{ id: "all", label: "All" }], nodes: input.nodes.map((node) => ({ ...node, area: "all" })) });
-  const [ours, theirs] = [cardBounds(doc), cardBounds(elk)];
-  expect(ours.width * ours.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * theirs.width * theirs.height);
+  const elk = elkLayout();
+  const ours = cards(doc).map(outlineBox);
+  expect(ours.length, "a card drawn for each card ELK placed").toBe(elk.cards.length);
+  const middle = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  const [at, was] = [ours.map(middle), elk.cards.map(middle)];
+  const nearer = (a: number, b: number, axis: "x" | "y") => Math.abs(at[a]![axis] - at[b]![axis]) < Math.abs(was[a]![axis] - was[b]![axis]) - NUDGE;
+  const moved = at.some((_, a) => at.some((_, b) => b > a && (nearer(a, b, "x") || nearer(a, b, "y"))));
+  expect(moved, "some two cards nearer each other than ELK put them").toBe(true);
+  const [packedBox, elkBox] = [boundsOf([...ours, ...areaBoxes(doc).map(({ box }) => box)]), boundsOf([...elk.cards, ...elk.areas])];
+  expect(packedBox.width * packedBox.height, "packed tighter than ELK lays it out").toBeLessThanOrEqual(most * elkBox.width * elkBox.height);
   return doc;
 }
 

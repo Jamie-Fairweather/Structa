@@ -12,6 +12,15 @@ import type { LayoutCard, LayoutLine, Scene } from "./model";
 export interface Ordered {
   readonly first: number;
   readonly then: number;
+  /**
+   * For blocks packed in place of cards, such as areas' boxes: how far
+   * inside their blocks, along the flow, the line's own cards sit, the
+   * first card's end before its block's end and the other card's start
+   * after its block's start. The two blocks may come that much nearer
+   * along the flow than two cards would, as long as the cards keep their
+   * order. None for cards.
+   */
+  readonly inset?: number;
 }
 
 export interface ReadingOrder {

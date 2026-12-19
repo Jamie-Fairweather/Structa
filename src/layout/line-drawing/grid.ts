@@ -16,6 +16,9 @@ const MARGIN = 96;
 /** How near a card a line costs more to run. */
 const HUG_DISTANCE = 24;
 
+/** How near an area box's edge a line costs as much more to run as near a card. */
+const EDGE_DISTANCE = 8;
+
 /** The most points in a grid: a picture too big for that gets a coarser grid. */
 const MOST_POINTS = 1_000_000;
 
@@ -68,8 +71,16 @@ export class Grid {
   readonly levelLanes: Uint8Array;
   readonly uprightLanes: Uint8Array;
 
-  /** A grid over `boxes`, reaching MARGIN past them, and `extra` further, a multiple of 64 px so its points stay where they'd be without. */
-  constructor(boxes: readonly Box[], extra = 0) {
+  /**
+   * A grid over `boxes`, reaching MARGIN past them, and `extra` further, a
+   * multiple of 64 px so its points stay where they'd be without, with every
+   * point in or on the edge of each of `keepOut` blocked too, such as the
+   * room round an area's name; and the points on or by the edges of
+   * `outlines`, such as areas' boxes, costing as much to run through as
+   * points near a card, so lines cross those edges rather than run along
+   * them.
+   */
+  constructor(boxes: readonly Box[], extra = 0, keepOut: readonly Box[] = [], outlines: readonly Box[] = []) {
     const margin = MARGIN + extra;
     const left = Math.min(...boxes.map((b) => b.x)) - margin;
     const top = Math.min(...boxes.map((b) => b.y)) - margin;
@@ -93,6 +104,26 @@ export class Grid {
       this.fill(this.hug, box, HUG_DISTANCE);
       this.fill(this.blocked, box, CARD_CLEARANCE);
     }
+    for (const box of keepOut) this.fillClosed(this.blocked, box);
+    for (const { x, y, width, height } of outlines) {
+      const by = EDGE_DISTANCE;
+      for (const edge of [
+        { x: x - by, y: y - by, width: width + 2 * by, height: 2 * by },
+        { x: x - by, y: y + height - by, width: width + 2 * by, height: 2 * by },
+        { x: x - by, y: y - by, width: 2 * by, height: height + 2 * by },
+        { x: x + width - by, y: y - by, width: 2 * by, height: height + 2 * by },
+      ]) {
+        this.fillClosed(this.hug, edge);
+      }
+    }
+  }
+
+  /** Sets every grid point in `box` or on its edge. */
+  private fillClosed(cells: Uint8Array, box: Box): void {
+    const { step } = this;
+    const [i0, i1] = [Math.max(0, Math.ceil((box.x - this.x0) / step - 1e-9)), Math.min(this.columns - 1, Math.floor((box.x + box.width - this.x0) / step + 1e-9))];
+    const [j0, j1] = [Math.max(0, Math.ceil((box.y - this.y0) / step - 1e-9)), Math.min(this.rows - 1, Math.floor((box.y + box.height - this.y0) / step + 1e-9))];
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[this.cell(i, j)] = 1;
   }
 
   /** The grid point at column `i`, row `j`. */

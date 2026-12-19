@@ -19,6 +19,9 @@ import type { Box } from "../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard } from "./model";
 import type { ReadingOrder } from "./reading-order";
 
+/** What notes are worked out from: each card's size and whether it's a note, or a block packed in place of cards, such as an area's box. */
+export type Noted = Pick<LayoutCard, "width" | "height" | "note">;
+
 /**
  * A block packing moves as one: a card with its notes, or a card alone,
  * with where the card itself is in it, from its top-left corner, for a
@@ -51,7 +54,7 @@ export interface NoteBlocks<C, L> {
  * with those notes on their cards' other sides too. A note's connector is
  * a line from the note to the card it's about.
  */
-export function noteBlocks<C extends LayoutCard, L extends LayoutLine>(
+export function noteBlocks<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
@@ -64,7 +67,7 @@ export function noteBlocks<C extends LayoutCard, L extends LayoutLine>(
 }
 
 /** The blocks of `cards`, placed as they are, each note in the block of the card it's `about`. */
-function blocksOf<C extends LayoutCard, L extends LayoutLine>(
+function blocksOf<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
@@ -90,7 +93,7 @@ function blocksOf<C extends LayoutCard, L extends LayoutLine>(
   const between = lines.flatMap((line, k) => (about[line.from] !== undefined && line.to === about[line.from] ? [] : [{ line, k }]));
   const kept = between.map(({ k }) => {
     const ordered = order.kept[k];
-    return ordered && { first: block(ordered.first), then: block(ordered.then) };
+    return ordered && { ...ordered, first: block(ordered.first), then: block(ordered.then) };
   });
   return {
     blocks,
@@ -105,7 +108,7 @@ function blocksOf<C extends LayoutCard, L extends LayoutLine>(
 }
 
 /** Whether a line is a note's connector: it starts at a note. */
-export function isConnector(cards: readonly PlacedCard<LayoutCard>[], line: LayoutLine): boolean {
+export function isConnector(cards: readonly PlacedCard<Noted>[], line: LayoutLine): boolean {
   return cards[line.from]!.card.note === true && line.from !== line.to;
 }
 
@@ -118,7 +121,7 @@ export function isConnector(cards: readonly PlacedCard<LayoutCard>[], line: Layo
  * one side across the flow. A card's notes move together, so they keep
  * clear of each other as ELK placed them.
  */
-function givingWay<C extends LayoutCard>(
+function givingWay<C extends Noted>(
   cards: readonly PlacedCard<C>[],
   lines: readonly LayoutLine[],
   order: ReadingOrder,

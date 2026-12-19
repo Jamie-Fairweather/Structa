@@ -130,9 +130,9 @@ export interface LayoutLine {
   /**
    * For a line whose ends attach at fixed points: where on each card's side
    * its ends may go. Layout puts each on its card's left or right side, as the
-   * side rule picks: ELK's in area boxes, or the compact layout's, which
-   * packs and routes round them (see `tables.ts`). Without it, ELK attaches
-   * the line anywhere.
+   * side rule picks: the compact layout's, which packs and routes round
+   * them (see `tables.ts`), or ELK's, in a picture the compact layout can't
+   * beat. Without it, the line may attach anywhere.
    */
   readonly ports?: { readonly from: PortSpan; readonly to: PortSpan };
   /**
