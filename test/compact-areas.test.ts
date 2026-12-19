@@ -2,6 +2,7 @@ import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { before, blends, packed, runsOf, sharedStretch, type Direction } from "./helpers/compact";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
+import { allPlaceBreaches } from "./helpers/places";
 import { areaBoxes, cardById, connectorEnds, connectors, distanceToShape, lineParts, lines, outlineBox, overlapsAlong } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -330,5 +331,85 @@ describe("area boxes that lines along the flow need both before and after each o
       const [first, second] = [boxes.find(({ id }) => id === a)!.box, boxes.find(({ id }) => id === b)!.box];
       expect(overlapsAlong(first, second, direction === "down" ? "x" : "y"), `${direction}: the boxes side by side across the flow`).toBe(false);
     }
+  });
+});
+
+/**
+ * A flowchart of plain steps in area boxes, written short: each node as
+ * `id:area`, with `:place` for a placed card, and each edge as `from>to`.
+ * With `start`, the first step is a start.
+ */
+function steps(direction: Direction, start: boolean, areas: readonly string[], nodes: readonly string[], edges: readonly string[]) {
+  return {
+    type: "flow",
+    direction,
+    groupAreas: true,
+    areas: areas.map((id, i) => ({ id, label: `Area ${i}` })),
+    nodes: nodes.map((node, i) => {
+      const [id, area, place] = node.split(":");
+      return { id: id!, label: `Step ${i}`, shape: start && i === 0 ? "start" : "step", area: area!, ...(place ? { place } : {}) };
+    }),
+    edges: edges.map((edge) => {
+      const [from, to] = edge.split(">");
+      return { from: from!, to: to! };
+    }),
+  };
+}
+
+/**
+ * Flowcharts found by drawing random ones, whose boxes lines need both
+ * before and after each other through many steps, so the order that steps
+ * in each other's way in a box are kept in has to follow those lines too:
+ * kept in the order ELK left them, the orders to keep went round in a
+ * loop and the layout failed. Two have hints at the flow's ends and beside
+ * it, which a row of things side by side keeps.
+ */
+describe("random flowcharts whose area boxes lines need both before and after each other", () => {
+  it.each([
+    [
+      "no hints, down",
+      steps(
+        "down",
+        true,
+        ["a0", "a1"],
+        ["n0:a0", "n1:a1", "n2:a1", "n3:a0", "n4:a0", "n5:a0", "n6:a0", "n7:a1", "n8:a0", "n9:a0", "n10:a0", "n11:a1"],
+        ["n0>n1", "n1>n2", "n1>n3", "n1>n4", "n4>n5", "n0>n6", "n6>n7", "n2>n8", "n6>n9", "n6>n10", "n6>n11", "n5>n11", "n5>n6", "n2>n3"],
+      ),
+    ],
+    [
+      "no hints, down, starting in the second box",
+      steps(
+        "down",
+        true,
+        ["a0", "a1"],
+        ["n0:a1", "n1:a1", "n2:a0", "n3:a0", "n4:a1", "n5:a1", "n6:a1", "n7:a1", "n8:a0", "n9:a1", "n10:a0", "n11:a1", "n12:a1"],
+        ["n0>n1", "n1>n2", "n2>n3", "n2>n4", "n3>n5", "n0>n6", "n4>n7", "n6>n8", "n6>n9", "n3>n10", "n7>n11", "n10>n12", "n2>n6", "n4>n6", "n0>n9"],
+      ),
+    ],
+    [
+      "cards at the top and bottom of a box, down",
+      steps(
+        "down",
+        false,
+        ["a0", "a1"],
+        ["n0:a0", "n1:a1", "n2:a0", "n3:a1:bottom", "n4:a0", "n5:a0", "n6:a0", "n7:a0", "n8:a1:bottom", "n9:a1:top"],
+        ["n0>n1", "n0>n2", "n1>n3", "n1>n4", "n2>n5", "n5>n6", "n1>n7", "n5>n8", "n2>n9"],
+      ),
+    ],
+    [
+      "cards at the left and right of boxes, right",
+      steps(
+        "right",
+        false,
+        ["a0", "a1", "a2"],
+        ["n0:a0", "n1:a1:right", "n2:a2:left", "n3:a0", "n4:a1", "n5:a2", "n6:a0", "n7:a2:left"],
+        ["n0>n1", "n1>n2", "n0>n3", "n3>n4", "n1>n5", "n2>n6", "n4>n7", "n4>n5"],
+      ),
+    ],
+  ])("draw, keeping every hard rule, every line in order among them, and every hint: %s", async (_name, input) => {
+    const doc = await hardRulesDoc(input);
+
+    expect(breaches(doc, input)).toEqual({});
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
   });
 });

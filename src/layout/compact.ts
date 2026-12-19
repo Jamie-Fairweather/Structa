@@ -154,9 +154,12 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * them too; when it doesn't, any drawing may be kept, whether or not it
  * beats ELK's picture, and ELK's arrangement is drawn round as packing
  * starts from it, with its placed cards moved out to their edges and, with
- * area boxes, its lines along the flow in order. Cards placed next to others are packed in one block with
- * them (see `next-to.ts`), and ELK's arrangement is drawn round that way
- * too.
+ * area boxes, its lines along the flow in order. When nothing can be kept
+ * then, ELK's picture stays as it is where it keeps every hint, as it does
+ * with no hints, turning round only lines ELK ran back itself; the layout
+ * fails only where it breaks a hint too. Cards placed next to others are
+ * packed in one block with them (see `next-to.ts`), and ELK's arrangement
+ * is drawn round that way too.
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -213,7 +216,8 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
    * so then every drawing that keeps them may be kept, bigger than ELK's
    * or not.
    */
-  const elkBreaks = (hinted && !allHintsHold(arranged)) || !inOrder(arranged, drawer.steady, direction);
+  const hintsBreak = hinted && !allHintsHold(arranged);
+  const elkBreaks = hintsBreak || !inOrder(arranged, drawer.steady, direction);
   const kept = (cards: readonly PlacedCard<C>[]) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
@@ -256,8 +260,8 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
   const chosen = own && (!best || better(own, best)) ? own : best;
   if (!chosen) {
-    // Every arrangement that keeps the hints and the order failed to draw: no picture can be given that keeps them.
-    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every line along the flow in order, with every card placed at its edge or next to another" }]);
+    // Every arrangement that keeps the hints and the order failed to draw, and ELK's breaks a hint: no picture can be given that keeps them.
+    if (hintsBreak) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every line along the flow in order, with every card placed at its edge or next to another" }]);
     return arranged;
   }
   return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;

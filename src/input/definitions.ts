@@ -479,15 +479,15 @@ interface CheckedPlaced {
   readonly about?: string;
 }
 
+/** The lines along the flow between a diagram's nodes, and which cards each card leads to along them (see `flowLines`). */
+type FlowLines = ReturnType<typeof flowLines>;
+
 /**
  * The lines along the flow between a diagram's nodes, as `orderOf` orders
  * them, and which cards each card leads to along them. A line whose ends
  * name no node was reported already, and a line from a card to itself
  * orders nothing.
  */
-/** The lines along the flow between a diagram's nodes, and which cards each card leads to along them (see `flowLines`). */
-type FlowLines = ReturnType<typeof flowLines>;
-
 function flowLines(nodes: readonly CheckedPlaced[], edges: readonly Fields[], orderOf: (edge: Fields) => OrderedEnds | undefined) {
   const index = new Map<string, number>();
   nodes.forEach((node, i) => {

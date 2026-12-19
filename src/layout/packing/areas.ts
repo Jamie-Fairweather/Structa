@@ -38,13 +38,13 @@
 import type { Box, Point } from "../../geometry";
 import { boxSize, type AreaBoxes, type AreaContent } from "../areas";
 import type { Frame, LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedArea, PlacedCard } from "../model";
-import { SIDE_EDGES } from "../next-to";
+import { besideEachOther, rootsOf, SIDE_EDGES } from "../next-to";
 import { noteBlocks, type Noted } from "../notes";
 import { onFlowEnds, edgesOf, type Edge } from "../hints";
 import type { Ordered, ReadingOrder } from "../reading-order";
 import { PackingCost, PICTURE, type Sizing, type Spot } from "./cost";
-import { inARow, inFlowOrder, inRows, reachAlong, throughOutside } from "./flow-order";
-import { plainGap } from "./gaps";
+import { inARow, inFlowOrder, inRows, reachAlong, throughOutside, type RowsOf } from "./flow-order";
+import { labelGaps, plainGap } from "./gaps";
 import { pack, type PackedLine, type Packing } from "./index";
 
 /**
@@ -99,8 +99,10 @@ interface Packed {
 /** One thing packed at a level, a card or an area's block: its size, whether it's a note, and the cards it holds, with where in it each sits. */
 interface Item extends Noted {
   readonly holds: ReadonlyMap<number, Point>;
-  /** Whether it's an area's block, rather than a card. */
+  /** Whether it's an area's block, or a row of things (see `inRows`), rather than a card. */
   readonly block: boolean;
+  /** For a row, the edge beside the flow that a card in it is placed at, which the row keeps for it. */
+  readonly edge?: Edge;
 }
 
 /** What every level of one diagram is packed from: its cards and areas as ELK placed them, its lines and their reading order. */
@@ -143,14 +145,14 @@ export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
   const seen = new Set<string>();
   const packings: Packing<C>[] = [];
   // The areas in rows are packed narrow, whichever way the others lean.
-  const rowed = inARow(boxes, reach);
+  const rowed = inARow(boxes, diagram.edges, rootsOf(nextTo), reach, order.direction);
   for (const lean of LEANS) {
     const blocks = packAreas(diagram, lean, rowed);
     for (const { cards: placed, cost } of packLevel(diagram, boxes.top, blocks, frame, PICTURE)) {
       const at = new Map<number, Point>();
       for (const { card, x, y } of placed) for (const [c, inside] of card.holds) at.set(c, { x: x + inside.x, y: y + inside.y });
       const spots = cards.map(({ card }, c): Spot => ({ ...at.get(c)!, width: card.width, height: card.height }));
-      inFlowOrder(spots, { cards: cards.map(({ card }) => card), lines, order, boxes, reach });
+      inFlowOrder(spots, { cards: cards.map(({ card }) => card), lines, order, boxes });
       // Leaning another way often packs every area just the same.
       const key = spots.map(({ x, y }) => `${x},${y}`).join(" ");
       if (seen.has(key)) continue;
@@ -251,13 +253,46 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
     }),
     ...content.areas.map((a) => ({ card: { width: blocks[a]!.width, height: blocks[a]!.height, holds: blocks[a]!.cards, block: true }, x: elkAreas[a]!.x, y: elkAreas[a]!.y })),
   ];
-  // What leads both ways at this level, through lines outside it, packs side by side, as one row.
-  const gap = order.direction === "down" ? plainGap(lines).x : plainGap(lines).y;
-  const items = inRows(alone, reach, order.direction, gap, (size, holds): Item => ({ ...size, holds, block: true }));
-  const itemOf = new Map<number, number>();
-  items.forEach(({ card }, i) => {
-    for (const c of card.holds.keys()) itemOf.set(c, i);
-  });
+  /**
+   * Each of `items`' hints, by its place in the list: a card's hint is at
+   * an edge of this level's box, or next to another card in it; an inner
+   * area's block has neither, and a row only its placed card's edge. With
+   * which item holds each card, and each card's input path.
+   */
+  const hintsOf = (items: readonly PlacedCard<Item>[]) => {
+    const itemOf = new Map<number, number>();
+    items.forEach(({ card }, i) => {
+      for (const c of card.holds.keys()) itemOf.set(c, i);
+    });
+    const cardOf = (item: Item) => (item.block ? undefined : item.holds.keys().next().value!);
+    return {
+      itemOf,
+      edges: items.map(({ card }) => (card.block ? card.edge : edges[cardOf(card)!])),
+      hints: items.map(({ card }): NextTo | undefined => {
+        const hint = card.block ? undefined : nextTo[cardOf(card)!];
+        return hint && { side: hint.side, of: itemOf.get(hint.of)! };
+      }),
+      paths: items.map(({ card }) => (card.block ? undefined : cards[cardOf(card)!]!.card.path)),
+    };
+  };
+  // What leads both ways at this level, through lines outside it, packs side by side, as one row, with the cards next to each other in it already so.
+  const own = hintsOf(alone);
+  const rowsOf: RowsOf = {
+    edges: own.edges,
+    roots: rootsOf(own.hints),
+    besideEachOther: () => {
+      const { joining } = linesBetween(alone, own.itemOf, cards, lines, order);
+      const plain = plainGap(joining);
+      const gaps = labelGaps(joining, alone.length, plain);
+      const neighbours = { hints: own.hints, about: alone.map(() => undefined), gapOf: (a: number, b: number) => gaps[a]!.get(b) ?? plain, edges: own.edges, paths: own.paths };
+      return besideEachOther(alone, neighbours);
+    },
+    reach,
+    direction: order.direction,
+    gap: order.direction === "down" ? plainGap(lines).x : plainGap(lines).y,
+  };
+  const items = inRows(alone, rowsOf, (row, edge): Item => ({ ...row, block: true, ...(edge ? { edge } : {}) }));
+  const { itemOf, edges: itemEdges, hints: itemHints, paths } = hintsOf(items);
   const { joining, kept, back } = linesBetween(items, itemOf, cards, lines, order);
   const also = throughOutside(
     items,
@@ -267,14 +302,6 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
     content === boxes.top,
   );
   const levelOrder: ReadingOrder = { direction: order.direction, kept, ...(also.length > 0 ? { also } : {}), ...(back ? { back } : {}) };
-  // A card's hint is at an edge of this level's box, or next to another card in it; an inner area's block has neither.
-  const cardOf = (item: Item) => (item.block ? undefined : item.holds.keys().next().value!);
-  const itemEdges = items.map(({ card }) => (card.block ? undefined : edges[cardOf(card)!]));
-  const itemHints = items.map(({ card }): NextTo | undefined => {
-    const hint = card.block ? undefined : nextTo[cardOf(card)!];
-    return hint && { side: hint.side, of: itemOf.get(hint.of)! };
-  });
-  const paths = items.map(({ card }) => (card.block ? undefined : cards[cardOf(card)!]!.card.path));
   const ways = noteBlocks(items, joining, levelOrder, itemHints.some((hint) => hint !== undefined) ? { hints: itemHints, edges: itemEdges, paths } : undefined);
   const options = { spread: true, sizing, crossing: BOXES_CROSSING, settle };
   if (ways.length === 0) return pack(items, joining, levelOrder, frame, { ...options, edges: itemEdges });

@@ -388,6 +388,60 @@ describe("a placed card's hint", () => {
     expect((await problems(input(false))).map(({ path }) => path)).toEqual(["nodes[2].place"]);
   });
 
+  it.each([
+    ["flow", "down", "left"],
+    ["flow", "right", "top"],
+    ["architecture", "down", "right"],
+    ["architecture", "right", "bottom"],
+  ] as const)("holds in a %s diagram going %s at the %s, beside the flow, for a card that goes side by side with an area box", async (type, direction, place) => {
+    // Digging comes after picking the tools out of the shed and before putting them back, so it sits beside the shed's box, in one row with it.
+    const card = (id: string, label: string, more: object) => ({ id, label, ...(type === "flow" ? { shape: "step" } : { kind: "service" }), ...more });
+    const input = {
+      type,
+      direction,
+      groupAreas: true,
+      areas: [{ id: "shed", label: "Shed" }],
+      nodes: [card("pick", "Pick tools", { area: "shed" }), card("put", "Put tools back", { area: "shed" }), card("dig", "Dig", { place })],
+      edges: [
+        { from: "pick", to: "dig" },
+        { from: "dig", to: "put" },
+      ],
+    };
+
+    const doc = await hardRulesDoc(input);
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+  });
+
+  it.each([
+    ["down", "below"],
+    ["down", "left"],
+    ["right", "right"],
+    ["right", "above"],
+  ] as const)("holds going %s %s a card that goes side by side with an area box, the two side by side with it as one", async (direction, side) => {
+    // Watering the bed goes next to digging it, which comes after picking the tools out of the shed and before putting them back.
+    const input = {
+      type: "flow",
+      direction,
+      groupAreas: true,
+      areas: [{ id: "shed", label: "Shed" }],
+      nodes: [
+        { id: "pick", label: "Pick tools", shape: "step", area: "shed" },
+        { id: "put", label: "Put tools back", shape: "step", area: "shed" },
+        { id: "dig", label: "Dig the bed", shape: "step" },
+        { id: "water", label: "Water the bed", shape: "step", place: { [side]: "dig" } },
+      ],
+      edges: [
+        { from: "pick", to: "dig" },
+        { from: "dig", to: "put" },
+      ],
+    };
+
+    const doc = await hardRulesDoc(input);
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
+    for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+  });
+
   it("holds for cards placed at one edge together and for a note about nothing, and takes the notes about a card with it", async () => {
     const input = {
       type: "flow",
