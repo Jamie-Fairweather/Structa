@@ -2,6 +2,7 @@
  * Lines from a card to itself: each loops out of one side of its card and
  * back in, its two ends spread along that side, clear of other cards and of
  * other loops. A loop with no room on any side asks for room past its card.
+ * A table's links to itself nest, each outside the shorter ones on its side.
  */
 import type { Point } from "../../geometry";
 import type { LayoutCard, LayoutLine, PlacedCard, Room } from "../model";
@@ -45,10 +46,9 @@ const LOOP_SIDES: Readonly<Record<"down" | "right", readonly Side[]>> = {
  * and its runs pass no other card and no other line; none when there's no
  * such place. It then takes the slots between its ends too, so no line
  * ends inside it and has to cross it. A table's link to itself loops
- * between its own two points instead (see `routeTableLoop`).
+ * between its own two points instead: see `routeTableLoop`.
  */
 export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: number, direction: "down" | "right"): Point[] | undefined {
-  if (line.ports) return routeTableLoop(grid, ends, line, i);
   const card = line.from;
   for (const side of LOOP_SIDES[direction]) {
     const { out, span } = loopSize(line, side === "top" || side === "bottom");
@@ -65,7 +65,7 @@ export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: numbe
       const to = ends.portAt(card, side, b);
       if (!from || !to || !ends.isFree(from, i, "from") || !ends.isFree(to, i, "to") || !ends.noneBetween(from, to)) continue;
       const loop = loopRoute(grid, from, to, out, laneOf(line.status));
-      if (!loop) continue;
+      if (typeof loop === "string") continue;
       ends.take(from, i, "from");
       ends.take(to, i, "to");
       ends.takeBetween(from, to, i);
@@ -77,30 +77,103 @@ export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: numbe
 }
 
 /**
+ * How many grid steps further out than it needs a table's link to itself
+ * is tried, after the first, to run round a loop it would otherwise cross.
+ */
+const WIDER_TRIES = 6;
+
+/** A table's link to itself, once routed: its table and side, the stretch down the side it spans, and how far out it runs and its label reaches. */
+export interface TableLoop {
+  readonly card: number;
+  readonly side: Side;
+  readonly top: number;
+  readonly bottom: number;
+  /** How far out from the side its run along it is. */
+  readonly out: number;
+  /** How far its label reaches past that run, either way: none without one. */
+  readonly reach: number;
+}
+
+/** What routing a table's link to itself came to: its route, or room to make past its table, or nothing, when room can't help. */
+export type TableLoopRoute =
+  | { readonly kind: "routed"; readonly route: Point[] }
+  | { readonly kind: "room"; readonly room: Room }
+  | { readonly kind: "failed"; readonly why: string };
+
+/**
  * The route of line `i`, a table's link to itself, out of the side its two
  * points are on and back in, running along that side far enough out for
- * its label and past both its crow's feet: none when something's in the way.
+ * its label and past both its crow's feet. Loops on one side of one table
+ * nest: drawn shortest first (see `drawLines`), each runs outside every
+ * loop already there that it spans, its label clear of theirs, and when it
+ * still meets one, a grid step further out, up to WIDER_TRIES times. When
+ * it meets a card, or the edge of the grid, it asks for room past its
+ * table; when it meets only loops, room can't help.
  */
-function routeTableLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: number): Point[] | undefined {
+export function routeTableLoop(
+  grid: Grid,
+  ends: LineEnds,
+  line: LayoutLine,
+  i: number,
+  cards: readonly PlacedCard<LayoutCard>[],
+  routed: TableLoop[],
+): TableLoopRoute {
   const [from, to] = [ends.groupOf(i, "from")?.port, ends.groupOf(i, "to")?.port];
-  if (!from || !to) return undefined;
-  const out = Math.max(loopSize(line, false).out, tableRun(line, "from"), tableRun(line, "to"));
-  const loop = loopRoute(grid, from, to, out, laneOf(line.status));
-  if (!loop) return undefined;
-  grid.markRoute(loop.onGrid, laneOf(line.status));
-  return loop.route;
+  if (!from || !to) return { kind: "failed", why: `no free end for ${line.path}` };
+  const [top, bottom] = [Math.min(from.at, to.at), Math.max(from.at, to.at)];
+  const reach = line.label ? line.label.width / 2 + LABEL_MARGIN : 0;
+  const inside = routed.filter((loop) => loop.card === from.card && loop.side === from.side && loop.top < bottom && top < loop.bottom);
+  const least = Math.max(
+    loopSize(line, false).out,
+    tableRun(line, "from"),
+    tableRun(line, "to"),
+    ...inside.map((loop) => loop.out + Math.max(grid.step, loop.reach + reach + LABEL_MARGIN)),
+  );
+  const lane = laneOf(line.status);
+  for (let k = 0; k <= WIDER_TRIES; k++) {
+    const out = least + k * grid.step;
+    const loop = loopRoute(grid, from, to, out, lane);
+    if (loop === "met a line") continue;
+    if (loop === "met a card") return { kind: "room", room: sideRoom(cards[from.card]!, from.side, out) };
+    grid.markRoute(loop.onGrid, lane);
+    const along = from.side === "left" ? from.edge.x - loop.route[1]!.x : loop.route[1]!.x - from.edge.x;
+    routed.push({ card: from.card, side: from.side, top, bottom, out: along, reach });
+    return { kind: "routed", route: loop.route };
+  }
+  return { kind: "failed", why: `no way round the loops beside ${line.path}` };
+}
+
+/**
+ * How much further than usual the routing grid reaches past the cards, so
+ * that a table's links to itself can run outside one another on one side,
+ * labels and all, even at the edge of the picture: none unless some table
+ * has more than one. A multiple of 64 px (see `Grid`).
+ */
+export function loopsMargin(lines: readonly LayoutLine[]): number {
+  const byCard = new Map<number, number[]>();
+  for (const line of lines) {
+    if (!line.ports || line.from !== line.to) continue;
+    const width = Math.max(loopSize(line, false).out, tableRun(line, "from"), tableRun(line, "to")) + (line.label ? line.label.width + 2 * LABEL_MARGIN : 0);
+    byCard.set(line.from, [...(byCard.get(line.from) ?? []), width]);
+  }
+  const widest = Math.max(0, ...[...byCard.values()].filter((widths) => widths.length > 1).map((widths) => widths.reduce((sum, w) => sum + w, 0)));
+  return Math.ceil(widest / 64) * 64;
 }
 
 /**
  * The room to make for a loop with no place on any side of its `card`: a
- * band past the first side it's tried on, or past `only` when it can only
- * go there, as a table's link to itself, as wide as the loop runs out and
+ * band past the first side it's tried on, as wide as the loop runs out and
  * the clearance other cards keep, with a grid step to spare.
  */
-export function loopRoom(card: PlacedCard<LayoutCard>, line: LayoutLine, direction: "down" | "right", only?: Side): Room {
-  const side = only ?? LOOP_SIDES[direction][0]!;
+export function loopRoom(card: PlacedCard<LayoutCard>, line: LayoutLine, direction: "down" | "right"): Room {
+  const side = LOOP_SIDES[direction][0]!;
+  return sideRoom(card, side, loopSize(line, side === "top" || side === "bottom").out);
+}
+
+/** A band past `side` of `card`, room for a loop that runs `out` from it, and the clearance other cards keep, with a grid step to spare. */
+function sideRoom(card: PlacedCard<LayoutCard>, side: Side, out: number): Room {
   const level = side === "top" || side === "bottom";
-  const size = loopSize(line, level).out + 2 * CARD_CLEARANCE;
+  const size = out + 2 * CARD_CLEARANCE;
   const axis = level ? "y" : "x";
   const [start, length] = level ? [card.y, card.card.height] : [card.x, card.card.width];
   // Past the right or bottom, what starts beyond the card moves on; before the left or top, the card itself and what's after it.
@@ -110,11 +183,11 @@ export function loopRoom(card: PlacedCard<LayoutCard>, line: LayoutLine, directi
 /**
  * A loop out of `from` and back into `to`, on one side of a card, running
  * along it on the first grid line at least `out` from the card, and the
- * part of it on the grid, past the card's own clearance: none when that part
- * crosses a blocked point or another line, or runs along a stretch kept for
+ * part of it on the grid, past the card's own clearance; or what that part
+ * meets: a card or the grid's edge, or another line or a stretch kept for
  * lines in a lane other than `lane`.
  */
-function loopRoute(grid: Grid, from: Port, to: Port, out: number, lane: number): { route: Point[]; onGrid: Point[] } | undefined {
+function loopRoute(grid: Grid, from: Port, to: Port, out: number, lane: number): { route: Point[]; onGrid: Point[] } | "met a card" | "met a line" {
   const level = from.side === "top" || from.side === "bottom";
   const sign = from.side === "top" || from.side === "left" ? -1 : 1;
   const edge = level ? from.edge.y : from.edge.x;
@@ -136,7 +209,8 @@ function loopRoute(grid: Grid, from: Port, to: Port, out: number, lane: number):
     for (let s = 0; s <= length; s += grid.step) {
       const t = length === 0 ? 0 : s / length;
       const cell = grid.cellAt({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-      if (cell === undefined || grid.blocked[cell] || grid.level[cell] || grid.upright[cell] || !grid.inLane(cell, runsLevel, lane)) return undefined;
+      if (cell === undefined || grid.blocked[cell]) return "met a card";
+      if (grid.level[cell] || grid.upright[cell] || !grid.inLane(cell, runsLevel, lane)) return "met a line";
     }
   }
   return { route, onGrid: [clear[0]!, route[1]!, route[2]!, clear[1]!] };

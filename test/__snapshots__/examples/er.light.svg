@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="993" height="628" viewBox="0 0 993 628">
+<svg xmlns="http://www.w3.org/2000/svg" width="1528" height="537" viewBox="0 0 1528 537">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="993" height="628" fill="#f4f5f7"/>
-<rect width="993" height="628" fill="url(#structa-grid-light)"/>
+<rect width="1528" height="537" fill="#f4f5f7"/>
+<rect width="1528" height="537" fill="url(#structa-grid-light)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Town library</text>
 </g>
@@ -13,40 +13,40 @@
 </g>
 <g class="card" data-id="members" data-kind="table">
 <title>members</title>
-<rect class="outline" x="517" y="410" width="360" height="186" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="517.5" y1="454" x2="876.5" y2="454" stroke="#d1d9e0" stroke-width="1"/>
-<text x="697" y="437.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">members</text>
+<rect class="outline" x="1042" y="318.98" width="360" height="186" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="1042.5" y1="362.98" x2="1401.5" y2="362.98" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1222" y="346.43" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">members</text>
 <g class="more">
-<text x="555" y="581.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">… 3 more</text>
+<text x="1080" y="490.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">… 3 more</text>
 </g>
 <g class="row" data-id="id" data-kind="column">
 <title>PK id: uuid</title>
 <g class="symbol">
-<text x="531" y="477.32" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">PK</text>
+<text x="1056" y="386.3" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">PK</text>
 </g>
-<text x="555" y="477.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">id</text>
-<text x="658" y="477.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">uuid</text>
+<text x="1080" y="386.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">id</text>
+<text x="1183" y="386.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">uuid</text>
 </g>
 <g class="row" data-id="email" data-kind="column">
 <title>UQ email: text</title>
 <g class="symbol">
-<text x="531" y="503.32" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">UQ</text>
+<text x="1056" y="412.3" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">UQ</text>
 </g>
-<text x="555" y="503.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">email</text>
-<text x="658" y="503.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text</text>
+<text x="1080" y="412.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">email</text>
+<text x="1183" y="412.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text</text>
 </g>
 <g class="row" data-id="display_name" data-kind="column">
 <title>display_name: text</title>
-<text x="555" y="529.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">display_name</text>
-<text x="658" y="529.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text</text>
+<text x="1080" y="438.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">display_name</text>
+<text x="1183" y="438.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text</text>
 </g>
 <g class="row" data-id="referred_by" data-kind="column">
 <title>FK referred_by: uuid?</title>
 <g class="symbol">
-<text x="531" y="555.32" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">FK</text>
+<text x="1056" y="464.3" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">FK</text>
 </g>
-<text x="555" y="555.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">referred_by</text>
-<text x="658" y="555.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">uuid?</text>
+<text x="1080" y="464.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">referred_by</text>
+<text x="1183" y="464.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">uuid?</text>
 </g>
 </g>
 <g class="card" data-id="loans" data-kind="table">
@@ -91,27 +91,27 @@
 </g>
 <g class="card" data-id="books" data-kind="table">
 <title>books: Everything on the shelves that members can take home.</title>
-<rect class="outline" x="32" y="292" width="360" height="152" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.5" y1="354" x2="391.5" y2="354" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="319.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">books</text>
-<text x="212" y="338.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Everything on the shelves that members can take home.</text>
+<rect class="outline" x="959" y="110.98" width="360" height="152" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="959.5" y1="172.98" x2="1318.5" y2="172.98" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1139" y="138.43" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">books</text>
+<text x="1139" y="157.34" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Everything on the shelves that members can take home.</text>
 <g class="row" data-id="id" data-kind="column">
 <title>PK id: uuid</title>
 <g class="symbol">
-<text x="46" y="377.32" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">PK</text>
+<text x="973" y="196.3" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e">PK</text>
 </g>
-<text x="68" y="377.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">id</text>
-<text x="120" y="377.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">uuid</text>
+<text x="995" y="196.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">id</text>
+<text x="1047" y="196.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">uuid</text>
 </g>
 <g class="row" data-id="title" data-kind="column">
 <title>title: text</title>
-<text x="68" y="403.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">title</text>
-<text x="120" y="403.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text</text>
+<text x="995" y="222.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">title</text>
+<text x="1047" y="222.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text</text>
 </g>
 <g class="row" data-id="genre" data-kind="column">
 <title>genre: text?</title>
-<text x="68" y="429.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">genre</text>
-<text x="120" y="429.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text?</text>
+<text x="995" y="248.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">genre</text>
+<text x="1047" y="248.3" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">text?</text>
 </g>
 </g>
 <g class="card" data-id="damage-reports" data-kind="table">
@@ -140,36 +140,36 @@
 </g>
 <g class="line" data-id="edges[0]" data-kind="relationship" data-from="loans" data-to="members">
 <title>loans (zero-or-many) – members (one): borrowed by</title>
-<path d="M877 243 L908 243 Q916 243 916 251 L916 465 Q916 473 908 473 L877 473" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M877 243 L904 243 Q912 243 912 251 L912 373.98 Q912 381.98 920 381.98 L1042 381.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
 <path d="M877 236 L889 243 L877 250" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="898" cy="243" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
 </g>
 <g class="end" data-end="to" data-cardinality="one">
-<path d="M883 466 L883 480 M888 466 L888 480" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1036 388.98 L1036 374.98 M1031 388.98 L1031 374.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 </g>
 <g class="line" data-id="edges[1]" data-kind="relationship" data-from="loans" data-to="books">
 <title>loans (zero-or-many) – books (one)</title>
-<path d="M517 217 L428 217 Q420 217 420 225 L420 365 Q420 373 412 373 L392 373" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M877 217 L920 217 Q928 217 928 209 L928 199.98 Q928 191.98 936 191.98 L959 191.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
-<path d="M517 224 L505 217 L517 210" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="496" cy="217" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
+<path d="M877 210 L889 217 L877 224" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="898" cy="217" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
 </g>
 <g class="end" data-end="to" data-cardinality="one">
-<path d="M398 366 L398 380 M403 366 L403 380" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M953 198.98 L953 184.98 M948 198.98 L948 184.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 </g>
 <g class="line" data-id="edges[2]" data-kind="relationship" data-from="members" data-to="members">
 <title>members (zero-or-many) – members (zero-or-one): referred by</title>
-<path d="M517 551 L476 551 Q468 551 468 543 L468 481 Q468 473 476 473 L517 473" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1402 459.98 L1448 459.98 Q1456 459.98 1456 451.98 L1456 389.98 Q1456 381.98 1448 381.98 L1402 381.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
-<path d="M517 558 L505 551 L517 544" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="496" cy="551" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
+<path d="M1402 452.98 L1414 459.98 L1402 466.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="1423" cy="459.98" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
 </g>
 <g class="end" data-end="to" data-cardinality="zero-or-one">
-<path d="M511 480 L511 466" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="502" cy="473" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
+<path d="M1408 374.98 L1408 388.98" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="1417" cy="381.98" r="4" fill="#f4f5f7" stroke="#8c959f" stroke-width="1.5"/>
 </g>
 </g>
 <g class="line" data-id="edges[3]" data-kind="relationship" data-from="damage-reports" data-to="loans">
@@ -186,13 +186,13 @@
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>loans (zero-or-many) – members (one): borrowed by</title>
-<rect x="871.5" y="348" width="89" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="916" y="362.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">borrowed by</text>
+<rect x="867.5" y="349" width="89" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="912" y="363.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">borrowed by</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>members (zero-or-many) – members (zero-or-one): referred by</title>
-<rect x="428" y="502" width="80" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="468" y="516.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">referred by</text>
+<rect x="1416" y="410.98" width="80" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="1456" y="425.34" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">referred by</text>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>damage_reports (zero-or-many) – loans (one), not enforced: about</title>

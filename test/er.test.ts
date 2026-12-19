@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import type { Document, Element } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
-import { blends, packed } from "./helpers/compact";
+import { blends, crossingsBetween, packed } from "./helpers/compact";
 import { problems } from "./helpers/errors";
 import { HARD_RULES } from "./helpers/hard-rules";
 import { colourDifference, decodePng, pixel } from "./helpers/png";
@@ -157,14 +157,9 @@ describe("ER tables", () => {
     expect(numberAttr(type!, "x") + MONO_ADVANCE * size * type!.textContent!.length).toBeLessThan(box.x + box.width);
   });
 
-  it("lays tables in an area box out left to right by default, and top to bottom with direction down", async () => {
-    // Without area boxes, joined tables sit side by side whichever the direction: see the side rule.
-    const boxed = (fields: object = {}) => {
-      const input = allotments({ ...fields, groupAreas: true, areas: [{ id: "site", label: "Site" }] });
-      return { ...input, nodes: input.nodes.map((node) => ({ ...node, area: "site" })) };
-    };
-    const right = await svgDoc(boxed());
-    const down = await svgDoc(boxed({ direction: "down" }));
+  it("lays tables out left to right by default, and top to bottom with direction down", async () => {
+    const right = await svgDoc(allotments());
+    const down = await svgDoc(allotments({ direction: "down" }));
 
     const [plots, sites] = ["plots", "sites"].map((id) => outlineBox(cardById(right, id)));
     expect(sites!.x).toBeGreaterThanOrEqual(plots!.x + plots!.width);
@@ -1566,6 +1561,34 @@ function seedLibrary(direction?: "right" | "down", statuses = false) {
   };
 }
 
+/**
+ * The seed library, its gardeners each pointing at other gardeners: a
+ * mentor, a buddy and someone they cover for, the first `count` of them,
+ * all ending at the gardener's id. With `labelled`, each link to itself is
+ * labelled; with `statuses`, each is of a different status.
+ */
+function gardenersLinked(count: number, labelled: boolean, statuses: boolean): Json & { nodes: Json[]; edges: Json[] } {
+  const { nodes, edges, ...rest } = seedLibrary() as Json;
+  const loops = [
+    ["mentor_id", "mentored by", "new"],
+    ["buddy_id", "buddied with", "removed"],
+    ["covers_for", "covers for", "changed"],
+  ].slice(0, count);
+  const [gardeners, ...others] = nodes as Json[];
+  const columns = [...gardeners!.columns.filter(({ name }: Json) => name !== "mentor_id"), ...loops.map(([name]) => ({ name, type: "uuid", fk: true, nullable: true }))];
+  const links = loops.map(([column, label, status]) => ({
+    from: "gardeners",
+    to: "gardeners",
+    fromColumn: column,
+    toColumn: "id",
+    fromCardinality: "zero-or-many",
+    toCardinality: "zero-or-one",
+    ...(labelled ? { label } : {}),
+    ...(statuses ? { status } : {}),
+  }));
+  return { ...rest, nodes: [{ ...gardeners, columns }, ...others], edges: [...links, ...(edges as Json[]).filter(({ from, to }) => from !== to)] };
+}
+
 describe("the compact layout of tables", () => {
   it.each(["right", "down"] as const)(
     "ends every line that names a column at that column's row, on the side facing the other table, or one side for both when the tables sit one above the other, direction %s",
@@ -1638,6 +1661,62 @@ describe("the compact layout of tables", () => {
       expect(distanceToRoute({ x: label.x + label.width / 2, y: label.y + label.height / 2 }, route(self!.line))).toBeLessThanOrEqual(1);
     },
   );
+
+  it("keeps each table below the tables that point at it, packed, direction down", async () => {
+    // Plots, sheds, gates, ponds and huts belong to a site, and beds to a plot: ELK lays them out in a wide row.
+    const input = schema(
+      [
+        ["beds", "plots"],
+        ["plots", "sites"],
+        ["sheds", "sites"],
+        ["gates", "sites"],
+        ["ponds", "sites"],
+        ["huts", "sites"],
+      ],
+      { direction: "down" },
+    );
+    const doc = await packed(input);
+
+    for (const { from, to } of input.edges) {
+      const [a, b] = [outlineBox(cardById(doc, from)), outlineBox(cardById(doc, to))];
+      expect([from, to, b.y >= a.y + a.height]).toEqual([from, to, true]);
+    }
+  });
+
+  it.each([
+    ["two labelled links", 2, true, false],
+    ["two labelled links of different statuses", 2, true, true],
+    ["three links", 3, false, false],
+    ["three labelled links", 3, true, false],
+    ["three labelled links of different statuses", 3, true, true],
+  ] as const)("loops each of a table's links to itself out and back clear of the others: %s", async (_name, count, labelled, statuses) => {
+    const input = gardenersLinked(count, labelled, statuses);
+    const doc = await packed(input, fontsDoc);
+
+    for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc), hardRule.name).toEqual([]);
+    expect(blends(doc)).toEqual([]);
+    const loops = relationshipEnds(doc).filter(({ from, to }) => from === to);
+    expect(loops).toHaveLength(count);
+    const box = outlineBox(loops[0]!.from);
+    for (const { id, start, end, line } of loops) {
+      // Out of one side and back into it, each end at its own row, clear of the table all the way round.
+      const side = sideOf(start, loops[0]!.from);
+      expect([id, side, sideOf(end, loops[0]!.from)]).toEqual([id, expect.stringMatching(/^(left|right)$/), side]);
+      const along = alongRuns(route(line));
+      expect(along.filter((p) => p.x > box.x + 0.5 && p.x < box.x + box.width - 0.5 && p.y > box.y && p.y < box.y + box.height)).toEqual([]);
+      if (labelled) {
+        const label = labelBox(doc, id);
+        expect(distanceToRoute({ x: label.x + label.width / 2, y: label.y + label.height / 2 }, route(line)), id).toBeLessThanOrEqual(1);
+      }
+    }
+    for (const { id, end, column, at, row } of columnEnds(doc, input).filter(({ table }) => table === "gardeners")) {
+      expect([id, end, column, at.y >= row.top && at.y <= row.bottom]).toEqual([id, end, column, true]);
+    }
+    // No two of the table's loops cross: each runs inside or outside the others, or on another side.
+    for (const [k, a] of loops.entries()) {
+      for (const b of loops.slice(k + 1)) expect(crossingsBetween(route(a.line), route(b.line)), `${a.id} and ${b.id}`).toBe(0);
+    }
+  });
 
   it.each(["right", "down"] as const)("never runs lines of different statuses along one stretch, even into one column's row, direction %s", async (direction) => {
     const input = seedLibrary(direction, true);

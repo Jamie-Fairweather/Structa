@@ -58,6 +58,20 @@ export function sharedStretch(a: readonly Point[], b: readonly Point[]): number 
   return shared;
 }
 
+/** How many times two routes cross: a level run of one through an upright run of the other, not just touching it. */
+export function crossingsBetween(a: readonly Point[], b: readonly Point[]): number {
+  const inside = (v: number, from: number, to: number) => v > from + 0.5 && v < to - 0.5;
+  let count = 0;
+  for (const r of runsOf(a)) {
+    for (const s of runsOf(b)) {
+      if (r.level === s.level) continue;
+      const [level, upright] = r.level ? [r, s] : [s, r];
+      if (inside(upright.at, level.from, level.to) && inside(level.at, upright.from, upright.to)) count++;
+    }
+  }
+  return count;
+}
+
 /** Every two lines of different statuses in a picture, a line with none counted as unchanged, and how long a stretch they share. */
 export function blends(doc: Document): string[] {
   const drawn = lines(doc).map((line) => ({ id: line.getAttribute("data-id")!, status: line.getAttribute("data-status") ?? "unchanged", route: lineParts(line).route }));

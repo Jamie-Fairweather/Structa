@@ -76,7 +76,7 @@ export function freshStarts(fresh: Fresh): Spot[][] {
   }
   const widths = [...new Set(WIDTHS.map((share) => Math.max(widest, Math.round(Math.sqrt(room) * share))))];
   return widths.map((width) => {
-    const placed = layOut({ laid, order, earliest, neighbours, gaps, width, elkStart, elkWidth, weight: GROWTH * Math.max(1, fresh.links.length) });
+    const placed = layOut({ laid, order, earliest, rules: fresh.rules, neighbours, gaps, width, elkStart, elkWidth, weight: GROWTH * Math.max(1, fresh.links.length) });
     return placed.map((l, i) => {
       const spot = fresh.spots[i]!;
       const [x, y] = down ? [l.across, l.along] : [l.along, l.across];
@@ -117,6 +117,7 @@ interface LayOut {
   readonly laid: readonly Laid[];
   readonly order: readonly number[];
   readonly earliest: readonly number[];
+  readonly rules: readonly (readonly Rule[])[];
   readonly neighbours: readonly (readonly number[])[];
   readonly gaps: (a: number, b: number) => { along: number; across: number };
   readonly width: number;
@@ -126,7 +127,7 @@ interface LayOut {
 }
 
 /** The cards placed one at a time, in `order`, within `width` across the flow. */
-function layOut({ laid, order, earliest, neighbours, gaps, width, elkStart, elkWidth, weight }: LayOut): Laid[] {
+function layOut({ laid, order, earliest, rules, neighbours, gaps, width, elkStart, elkWidth, weight }: LayOut): Laid[] {
   const out: Laid[] = laid.map((l) => ({ ...l }));
   const placed: number[] = [];
   const isPlaced = new Uint8Array(laid.length);
@@ -136,6 +137,7 @@ function layOut({ laid, order, earliest, neighbours, gaps, width, elkStart, elkW
     const target = ((laid[c]!.across - elkStart + laid[c]!.acrossSize / 2) / Math.max(1, elkWidth)) * width;
     const most = Math.max(0, width - card.acrossSize);
     const joined = neighbours[c]!.filter((o) => isPlaced[o]);
+    const before = rules[c]!.filter(({ other, first }) => !first && isPlaced[other]);
     const anchors =
       placed.length <= MOST_ANCHORS
         ? placed
@@ -150,7 +152,7 @@ function layOut({ laid, order, earliest, neighbours, gaps, width, elkStart, elkW
     }
     let best: { cost: number; along: number; across: number } | undefined;
     for (const across of tries) {
-      const along = firstFree(out, placed, c, across, earliestAfter(out, c, earliest[c]!, joined, gaps), gaps);
+      const along = firstFree(out, placed, c, across, earliestAfter(out, c, earliest[c]!, joined, before, gaps), gaps);
       let cost = KEEP_ACROSS * Math.abs(across + card.acrossSize / 2 - target);
       for (const o of joined) cost += gapBetween(box(card, along, across), box(out[o]!, out[o]!.along, out[o]!.across));
       cost += weight * Math.max(0, along + card.alongSize - alongEnd);
@@ -165,9 +167,14 @@ function layOut({ laid, order, earliest, neighbours, gaps, width, elkStart, elkW
   return out;
 }
 
-/** How early card `c` may start: `from`, and its gap after each placed card it's joined to that ends before it starts. */
-function earliestAfter(out: readonly Laid[], c: number, from: number, joined: readonly number[], gaps: LayOut["gaps"]): number {
+/**
+ * How early card `c` may start: `from`, its gap after each placed card it's
+ * joined to that ends before it starts, and its gap after each placed card
+ * a kept line puts `before` it, wherever that card ended up.
+ */
+function earliestAfter(out: readonly Laid[], c: number, from: number, joined: readonly number[], before: readonly Rule[], gaps: LayOut["gaps"]): number {
   let at = from;
+  for (const { other, gap } of before) at = Math.max(at, out[other]!.along + out[other]!.alongSize + gap);
   for (const o of joined) {
     const other = out[o]!;
     // Only cards already before it along the flow push it on; others it may sit beside.

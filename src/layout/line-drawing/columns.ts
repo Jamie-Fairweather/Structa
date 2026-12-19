@@ -5,7 +5,8 @@
  * header. Which side follows the side rule (see `tables.ts`), from where
  * packing put the tables. A table's link to itself loops out of its right
  * side, or its left when fewer other lines end there between or level with
- * its two ends.
+ * its two ends, and never on a side where another of its loops would cross
+ * it, unless both have one (see `loopSides`).
  *
  * The ends on one side of one span are spread about its middle as ELK
  * spreads them (see `elk-stage/ports.ts`), in the order their lines head
@@ -15,7 +16,10 @@
  * each status there gets a point of its own, a little apart within the row.
  * Of the lines leaving one side all heading down, the higher ones run
  * further out before they turn, so they turn outside the lower ones and
- * don't cross them; and the same for lines heading up.
+ * don't cross them; and the same for lines heading up. A loop heads up or
+ * down the side, toward its other end, so its ends sit outside the ends of
+ * lines heading off less steeply; and of loops sharing a row, the longer
+ * one's end sits further from its other end, so it runs round the others.
  *
  * Lines run on the grid, so each point is routed on the grid line nearest
  * it, and once routed, each end's first run moves from that grid line to
@@ -80,12 +84,7 @@ export function tablePoints(cards: readonly PlacedCard<{ readonly width: number;
       { line: i, end: "to", card: line.to, span: line.ports.to, side: sides.to },
     ];
   });
-  for (const loop of ends.filter(({ line, end }) => end === "from" && lines[line]!.from === lines[line]!.to)) {
-    const other = ends.find(({ line, end }) => line === loop.line && end === "to")!;
-    const side = loopSide(loop, other, ends);
-    loop.side = side;
-    other.side = side;
-  }
+  loopSides(ends, lines);
 
   // The ends on one side of one span, spread about its middle in the order their lines head off.
   const spans = new Map<string, TableEnd[]>();
@@ -96,9 +95,11 @@ export function tablePoints(cards: readonly PlacedCard<{ readonly width: number;
   const points: Unplaced[] = [];
   for (const group of spans.values()) {
     const { card, side, span } = group[0]!;
+    // Of ends heading off alike, such as loops along the side, the one going further sits further from
+    // where it's going, so it runs round the others rather than across them.
     const headed = group
-      .map((end) => ({ end, heading: heading(end, ends, cards, lines) }))
-      .sort((a, b) => a.heading - b.heading || a.end.line - b.end.line || (a.end.end === "from" ? -1 : 1));
+      .map((end) => ({ end, heading: heading(end, ends, cards, lines), rise: otherY(end, ends, cards) - cards[card]!.y - middleOf(span) }))
+      .sort((a, b) => a.heading - b.heading || b.rise - a.rise || a.end.line - b.end.line || (a.end.end === "from" ? -1 : 1));
     // At a column's row, the ends of each status share one point, but a loop's ends keep their own.
     const shares = span.top === span.bottom;
     const members: TableEnd[][] = [];
@@ -164,15 +165,42 @@ function staggered(points: readonly OnGrid[], step: number): TablePoint[] {
 }
 
 /**
- * The side a table's link to itself loops out of: its right, unless more
- * of its other lines end between the loop's two ends there, or level with
- * either, than on its left.
+ * Gives each table's links to itself, among `ends`, the side they loop out
+ * of, shortest loop first: its right, unless more of its table's other
+ * lines, and of its loops given a side already, end between the loop's two
+ * ends there, or level with either, than on its left. Above all, a loop
+ * keeps off a side where a loop already there crosses it, one of its ends
+ * between the loop's ends and the other outside them; loops that only
+ * nest, one inside the other, may share a side.
  */
-function loopSide(from: TableEnd, to: TableEnd, ends: readonly TableEnd[]): "left" | "right" {
-  const [lo, hi] = [Math.min(middleOf(from.span), middleOf(to.span)), Math.max(middleOf(from.span), middleOf(to.span))];
-  const between = (side: "left" | "right") =>
-    ends.filter((end) => end.card === from.card && end.line !== from.line && end.side === side && middleOf(end.span) >= lo && middleOf(end.span) <= hi).length;
-  return between("right") <= between("left") ? "right" : "left";
+function loopSides(ends: readonly TableEnd[], lines: readonly LayoutLine[]): void {
+  const isLoop = (line: number) => lines[line]!.from === lines[line]!.to;
+  const loops = ends
+    .filter(({ line, end }) => end === "from" && isLoop(line))
+    .map((from) => {
+      const to = ends.find(({ line, end }) => line === from.line && end === "to")!;
+      const [a, b] = [middleOf(from.span), middleOf(to.span)];
+      return { from, to, lo: Math.min(a, b), hi: Math.max(a, b) };
+    })
+    .sort((a, b) => a.hi - a.lo - (b.hi - b.lo) || a.from.line - b.from.line);
+  const sided = new Set<number>();
+  for (const loop of loops) {
+    const { from, lo, hi } = loop;
+    const crosses = (side: "left" | "right") =>
+      loops.some(
+        (other) => sided.has(other.from.line) && other.from.card === from.card && other.from.side === side && ((other.lo < lo && lo < other.hi && other.hi < hi) || (lo < other.lo && other.lo < hi && hi < other.hi)),
+      );
+    const between = (side: "left" | "right") =>
+      ends.filter(
+        (end) =>
+          end.card === from.card && end.line !== from.line && (!isLoop(end.line) || sided.has(end.line)) && end.side === side && middleOf(end.span) >= lo && middleOf(end.span) <= hi,
+      ).length;
+    const cost = (side: "left" | "right") => (crosses(side) ? ends.length : 0) + between(side);
+    const side = cost("right") <= cost("left") ? "right" : "left";
+    loop.from.side = side;
+    loop.to.side = side;
+    sided.add(from.line);
+  }
 }
 
 function middleOf(span: PortSpan): number {
@@ -183,12 +211,13 @@ function middleOf(span: PortSpan): number {
  * Which way a line heads as it leaves its table's side: the angle from this
  * end toward its other end, measured outwards from the side, from straight
  * up (-π/2) to straight down (π/2), and on round for a line that doubles
- * back. A table's link to itself heads straight out.
+ * back. A table's link to itself heads straight up or down its side,
+ * toward its other end, or straight out when both its ends are at one row.
  */
 function heading(end: TableEnd, ends: readonly TableEnd[], cards: readonly PlacedCard<{ readonly width: number }>[], lines: readonly LayoutLine[]): number {
   const line = lines[end.line]!;
-  if (line.from === line.to) return 0;
   const other = ends.find((e) => e.line === end.line && e.end !== end.end)!;
+  if (line.from === line.to) return (Math.sign(middleOf(other.span) - middleOf(end.span)) * Math.PI) / 2;
   const point = ({ card, span, side }: TableEnd): Point => {
     const placed = cards[card]!;
     return { x: placed.x + (side === "right" ? placed.card.width : 0), y: placed.y + middleOf(span) };
@@ -229,12 +258,18 @@ function onGridLines(points: readonly Unplaced[], grid: Grid): OnGrid[] {
  * A route that runs straight across, or would step less than a grid step
  * on its way across, stays straight instead: its two points are less than
  * a step apart, so one end meets its row a few px off its middle, still
- * well within it. That's the end whose point fewer lines share, or else its
- * `to` end; when both points are shared, the route steps across halfway.
+ * well within it. That's its `to` end, or else its `from` end, when no
+ * other line shares that end's point and it comes no nearer another point
+ * on its side of its table than points of different statuses at one row
+ * keep apart, so their marks stay apart; when neither may move, the route
+ * steps across halfway.
  */
 export function onTheirRows(routes: Point[][], points: readonly TablePoint[]): void {
-  const exact = new Map<string, { y: number; shared: number }>();
-  for (const { y, members } of points) for (const { line, end } of members) exact.set(`${line} ${end}`, { y, shared: members.length });
+  const exact = new Map<string, { y: number; shared: number; point: TablePoint }>();
+  for (const point of points) for (const { line, end } of point.members) exact.set(`${line} ${end}`, { y: point.y, shared: point.members.length, point });
+  /** Whether the end at `point`, which no other line shares, may move to `y`. */
+  const movable = ({ point, shared }: { point: TablePoint; shared: number }, y: number) =>
+    shared === 1 && points.every((other) => other === point || other.card !== point.card || other.side !== point.side || Math.abs(other.y - y) >= STATUS_PITCH);
   routes.forEach((route, i) => {
     const [from, to] = [exact.get(`${i} from`), exact.get(`${i} to`)];
     if (from === undefined || to === undefined || route.length < 2) return;
@@ -246,8 +281,8 @@ export function onTheirRows(routes: Point[][], points: readonly TablePoint[]): v
       Math.abs(route[2]!.y - route[1]!.y) <= STRAIGHT &&
       Math.abs(from.y - to.y) < STRAIGHT;
     const across = last === 1 || step;
-    if (across && from.y !== to.y && (from.shared === 1 || to.shared === 1)) {
-      const y = to.shared === 1 ? from.y : to.y;
+    const y = from.y === to.y ? undefined : movable(to, from.y) ? from.y : movable(from, to.y) ? to.y : undefined;
+    if (across && y !== undefined) {
       routes[i] = [
         { x: route[0]!.x, y },
         { x: route[last]!.x, y },

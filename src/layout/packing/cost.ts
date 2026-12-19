@@ -1,14 +1,15 @@
 /**
  * What packing weighs a picture by: the gaps along lines between joined
  * cards, the picture's size and how far it is from a screen's shape, and
- * how often straight lines from card middle to card middle cross. Lower
- * is better. It's kept up to date as cards move, so trying a card at a spot
- * only weighs what moving that card changes.
+ * how often lines cross, run straight from card middle to card middle, or
+ * between tables, from row to row. Lower is better. It's kept up to date as
+ * cards move, so trying a card at a spot only weighs what moving that card
+ * changes.
  */
-import type { Box } from "../../geometry";
+import type { Box, Point } from "../../geometry";
 import { offShape } from "../geometry";
 import type { Frame } from "../model";
-import { sideGap } from "../tables";
+import { sideGap, sidesBetween } from "../tables";
 
 /** A card's box, where packing has moved it so far. */
 export interface Spot {
@@ -40,6 +41,12 @@ const SHAPE_WEIGHT = 0.15;
  */
 const CROSSING = 150;
 
+/** How far past the further of two tables, one above the other, packing reckons a line between them runs round. */
+const ROUND = 24;
+
+/** A straight run of a line, as packing reckons it. */
+type Run = readonly [Point, Point];
+
 /**
  * Where down its two tables a line between tables attaches, by its place in
  * the list of lines: from the top of its `from` table, and of its `to`
@@ -55,8 +62,9 @@ export type LinkRows = readonly (readonly [number, number] | undefined)[];
  * side with their rows level. The picture costs its width plus its height, and how far its
  * shape is from anything between square and 16:9 wide: taller than square,
  * or wider than 16:9, costs that much more. Both are of the whole picture,
- * drawn in its frame. Each two lines that would cross, run straight between
- * their cards' middles, cost CROSSING, when crossings are counted.
+ * drawn in its frame. Each two lines that would cross cost CROSSING, when
+ * crossings are counted: lines run straight between their cards' middles,
+ * and lines between tables as `runsOf` says.
  */
 export class PackingCost {
   /** Each card's lines, by their place in the list, and the card at each one's other end. */
@@ -90,7 +98,7 @@ export class PackingCost {
       this.gaps[k] = this.gapOf(k, spots[a]!, spots[b]!);
       this.lineGaps += this.gaps[k]!;
     });
-    this.crossings = counted ? countCrossings(spots, links) : 0;
+    this.crossings = counted ? this.countCrossings() : 0;
     const weight = Math.max(1, links.length);
     this.sizeWeight = SIZE_WEIGHT * weight;
     this.shapeWeight = SHAPE_WEIGHT * weight;
@@ -101,21 +109,23 @@ export class PackingCost {
     return this.lineGaps + this.ofBounds(boundsOf(this.spots)) + CROSSING * this.crossings;
   }
 
-  /** How many crossings card `c`'s lines make with other lines, with it at (`x`, `y`): none when they aren't counted. */
+  /** How many crossings card `c`'s lines make with other lines, and with each other, with it at (`x`, `y`): none when they aren't counted. */
   crossingsOf(c: number, x: number, y: number): number {
     if (!this.counted) return 0;
     const { spots, links } = this;
-    const spot = spots[c]!;
-    const mid = { x: x + spot.width / 2, y: y + spot.height / 2 };
-    const middles = spots.map(middle);
+    const moved = { ...spots[c]!, x, y };
+    const at = (i: number): Spot => (i === c ? moved : spots[i]!);
+    const own = this.byCard[c]!;
+    const ownRuns = own.map((k) => this.runsOf(k, at));
     let found = 0;
-    for (const other of this.partners[c]!) {
+    own.forEach((k, n) => {
       for (let m = 0; m < links.length; m++) {
-        const [p, q] = links[m]!;
-        if (p === c || q === c || p === other || q === other) continue;
-        if (crosses(mid, middles[other]!, middles[p]!, middles[q]!)) found++;
+        const mine = own.indexOf(m);
+        // Two of the card's own lines are counted once, from the first of them.
+        if (m === k || (mine >= 0 && mine < n) || !this.mayCross(k, m)) continue;
+        if (runsCross(ownRuns[n]!, mine >= 0 ? ownRuns[mine]! : this.runsOf(m, at))) found++;
       }
-    }
+    });
     return found;
   }
 
@@ -161,6 +171,56 @@ export class PackingCost {
       this.lineGaps += gap - this.gaps[k]!;
       this.gaps[k] = gap;
     }
+  }
+
+  /** How many pairs of lines cross, of those that may (see `mayCross`). */
+  private countCrossings(): number {
+    const at = (i: number) => this.spots[i]!;
+    const runs = this.links.map((_, k) => this.runsOf(k, at));
+    let found = 0;
+    for (let k = 0; k < runs.length; k++) for (let m = k + 1; m < runs.length; m++) if (this.mayCross(k, m) && runsCross(runs[k]!, runs[m]!)) found++;
+    return found;
+  }
+
+  /**
+   * Whether lines `k` and `m` are weighed for crossing: when they share no
+   * card, or, both between tables, when they may leave a table they share
+   * at different rows. Others meet at their card's middle, and never cross.
+   */
+  private mayCross(k: number, m: number): boolean {
+    const [a, b] = this.links[k]!;
+    const [c, d] = this.links[m]!;
+    if (a !== c && a !== d && b !== c && b !== d) return true;
+    return this.rows[k] !== undefined && this.rows[m] !== undefined;
+  }
+
+  /**
+   * The runs packing reckons line `k` takes, each card where `at` says:
+   * straight between its cards' middles, or for a line between tables, much
+   * as line drawing runs it, from one's row to the other's at right angles:
+   * out of the sides facing each other, across to the middle of the gap,
+   * up or down and on across; or when the tables overlap across, out of one
+   * side of both, past the further one and round.
+   */
+  private runsOf(k: number, at: (card: number) => Spot): Run[] {
+    const [a, b] = this.links[k]!;
+    const [from, to] = [at(a), at(b)];
+    const rows = this.rows[k];
+    if (!rows) return [[middle(from), middle(to)]];
+    const sides = sidesBetween(from, to);
+    const start = { x: sides.from === "right" ? from.x + from.width : from.x, y: from.y + rows[0] };
+    const end = { x: sides.to === "right" ? to.x + to.width : to.x, y: to.y + rows[1] };
+    const x =
+      sides.from !== sides.to ? (start.x + end.x) / 2 : sides.from === "right" ? Math.max(start.x, end.x) + ROUND : Math.min(start.x, end.x) - ROUND;
+    const [out, back] = [
+      { x, y: start.y },
+      { x, y: end.y },
+    ];
+    return [
+      [start, out],
+      [out, back],
+      [back, end],
+    ];
   }
 
   /** What line `k`, between cards at `a` and `b`, costs: the gap between them, or for a line between tables, how far it runs. */
@@ -215,16 +275,8 @@ function crosses(a: { x: number; y: number }, b: { x: number; y: number }, c: { 
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
-/** How many pairs of lines with no card in common cross, run straight between their cards' middles. */
-function countCrossings(spots: readonly Spot[], links: readonly (readonly [number, number])[]): number {
-  let found = 0;
-  for (let i = 0; i < links.length; i++) {
-    const [a, b] = links[i]!;
-    for (let j = i + 1; j < links.length; j++) {
-      const [c, d] = links[j]!;
-      if (a === c || a === d || b === c || b === d) continue;
-      if (crosses(middle(spots[a]!), middle(spots[b]!), middle(spots[c]!), middle(spots[d]!))) found++;
-    }
-  }
-  return found;
+/** Whether any run of one line crosses any run of another. */
+function runsCross(a: readonly Run[], b: readonly Run[]): boolean {
+  for (const [p, q] of a) for (const [r, t] of b) if (crosses(p, q, r, t)) return true;
+  return false;
 }

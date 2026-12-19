@@ -27,13 +27,12 @@ export interface ReadingOrder {
  * or before it for a line laid out `to` first. A line ELK turned round to
  * break a loop runs back against the flow, and a free line, such as an
  * association, says nothing about where its cards go: both may go any way,
- * and so may a line from a card to itself, and a line between tables, which
- * attaches at their sides wherever they are (see `line-drawing/columns.ts`).
+ * and so may a line from a card to itself.
  */
 export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction): ReadingOrder {
   const { cards } = scene;
   const kept = scene.lines.map(({ line }): Ordered | undefined => {
-    if (line.free || line.ports || line.from === line.to) return undefined;
+    if (line.free || line.from === line.to) return undefined;
     const [first, then] = line.toFirst ? [line.to, line.from] : [line.from, line.to];
     const [a, b] = [alongFlow(boxOf(cards[first]!), direction), alongFlow(boxOf(cards[then]!), direction)];
     return a.end <= b.start ? { first, then } : undefined;

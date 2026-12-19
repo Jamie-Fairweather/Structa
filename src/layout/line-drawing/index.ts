@@ -28,7 +28,7 @@ import { onTheirRows } from "./columns";
 import { Grid, laneOf } from "./grid";
 import { nudge, type EndRuns } from "./nudge";
 import { placeLabels } from "./labels";
-import { loopRoom, routeLoop } from "./loops";
+import { loopRoom, loopsMargin, routeLoop, routeTableLoop, type TableLoop } from "./loops";
 import { Searcher, type Terminal, type Window } from "./search";
 import { Trees } from "./trees";
 
@@ -67,7 +67,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
   quick = false,
 ): Drawn<C, L> {
   const boxes = cards.map(boxOf);
-  const grid = new Grid(boxes);
+  const grid = new Grid(boxes, loopsMargin(lines));
   const ends = new LineEnds(grid, cards, lines, order);
   const searcher = new Searcher(grid, quick);
   const trees = new Trees(grid);
@@ -83,10 +83,23 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine>(
     grid.holdLane(cells, level, laneOf(lines[line]!.status));
   }
 
-  for (const [i, line] of lines.entries()) {
-    if (line.from !== line.to) continue;
+  // A table's links to itself go shortest first, so each runs round the ones already there.
+  const tableLoops: TableLoop[] = [];
+  const spanOf = (i: number) => Math.abs((ends.groupOf(i, "from")?.port.at ?? 0) - (ends.groupOf(i, "to")?.port.at ?? 0));
+  const loops = lines
+    .map((line, i) => ({ line, i }))
+    .filter(({ line }) => line.from === line.to)
+    .sort((a, b) => (a.line.ports ? spanOf(a.i) : 0) - (b.line.ports ? spanOf(b.i) : 0) || a.i - b.i);
+  for (const { line, i } of loops) {
+    if (line.ports) {
+      const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops);
+      if (loop.kind === "failed") return loop;
+      if (loop.kind === "room") return { kind: "room", rooms: [loop.room] };
+      routes[i] = loop.route;
+      continue;
+    }
     const route = routeLoop(grid, ends, line, i, order.direction);
-    if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction, ends.groupOf(i, "from")?.port.side)] };
+    if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction)] };
     routes[i] = route;
   }
   const middle = (card: number) => ({ x: cards[card]!.x + cards[card]!.card.width / 2, y: cards[card]!.y + cards[card]!.card.height / 2 });
