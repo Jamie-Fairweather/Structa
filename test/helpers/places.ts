@@ -142,3 +142,22 @@ export function allPlaceBreaches(doc: Document, input: { readonly nodes: readonl
     return Object.entries(place).flatMap(([side, of]) => nextToBreaches(doc, node.id, side as Side, of as string, near));
   });
 }
+
+/** A node of a diagram the placement tests draw, with its "place", if any, and anything else it has. */
+export type Node = { readonly id: string; readonly place?: unknown; readonly area?: string } & Record<string, unknown>;
+export type Diagram = { readonly type: string; readonly nodes: readonly Node[]; readonly edges: readonly object[] } & Record<string, unknown>;
+
+/** An architecture diagram of `nodes` and `edges`, with anything else it has, such as its direction or areas. */
+export function services(nodes: readonly Node[], edges: readonly object[] = [], more: object = {}): Diagram {
+  return { type: "architecture", nodes, edges, ...more };
+}
+
+/** A service called `id`, with anything more it has. */
+export function service(id: string, more: object = {}): Node {
+  return { id, label: id, kind: "service", ...more };
+}
+
+/** `input` with no "place" on any node. */
+export function unplaced(input: Diagram): Diagram {
+  return { ...input, nodes: input.nodes.map(({ place: _, ...node }) => node as Node) };
+}

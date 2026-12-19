@@ -77,7 +77,7 @@ export function noteOwners(cards: readonly Pick<LayoutCard, "note">[], lines: re
  * first and the one after it: none for a line that may go any way, as
  * `readingOrder` takes them.
  */
-function orderedLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): ({ first: number; then: number } | undefined)[] {
+export function orderedLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): ({ first: number; then: number } | undefined)[] {
   return lines.map((line) => {
     if (line.free || line.from === line.to || cards[line.from]!.note || cards[line.to]!.note) return undefined;
     return line.toFirst ? { first: line.to, then: line.from } : { first: line.from, then: line.to };

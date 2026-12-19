@@ -21,7 +21,7 @@ import { noteBlocks } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
 import type { LayoutProfile } from "./profiles";
-import { readingOrder, type ReadingOrder } from "./reading-order";
+import { inOrder, readingOrder, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
 import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
 /** The most times line drawing may ask for room for loops and labels before the arrangement is given up on. */
@@ -92,6 +92,15 @@ interface Drawer<L, A extends LayoutArea> {
   readonly far: readonly ("x" | "y" | undefined)[];
   /** By each card's place in the list, the block of cards next to each other it moves with, by its root: none for a card next to no other. */
   readonly together: readonly (number | undefined)[];
+  /**
+   * The lines ELK ran with the flow that close no loop and have a card in a
+   * block of cards next to each other at either end (see `steadyLines`):
+   * every drawing keeps them in order, or isn't kept, so the worst hints
+   * that validation lets through can do is fail the layout. Those are the
+   * lines that moving cards next to each other can turn round; the others
+   * keep whatever order packing gives them, as without the hints.
+   */
+  readonly steady: readonly Ordered[];
 }
 
 /** Whether every placement hint holds in a picture: at the edges, and next to other cards. */
@@ -193,6 +202,11 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
     hinted,
     far,
     together,
+    steady: steadyLines(
+      arranged.cards.map(({ card }) => card),
+      lines,
+      order,
+    ).filter(({ first, then }) => together[first] !== undefined || together[then] !== undefined),
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
   const elkBreaks = hinted && !allHintsHold(arranged);
@@ -239,7 +253,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const chosen = own && (!best || better(own, best)) ? own : best;
   if (!chosen) {
     // Every arrangement that keeps the hints failed to draw: no picture can be given that keeps them.
-    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another" }]);
+    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
     return arranged;
   }
   return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;
@@ -289,11 +303,12 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  * `cross`, with room made across the picture wherever a loop or a label
  * has nowhere to go, as often as it takes up to MOST_ROUNDS: none when they
  * can't all be drawn, when the area boxes round the cards would overlap, or
- * when the picture would break a placement hint.
+ * when the picture would break a placement hint, or with cards placed next
+ * to others, the order of a line along the flow (see `steady`).
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
-  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together }: Drawer<L, A>,
+  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady }: Drawer<L, A>,
   cross: number,
 ): Drawing<C, L, A> | undefined {
   let placed = cards;
@@ -307,7 +322,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     const drawn = drawLines(placed, lines, order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
-      if (hinted && !allHintsHold(scene)) return undefined;
+      if (hinted && !(allHintsHold(scene) && inOrder(scene, steady, order.direction))) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
     if (drawn.kind === "failed") return undefined;

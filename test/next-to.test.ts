@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "../src/index";
-import { packed, type Direction } from "./helpers/compact";
+import { before, packed, type Direction } from "./helpers/compact";
 import { problems, rejection } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
-import { allPlaceBreaches, nextToBreaches, type Side } from "./helpers/places";
+import { allPlaceBreaches, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
 import { svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -15,9 +15,6 @@ vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/
  * overlapping across it, with nothing between them. Hints that can't hold
  * are refused, naming the cards and how to fix them.
  */
-
-type Node = { readonly id: string; readonly place?: unknown; readonly area?: string } & Record<string, unknown>;
-type Diagram = { readonly type: string; readonly nodes: readonly Node[]; readonly edges: readonly object[] } & Record<string, unknown>;
 
 /**
  * The sides a diagram's hints use, going `direction`: `along` puts a card
@@ -158,9 +155,20 @@ function allotments(direction: Direction, groupAreas: boolean): Diagram {
   };
 }
 
-/** `input` with no "place" on any node. */
-function unplaced(input: Diagram): Diagram {
-  return { ...input, nodes: input.nodes.map(({ place: _, ...node }) => node as Node) };
+/**
+ * The lines of `input` that keep their cards in order along the flow, each
+ * as its two cards, the first first: in a class diagram the inherits and
+ * implements lines, parent first, and in the others every line but the
+ * pond cleaning's loop back from the water check to the scrubbing. With
+ * area boxes, the line from the water check to closing the gate, placed
+ * at the end in the gate's box, is left out too: the layout of edge hints
+ * in area boxes runs it back with no card placed next to another at all.
+ */
+function forward(input: Diagram): (readonly [string, string])[] {
+  const edges = input.edges as readonly { from: string; to: string; kind?: string }[];
+  if (input.type === "class") return edges.flatMap(({ from, to, kind }) => (kind === "inherits" || kind === "implements" ? [[to, from] as const] : []));
+  const back = (from: string, to: string) => (from === "clear" && to === "scrub") || (input.groupAreas === true && from === "clear" && to === "close");
+  return edges.flatMap(({ from, to }) => (back(from, to) ? [] : [[from, to] as const]));
 }
 
 const DIAGRAMS = { architecture: seedLibrary, class: gardenShed, flow: pondCleaning, er: allotments };
@@ -196,6 +204,7 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's cards placed next to oth
     expect(input.nodes.some((node) => typeof node.place === "string"), "an edge hint beside them").toBe(true);
     expect(allPlaceBreaches(doc, input)).toEqual([]);
     for (const rule of HARD_RULES) expect(rule.breaches(doc), rule.name).toEqual([]);
+    for (const [first, then] of forward(input)) expect(before(doc, first, then, direction), `${first} before ${then}`).toBe(true);
   });
 
   it.each(["down", "right"] as const)("sit elsewhere without their hints, going %s, so the hints moved them", async (direction) => {
@@ -205,16 +214,6 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's cards placed next to oth
   });
 });
 
-/** A bike hire's services, `nodes` and `edges` with anything else the diagram has. */
-function hire(nodes: readonly Node[], edges: readonly object[] = [], more: object = {}): Diagram {
-  return { type: "architecture", nodes, edges, ...more };
-}
-
-/** A service called `id`, with anything more it has. */
-function service(id: string, more: object = {}): Node {
-  return { id, label: id, kind: "service", ...more };
-}
-
 /** The usual gap between two cards, measured between their outlines. */
 const USUAL_GAP = 56;
 
@@ -223,14 +222,14 @@ const line = (from: string, to: string) => ({ from, to });
 
 describe("a card's hint to sit next to another", () => {
   it("is refused when it names no card, or the card itself", async () => {
-    expect(await problems(hire([service("dock"), service("app", { place: { below: "depot" } }), service("rides", { place: { right: "rides" } })]))).toEqual([
+    expect(await problems(services([service("dock"), service("app", { place: { below: "depot" } }), service("rides", { place: { right: "rides" } })]))).toEqual([
       { path: "nodes[1].place.below", message: 'no node with id "depot"', hint: "use the id of one of the nodes" },
       { path: "nodes[2].place", message: 'can\'t put "rides" right of itself', hint: 'name another card, or remove "place"' },
     ]);
   });
 
   it("is refused with no side, two sides, another field, or something that isn't an id", async () => {
-    const input = hire([
+    const input = services([
       service("dock"),
       service("app", { place: {} }),
       service("rides", { place: { above: "dock", left: "dock" } }),
@@ -250,8 +249,8 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("is refused when the lines put the two cards the other way round along the flow, directly or through other cards", async () => {
-    const direct = hire([service("dock"), service("app", { place: { above: "dock" } })], [line("dock", "app")]);
-    const through = hire([service("dock"), service("rides"), service("app", { place: { above: "dock" } })], [line("dock", "rides"), line("rides", "app")]);
+    const direct = services([service("dock"), service("app", { place: { above: "dock" } })], [line("dock", "app")]);
+    const through = services([service("dock"), service("rides"), service("app", { place: { above: "dock" } })], [line("dock", "rides"), line("rides", "app")]);
 
     expect(await problems(direct)).toEqual([
       { path: "nodes[1].place", message: 'can\'t put "app" above "dock": edges[0] puts "dock" above "app"', hint: 'remove "place": lines along the flow keep their order, so "dock" stays above "app"' },
@@ -266,7 +265,7 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("is refused when the lines lead from one card through another to the second, which would have to sit between them", async () => {
-    const input = hire([service("dock"), service("rides"), service("app", { place: { below: "dock" } })], [line("dock", "rides"), line("rides", "app")]);
+    const input = services([service("dock"), service("rides"), service("app", { place: { below: "dock" } })], [line("dock", "rides"), line("rides", "app")]);
 
     expect(await problems(input)).toEqual([
       { path: "nodes[2].place", message: 'can\'t put "app" below "dock": "rides" comes between them along the lines, through edges[0] and edges[1]', hint: 'put "app" below "rides" instead, or remove "place"' },
@@ -274,7 +273,7 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("is refused across the flow when the lines put one card before the other, going down and going right", async () => {
-    const input = (direction: Direction, side: Side) => hire([service("dock"), service("app", { place: { [side]: "dock" } })], [line("dock", "app")], { direction });
+    const input = (direction: Direction, side: Side) => services([service("dock"), service("app", { place: { [side]: "dock" } })], [line("dock", "app")], { direction });
 
     expect(await problems(input("down", "right"))).toEqual([
       { path: "nodes[1].place", message: 'can\'t put "app" right of "dock": edges[0] puts "dock" above "app", so they can\'t sit side by side', hint: 'put "app" below "dock" instead: lines along the flow keep their order' },
@@ -284,8 +283,102 @@ describe("a card's hint to sit next to another", () => {
     ]);
   });
 
+  it("is refused when the lines and the hints before it put the two cards out of line, through the cards next to them", async () => {
+    // Each hint holds against the lines on its own, but not with another hint.
+    const besideTheFirst = services([service("dock"), service("app", { place: { below: "dock" } }), service("rides", { place: { right: "dock" } })], [line("app", "rides")]);
+    const besideTheSecond = services([service("dock"), service("app", { place: { below: "dock" } }), service("rides", { place: { right: "app" } })], [line("rides", "dock")]);
+
+    expect(await problems(besideTheFirst)).toEqual([
+      {
+        path: "nodes[2].place",
+        message: 'can\'t put "rides" right of "dock": the lines and hints already put "rides" below "dock": "app" is below "dock" and edges[0] puts "app" above "rides"',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+    expect(await problems(besideTheSecond)).toEqual([
+      {
+        path: "nodes[2].place",
+        message: 'can\'t put "rides" right of "app": the lines and hints already put "rides" above "app": edges[0] puts "rides" above "dock" and "app" is below "dock"',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+  });
+
+  it("is refused when it and a hint between two other cards can't both hold beside the lines, going down and going right", async () => {
+    // Going down, "dock" sits beside "app" and "bikes" beside "rides", but the lines lead from "dock" to "rides" and from "bikes" through "tills" to "app".
+    const twoPairs = services(
+      [service("dock", { place: { right: "app" } }), service("rides"), service("bikes", { place: { right: "rides" } }), service("tills"), service("app")],
+      [line("dock", "rides"), line("bikes", "tills"), line("tills", "app")],
+    );
+    const goingRight = services([service("dock", { place: { left: "rides" } }), service("rides"), service("app", { place: { above: "dock" } })], [line("rides", "app")], { direction: "right" });
+
+    expect(await problems(twoPairs)).toEqual([
+      {
+        path: "nodes[2].place",
+        message:
+          'can\'t put "bikes" right of "rides": the lines and hints already put "bikes" above "rides": edges[1] puts "bikes" above "tills", edges[2] puts "tills" above "app", "dock" is right of "app" and edges[0] puts "dock" above "rides"',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+    expect(await problems(goingRight)).toEqual([
+      {
+        path: "nodes[2].place",
+        message: 'can\'t put "app" above "dock": the lines and hints already put "app" right of "dock": "dock" is left of "rides" and edges[0] puts "rides" left of "app"',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+  });
+
+  it("is refused when the lines and the other hints put a card between two cards next to each other along the flow", async () => {
+    const input = services(
+      [service("dock"), service("rides"), service("bikes", { place: { right: "rides" } }), service("app", { place: { above: "rides" } }), service("tills", { place: { below: "dock" } })],
+      [line("dock", "app"), line("bikes", "tills")],
+    );
+
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[4].place",
+        message:
+          'can\'t put "tills" below "dock": the lines and hints already put "tills" more than one card below "dock": edges[0] puts "dock" above "app", "app" is above "rides", "bikes" is right of "rides" and edges[1] puts "bikes" above "tills"',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+  });
+
+  it("is refused beside a card placed at the end of the flow with a line out of it, or at the start with a line into it", async () => {
+    const atBottom = services([service("dock", { place: "bottom" }), service("app", { place: { right: "dock" } }), service("rides")], [line("app", "rides")]);
+    const atTop = services([service("dock", { place: "top" }), service("app", { place: { right: "dock" } }), service("rides")], [line("rides", "app")]);
+
+    expect(await problems(atBottom)).toEqual([
+      {
+        path: "nodes[1].place",
+        message: 'can\'t put "app" right of "dock": the lines and hints already put "app" above "dock": edges[0] puts "app" above "rides" and "dock" is placed at the bottom',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+    expect(await problems(atTop)).toEqual([
+      {
+        path: "nodes[1].place",
+        message: 'can\'t put "app" right of "dock": the lines and hints already put "app" below "dock": "dock" is placed at the top and edges[0] puts "rides" above "app"',
+        hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+      },
+    ]);
+  });
+
+  it("holds beside a card placed at the end of its area's box with a line out to a card in another box, in order", async () => {
+    const input = services(
+      [service("dock", { area: "street", place: "bottom" }), service("app", { area: "street", place: { right: "dock" } }), service("rides", { area: "office" })],
+      [line("app", "rides")],
+      { groupAreas: true, areas: [{ id: "street", label: "Street" }, { id: "office", label: "Office" }] },
+    );
+    const doc = await hardRulesDoc(input);
+
+    expect(allPlaceBreaches(doc, input)).toEqual([]);
+    expect(before(doc, "app", "rides", "down")).toBe(true);
+  });
+
   it("keeps the two cards the usual gap apart, wider for a label on a line between them", async () => {
-    const input = (label?: string) => hire([service("dock"), service("rides"), service("app", { place: { below: "dock" } })], [line("rides", "dock"), { ...line("dock", "app"), ...(label ? { label } : {}) }]);
+    const input = (label?: string) => services([service("dock"), service("rides"), service("app", { place: { below: "dock" } })], [line("rides", "dock"), { ...line("dock", "app"), ...(label ? { label } : {}) }]);
     const plain = await hardRulesDoc(input());
     const labelled = await hardRulesDoc(input("unlock a bike for the rider"));
 
@@ -295,7 +388,7 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("holds against lines round a loop, which may run back", async () => {
-    const input = hire([service("dock"), service("app", { place: { above: "dock" } })], [line("dock", "app"), line("app", "dock")]);
+    const input = services([service("dock"), service("app", { place: { above: "dock" } })], [line("dock", "app"), line("app", "dock")]);
 
     expect(nextToBreaches(await hardRulesDoc(input), "app", "above", "dock")).toEqual([]);
   });
@@ -310,8 +403,8 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("is refused when another hint already holds that side of either card", async () => {
-    const same = hire([service("dock"), service("app", { place: { below: "dock" } }), service("rides", { place: { below: "dock" } })]);
-    const opposite = hire([service("dock"), service("rides", { place: { below: "app" } }), service("app", { place: { above: "dock" } })]);
+    const same = services([service("dock"), service("app", { place: { below: "dock" } }), service("rides", { place: { below: "dock" } })]);
+    const opposite = services([service("dock"), service("rides", { place: { below: "app" } }), service("app", { place: { above: "dock" } })]);
 
     expect(await problems(same)).toEqual([
       { path: "nodes[2].place", message: 'can\'t put "rides" below "dock": "app" is already below "dock"', hint: 'put "rides" below "app" instead, or on another side of "dock"' },
@@ -322,8 +415,8 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("is refused when the hints go round in a loop, once, at the loop's first card", async () => {
-    const two = hire([service("dock", { place: { below: "app" } }), service("app", { place: { below: "dock" } })]);
-    const three = hire([service("dock", { place: { left: "app" } }), service("app", { place: { left: "rides" } }), service("rides", { place: { left: "dock" } })]);
+    const two = services([service("dock", { place: { below: "app" } }), service("app", { place: { below: "dock" } })]);
+    const three = services([service("dock", { place: { left: "app" } }), service("app", { place: { left: "rides" } }), service("rides", { place: { left: "dock" } })]);
 
     expect(await problems(two)).toEqual([
       { path: "nodes[0].place", message: 'can\'t put "dock" below "app": the hints go round in a loop: "dock" is below "app", "app" is below "dock"', hint: 'remove "place" from one of them' },
@@ -338,7 +431,7 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("is refused past a card placed at an edge, directly or next to a card next to it", async () => {
-    const input = hire([service("dock", { place: "bottom" }), service("app", { place: { below: "dock" } }), service("rides", { place: { right: "dock" } }), service("bikes", { place: { below: "rides" } })]);
+    const input = services([service("dock", { place: "bottom" }), service("app", { place: { below: "dock" } }), service("rides", { place: { right: "dock" } }), service("bikes", { place: { below: "rides" } })]);
 
     expect(await problems(input)).toEqual([
       { path: "nodes[1].place", message: 'can\'t put "app" below "dock": "dock" is placed at the bottom, so no card next to it can go further that way', hint: 'put "app" on another side of "dock", or remove "place" from "dock"' },
@@ -352,7 +445,7 @@ describe("a card's hint to sit next to another", () => {
 
   it("is refused with groupAreas between cards in different area boxes, but holds with areas as tags", async () => {
     const input = (groupAreas: boolean) =>
-      hire([service("dock", { area: "street" }), service("app", { area: "office", place: { right: "dock" } })], [], { groupAreas, areas: [{ id: "street", label: "Street" }, { id: "office", label: "Office" }] });
+      services([service("dock", { area: "street" }), service("app", { area: "office", place: { right: "dock" } })], [], { groupAreas, areas: [{ id: "street", label: "Street" }, { id: "office", label: "Office" }] });
 
     expect(await problems(input(true))).toEqual([
       { path: "nodes[1].place", message: 'can\'t put "app" right of "dock": with groupAreas they\'re in different boxes: "app" is in the area "office", "dock" in the area "street"', hint: 'put them in the same area, or remove "place"' },
@@ -379,7 +472,7 @@ describe("a card's hint to sit next to another", () => {
   });
 
   it("reports every problem at once", async () => {
-    const input = hire(
+    const input = services(
       [
         service("dock", { place: { below: "depot" } }),
         service("app", { place: { right: "app" } }),
@@ -395,7 +488,7 @@ describe("a card's hint to sit next to another", () => {
 
   it("fails the layout, naming the card, when the cards next to the same cards leave it no room", async () => {
     // "bikes" right of "app" and "tills" below "rides" would both sit below and right of "dock".
-    const input = hire([
+    const input = services([
       service("dock"),
       service("app", { place: { below: "dock" } }),
       service("rides", { place: { right: "dock" } }),

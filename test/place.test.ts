@@ -3,7 +3,7 @@ import { packed, type Direction } from "./helpers/compact";
 import { elkLayers } from "./helpers/elk";
 import { problems } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
-import { allPlaceBreaches, placeBreaches } from "./helpers/places";
+import { allPlaceBreaches, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
 import { cardById, outlineBox, svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -15,9 +15,6 @@ vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/
  * other card and box in its own area's box. Lines along the flow still keep
  * their cards in order, so a hint that can't hold beside them is refused.
  */
-
-type Node = { readonly id: string; readonly place?: string; readonly area?: string } & Record<string, unknown>;
-type Diagram = { readonly type: string; readonly nodes: readonly Node[]; readonly edges: readonly object[] } & Record<string, unknown>;
 
 /** A bike hire's system: an app and the hire API, the services behind it, and the docks in the street. */
 function bikeHire(direction: Direction, groupAreas: boolean): Diagram {
@@ -161,11 +158,6 @@ function lending(direction: Direction, groupAreas: boolean): Diagram {
   };
 }
 
-/** `input` with no "place" on any node. */
-function unplaced(input: Diagram): Diagram {
-  return { ...input, nodes: input.nodes.map(({ place: _, ...node }) => node as Node) };
-}
-
 const DIAGRAMS = { architecture: bikeHire, class: library, flow: gardenDay, er: lending };
 const WAYS = (["down", "right"] as const).flatMap((direction) => [false, true].map((groupAreas) => ({ direction, groupAreas, boxes: groupAreas ? "boxes" : "tags" })));
 
@@ -194,40 +186,29 @@ describe.each(Object.entries(DIAGRAMS))("a %s diagram's placed cards", (type, di
   });
 });
 
-
-/** A garden shop's services, `nodes` and `edges` with anything else the diagram has. */
-function shop(nodes: readonly Node[], edges: readonly object[], more: object = {}): Diagram {
-  return { type: "architecture", nodes, edges, ...more };
-}
-
-/** A service called `id`, with anything more it has. */
-function service(id: string, more: object = {}): Node {
-  return { id, label: id, kind: "service", ...more };
-}
-
 const SHOP_AREAS = { areas: [{ id: "shop", label: "Shop" }] };
 
 describe("a placed card's hint", () => {
   it.each(["middle", "Top", 1])("is refused when it isn't an edge: %j", async (place) => {
-    expect(await problems(shop([service("till", { place })], []))).toEqual([
+    expect(await problems(services([service("till", { place })], []))).toEqual([
       { path: "nodes[0].place", message: `${JSON.stringify(place)} is not a valid place`, hint: 'use "top", "bottom", "left" or "right", or {"below": "<id>"} to put it next to another card' },
     ]);
   });
 
   it("is refused going down at the top of a card a line comes into, since the line keeps its cards in order", async () => {
-    expect(await problems(shop([service("gate"), service("till", { place: "top" })], [{ from: "gate", to: "till" }]))).toEqual([
+    expect(await problems(services([service("gate"), service("till", { place: "top" })], [{ from: "gate", to: "till" }]))).toEqual([
       { path: "nodes[1].place", message: 'can\'t put "till" at the top: edges[0] puts "gate" above it', hint: 'remove "place": lines along the flow keep their order, so "gate" stays above "till"' },
     ]);
   });
 
   it("is refused going down at the bottom of a card a line leaves", async () => {
-    expect(await problems(shop([service("gate", { place: "bottom" }), service("till")], [{ from: "gate", to: "till" }]))).toEqual([
+    expect(await problems(services([service("gate", { place: "bottom" }), service("till")], [{ from: "gate", to: "till" }]))).toEqual([
       { path: "nodes[0].place", message: 'can\'t put "gate" at the bottom: edges[0] puts "till" below it', hint: 'remove "place": lines along the flow keep their order, so "till" stays below "gate"' },
     ]);
   });
 
   it('is refused going right at the left of a card a line comes into, but "top" and "bottom" lie beside the flow there', async () => {
-    const input = (place: string) => shop([service("gate"), service("till", { place })], [{ from: "gate", to: "till" }], { direction: "right" });
+    const input = (place: string) => services([service("gate"), service("till", { place })], [{ from: "gate", to: "till" }], { direction: "right" });
 
     expect(await problems(input("left"))).toEqual([
       { path: "nodes[1].place", message: 'can\'t put "till" at the left: edges[0] puts "gate" left of it', hint: 'remove "place": lines along the flow keep their order, so "gate" stays left of "till"' },
@@ -239,7 +220,7 @@ describe("a placed card's hint", () => {
   });
 
   it("is refused at its area box's top when a card in the box is above it through cards outside it", async () => {
-    const input = shop(
+    const input = services(
       [service("kiosk", { area: "shop" }), service("bank"), service("till", { area: "shop", place: "top" })],
       [
         { from: "kiosk", to: "bank" },
@@ -300,7 +281,7 @@ describe("a placed card's hint", () => {
   });
 
   it("holds against a line that closes a loop: that line runs back", async () => {
-    const input = shop(
+    const input = services(
       [service("water", { place: "top" }), service("pick")],
       [
         { from: "water", to: "pick" },
@@ -312,7 +293,7 @@ describe("a placed card's hint", () => {
   });
 
   it("asks ELK for the first layer at the start of the flow, and the last at its end, but for no layer beside the flow", async () => {
-    const input = shop(
+    const input = services(
       [service("gate", { place: "top" }), service("till"), service("bins", { place: "bottom" }), service("bank", { place: "right" })],
       [
         { from: "gate", to: "till" },
@@ -328,7 +309,7 @@ describe("a placed card's hint", () => {
   });
 
   it("asks ELK for no layer at the top of its area's box when a line comes in from outside the box, which keeps its order", async () => {
-    const input = shop(
+    const input = services(
       [service("bank"), service("kiosk", { area: "shop" }), service("till", { area: "shop", place: "top" })],
       [
         { from: "bank", to: "till" },
@@ -345,7 +326,7 @@ describe("a placed card's hint", () => {
 
   it("holds in its area's box against a line from a card outside the box, which isn't refused, though it is without the boxes", async () => {
     const input = (groupAreas: boolean) =>
-      shop(
+      services(
         [service("bank"), service("kiosk", { area: "shop" }), service("till", { area: "shop", place: "top" })],
         [
           { from: "bank", to: "till" },

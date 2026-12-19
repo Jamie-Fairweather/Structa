@@ -6,7 +6,7 @@
 import type { Box } from "../geometry";
 import type { Direction } from "../input";
 import { boxOf } from "./geometry";
-import { turnedRound } from "./hints";
+import { LEEWAY, orderedLines, turnedRound } from "./hints";
 import type { LayoutCard, LayoutLine, Scene } from "./model";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
@@ -67,6 +67,38 @@ export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, dire
   });
   if (!backBeside) return { direction, kept };
   return { direction, kept, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
+}
+
+/**
+ * The lines the reading order keeps, `order.kept`, that close no loop of
+ * lines along the flow, each as its two cards in order: whatever else
+ * moves, these keep their order. One line of every loop runs back against
+ * the flow, and which one is up to the layout, so lines round a loop are
+ * left out, even where ELK ran them with the flow.
+ */
+export function steadyLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): Ordered[] {
+  const next = cards.map(() => [] as number[]);
+  for (const o of orderedLines(cards, lines)) if (o) next[o.first]!.push(o.then);
+  const reaches = (from: number, to: number) => {
+    const seen = new Set([from]);
+    const stack = [from];
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+      if (at === to) return true;
+      for (const n of next[at]!) {
+        if (seen.has(n)) continue;
+        seen.add(n);
+        stack.push(n);
+      }
+    }
+    return false;
+  };
+  return order.kept.filter((o) => o !== undefined).filter(({ first, then }) => !reaches(then, first));
+}
+
+/** Whether each of `lines` has its first card end before its other card starts along the flow, in `scene`. */
+export function inOrder(scene: Pick<Scene<LayoutCard, unknown, unknown>, "cards">, lines: readonly Ordered[], direction: Direction): boolean {
+  const { cards } = scene;
+  return lines.every(({ first, then }) => alongFlow(boxOf(cards[first]!), direction).end <= alongFlow(boxOf(cards[then]!), direction).start + LEEWAY);
 }
 
 /** Where a box starts and ends along the flow: top to bottom going down, left to right going right. */
