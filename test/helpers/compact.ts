@@ -5,7 +5,7 @@
  */
 import type { Document } from "@xmldom/xmldom";
 import { expect } from "vitest";
-import { elkLayout } from "./elk";
+import { elkLayout, rememberElkLayout } from "./elk";
 import { areaBoxes, cardById, cards, lineParts, lines, outlineBox, svgDoc, type Box, type Point } from "./svg";
 
 export type Direction = "down" | "right";
@@ -42,6 +42,7 @@ const NUDGE = 8;
  */
 export async function packed(input: object, draw: (input: object) => Promise<Document> = svgDoc, most = 0.9): Promise<Document> {
   const doc = await draw(input);
+  rememberElkLayout(doc);
   const elk = elkLayout();
   const ours = cards(doc).map(outlineBox);
   expect(ours.length, "a card drawn for each card ELK placed").toBe(elk.cards.length);

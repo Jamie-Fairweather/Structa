@@ -1,5 +1,6 @@
 import type { Document, Element } from "@xmldom/xmldom";
 import { render } from "../../src/index";
+import { elkLayoutOf, rememberElkLayout, type ElkBox } from "./elk";
 import {
   alongRuns,
   areaBoxes,
@@ -140,8 +141,10 @@ function hasCounts(doc: Document): boolean {
  * the fonts the SVG embeds. Fonts change only what's embedded, not the layout.
  */
 export async function hardRulesDoc(input: object): Promise<Document> {
-  const doc = await svgDoc(input);
-  return hasCounts(doc) ? parseSvg((await render(input)).svg) : doc;
+  const plain = await svgDoc(input);
+  const doc = hasCounts(plain) ? parseSvg((await render(input)).svg) : plain;
+  rememberElkLayout(doc);
+  return doc;
 }
 
 /** No line, and no note's connector, runs under an area's name, with the area boxes drawn. Without them there are no names, and nothing to break. */
@@ -227,27 +230,39 @@ interface Ordering {
   readonly edges?: readonly { readonly id?: string; readonly from: string; readonly to: string; readonly kind?: string }[];
 }
 
-/** How far one card may run past another along the flow and still count as before it: less than a pixel, for rounding. */
+/** How far one card may run past another along the flow in the SVG and still count as before it: less than a pixel, for rounding. */
 const ROUNDING = 0.5;
 
 /**
- * Every line that runs with the flow keeps its `to` card after its `from`
- * card along it: below going down, to the right going right. Which lines
- * those are comes from the input, as the layout decides it (see
- * `readingOrder` and `steadyLines` in `src/layout/reading-order.ts`): every
- * line of a flowchart, an architecture diagram and an ER diagram, and of a
- * class diagram's only inherits and implements, which put their `to` card,
- * the parent, first; but not a line from a card to itself, nor one to or
+ * A line that ELK ran with the flow and that closes no loop keeps its `to`
+ * card after its `from` card along the flow: below going down, to the
+ * right going right (spec #63's reading order).
+ *
+ * Which lines have a direction, and which of their cards comes first, is
+ * the diagram's: every line of a flowchart, an architecture diagram and an
+ * ER diagram, from card first; of a class diagram only inherits and
+ * implements, parent (`to`) first, as associations and the other free
+ * lines may go any way; never a line from a card to itself, nor one to or
  * from a note. Of those, a line that closes a loop, whose second card leads
- * back to its first along such lines, may run back against the flow, as
- * one line of every loop must: which one is up to ELK. Every other line
- * ELK runs with the flow, so every picture keeps it in order. Cards are
- * measured by their outlines.
+ * back to its first along such lines, may run back, as one line of every
+ * loop must.
+ *
+ * Whether ELK ran a line with the flow is ELK's own result, read at its
+ * loader, the one seam a test may watch (see `elk.ts`): `hardRulesDoc` and
+ * `packed` note ELK's layout for each picture they draw. ELK ran the line
+ * with the flow when, in that layout, its first card's box ends where its
+ * other card's starts or before, as the layout reads ELK's arrangement. A
+ * line ELK turned round may run back. So a test file that checks this rule
+ * mocks the loader with `watchedElk` and draws through `hardRulesDoc` or
+ * `packed`. Cards in the picture are measured by their outlines.
  */
 export const readingOrderKept: HardRule = {
-  name: "lines along the flow keep their order",
+  name: "lines ELK ran with the flow keep their order",
   breaches(doc, input) {
     const { type, direction = type === "er" ? "right" : "down", nodes = [], edges = [] } = input as Ordering;
+    const elk = elkLayoutOf(doc).cards;
+    if (elk.length !== nodes.length) throw new Error(`ELK laid out ${elk.length} cards, but the diagram has ${nodes.length}: the ELK layout noted isn't this picture's`);
+    const index = new Map(nodes.map((node, i) => [node.id, i]));
     const notes = new Set(nodes.filter((node) => node.shape === "note").map((node) => node.id));
     const ordered = edges.flatMap((edge, k) => {
       if (edge.from === edge.to || notes.has(edge.from) || notes.has(edge.to)) return [];
@@ -268,14 +283,14 @@ export const readingOrderKept: HardRule = {
       }
       return false;
     };
-    const along = (id: string) => {
-      const box = outlineBox(cardById(doc, id));
-      return direction === "right" ? { start: box.x, end: box.x + box.width } : { start: box.y, end: box.y + box.height };
-    };
+    const along = (box: ElkBox) => (direction === "right" ? { start: box.x, end: box.x + box.width } : { start: box.y, end: box.y + box.height });
+    const elkRanWithFlow = (first: string, then: string) => along(elk[index.get(first)!]!).end <= along(elk[index.get(then)!]!).start;
+    const drawn = (id: string) => along(outlineBox(cardById(doc, id)));
     const behind = direction === "right" ? "right of" : "below";
     return ordered
-      .filter(({ first, then }) => !reaches(then, first) && along(first).end > along(then).start + ROUNDING)
-      .map(({ name, first, then }) => `${name} runs backwards: ${then} isn't wholly ${behind} ${first}`);
+      .filter(({ first, then }) => !reaches(then, first) && elkRanWithFlow(first, then))
+      .filter(({ first, then }) => drawn(first).end > drawn(then).start + ROUNDING)
+      .map(({ name, first, then }) => `${name} runs backwards: ELK ran it with the flow, but ${then} isn't wholly ${behind} ${first}`);
   },
 };
 

@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Document } from "@xmldom/xmldom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
+
+// ELK is watched at its loader, so the reading order can be checked against the lines ELK ran with the flow.
+vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
 
 /**
  * The layout's hard rules hold on every example and every large layout test

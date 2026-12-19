@@ -144,8 +144,8 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
 
   // Lines inside a block, a note's own connector, move with it; every other line joins two blocks, or a block to itself.
   const between = lines.flatMap((line, k) => (about[line.from] !== undefined && line.to === about[line.from] ? [] : [{ line, k }]));
-  /** The order of two blocks, from the order of two cards in them: none for two cards in one block. */
-  const inBlocks = (ordered: Ordered | undefined): Ordered | undefined => {
+  const kept = between.map(({ k }): Ordered | undefined => {
+    const ordered = order.kept[k];
     if (!ordered || block(ordered.first) === block(ordered.then)) return undefined;
     const ends = { first: block(ordered.first), then: block(ordered.then) };
     if (!nextTo) return { ...ordered, ...ends };
@@ -153,9 +153,7 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
     const [a, b] = [alongOf(ordered.first), alongOf(ordered.then)];
     const inset = (ordered.inset ?? 0) + a.length - a.end + b.start;
     return { ...ends, ...(inset > 0 ? { inset } : {}) };
-  };
-  const kept = between.map(({ k }) => inBlocks(order.kept[k]));
-  const also = (order.also ?? []).flatMap((ordered) => inBlocks(ordered) ?? []);
+  });
   return {
     blocks,
     owners,
@@ -165,7 +163,7 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
       const ends = from || to ? { inBlock: { ...inBlock, ...(from ? { from } : {}), ...(to ? { to } : {}) } } : {};
       return { ...line, from: block(line.from), to: block(line.to), ...ends };
     }),
-    order: { direction: order.direction, kept, ...(also.length > 0 ? { also } : {}) },
+    order: { direction: order.direction, kept },
     place: (moved) =>
       cards.map(({ card, x, y }, i) => {
         const b = block(i);

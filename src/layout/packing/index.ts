@@ -476,7 +476,7 @@ export function apart(a: { x: number; y: number; width: number; height: number }
  */
 function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: number) => Gap, hints: EdgeHints | undefined): Rule[][] {
   const rules = Array.from({ length: cardCount }, () => [] as Rule[]);
-  for (const kept of [...order.kept, ...(order.also ?? [])]) {
+  for (const kept of order.kept) {
     if (!kept || hints?.turns(kept.first, kept.then, order.direction)) continue;
     const { first, then, inset = 0 } = kept;
     const gap = (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x) - inset;

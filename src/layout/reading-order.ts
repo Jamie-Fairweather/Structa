@@ -29,12 +29,6 @@ export interface ReadingOrder {
   /** Each line's cards in order along the flow, by the line's index: none for a line that may go any way. */
   readonly kept: readonly (Ordered | undefined)[];
   /**
-   * Orders kept as the lines' are between cards, or blocks packed in place
-   * of cards, that no line joins: lines through cards packed elsewhere put
-   * them in order (see `packing/flow-order.ts`).
-   */
-  readonly also?: readonly Ordered[];
-  /**
    * By the line's index, whether it runs back against the flow and would
    * rather meet its cards on their sides across it, so it runs round the
    * side, clear of the lines along the flow, as a flowchart's loop back
@@ -55,42 +49,36 @@ export interface ReadingOrder {
  * the flow starts or ends at (see `hints.ts`). With `backBeside`, the lines
  * that run back against the flow are marked to meet their cards on the
  * sides across it when they can.
- *
- * A line that closes no loop is given to ELK with the flow, so it's kept
- * in order even where ELK ran it back: with area boxes, a box can need to
- * come both before another and after it, through lines that close no loop
- * between cards, and ELK then turns one of them round. Packing puts such
- * boxes side by side and moves their cards on along the flow until every
- * kept line runs with it (see `packing/areas.ts`).
  */
 export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, backBeside = false): ReadingOrder {
   const { cards } = scene;
-  const layoutCards = cards.map(({ card }) => card);
-  const layoutLines = scene.lines.map(({ line }) => line);
-  const turned = turnedRound(layoutCards, layoutLines, direction);
-  const looping = closesLoop(layoutCards, layoutLines);
+  const turned = turnedRound(
+    cards.map(({ card }) => card),
+    scene.lines.map(({ line }) => line),
+    direction,
+  );
   // A note's connector is an aside: it says nothing about where its cards go.
   const loose = (line: LayoutLine) => line.free || line.from === line.to || cards[line.from]!.card.note || cards[line.to]!.card.note;
   const kept = scene.lines.map(({ line }, i): Ordered | undefined => {
     if (loose(line) || turned[i]) return undefined;
     const [first, then] = line.toFirst ? [line.to, line.from] : [line.from, line.to];
     const [a, b] = [alongFlow(boxOf(cards[first]!), direction), alongFlow(boxOf(cards[then]!), direction)];
-    return a.end <= b.start || !looping[i] ? { first, then } : undefined;
+    return a.end <= b.start ? { first, then } : undefined;
   });
   if (!backBeside) return { direction, kept };
   return { direction, kept, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
 }
 
 /**
- * By each line's index, whether it closes a loop of lines along the flow:
- * its second card leads back to its first along them. One line of every
- * loop runs back against the flow, and which one is up to the layout. A
- * line that may go any way closes none.
+ * The lines the reading order keeps, `order.kept`, that close no loop of
+ * lines along the flow, each as its two cards in order: whatever else
+ * moves, these keep their order. One line of every loop runs back against
+ * the flow, and which one is up to the layout, so lines round a loop are
+ * left out, even where ELK ran them with the flow.
  */
-export function closesLoop(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): boolean[] {
-  const ordered = orderedLines(cards, lines);
+export function steadyLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): Ordered[] {
   const next = cards.map(() => [] as number[]);
-  for (const o of ordered) if (o) next[o.first]!.push(o.then);
+  for (const o of orderedLines(cards, lines)) if (o) next[o.first]!.push(o.then);
   const reaches = (from: number, to: number) => {
     const seen = new Set([from]);
     const stack = [from];
@@ -104,17 +92,7 @@ export function closesLoop(cards: readonly LayoutCard[], lines: readonly LayoutL
     }
     return false;
   };
-  return ordered.map((o) => o !== undefined && reaches(o.then, o.first));
-}
-
-/**
- * The lines the reading order keeps, `order.kept`, that close no loop of
- * lines along the flow, each as its two cards in order: whatever else
- * moves, these keep their order, and every picture keeps them so.
- */
-export function steadyLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): Ordered[] {
-  const looping = closesLoop(cards, lines);
-  return order.kept.flatMap((o, k) => (o && !looping[k] ? [o] : []));
+  return order.kept.filter((o) => o !== undefined).filter(({ first, then }) => !reaches(then, first));
 }
 
 /** Whether each of `lines` has its first card end before its other card starts along the flow, in `scene`. */

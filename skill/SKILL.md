@@ -114,7 +114,7 @@ Use `areas` when cards belong to parts of a system or to teams: an admin portal,
 
 Structa places every card. You steer it two ways:
 
-- List `nodes` in reading order: first where a reader starts, such as the caller, the first step or a parent class, then what follows. The order gently guides where the layout starts, and the connections still win. Class, architecture, flow and ER diagrams are then packed tight, inside their area boxes when they have them, so cards keep only the order their lines set, such as parents before their children or each step after the one before it.
+- List `nodes` in reading order: first where a reader starts, such as the caller, the first step or a parent class, then what follows. The order gently guides where the layout starts, and the connections still win. Class, architecture, flow and ER diagrams are then packed tight, inside their area boxes when they have them, so cards keep only the order their lines set, such as parents before their children or each step after the one before it. A line that closes a loop may run back. With `"groupAreas": true`, so may a line between two area boxes that other lines also join the other way round, as one box can't come both before and after the other.
 - `direction` is `down` or `right`. ER diagrams run `right` by default, the others `down`. Class diagrams put parents before their children either way. For a flowchart with a long chain of steps, set `"direction": "right"`: going down, every step must sit below the one before it, so a long chain comes out as a tall strip.
 
 ## Placing a card at an edge

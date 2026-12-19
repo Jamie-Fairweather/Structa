@@ -314,22 +314,19 @@ function giftShop(direction: Direction) {
 
 /**
  * Two boxes whose lines along the flow need each of them both before and
- * after the other: ELK runs one of those lines back, and the compact
- * layout keeps them all in order by putting the boxes side by side.
+ * after the other: ELK turns one of those lines round, which may then run
+ * back, and every line ELK ran with the flow keeps its order.
  */
 describe("area boxes that lines along the flow need both before and after each other", () => {
   it.each([
-    ["a flowchart", bookReturns, "desk", "mending"],
-    ["a class diagram", giftShop, "core", "extras"],
-  ] as const)("keep every line in order, the boxes side by side: %s", async (_name, diagram, a, b) => {
+    ["a flowchart", bookReturns],
+    ["a class diagram", giftShop],
+  ] as const)("draw, keeping every hard rule, the reading order among them: %s", async (_name, diagram) => {
     for (const direction of ["down", "right"] as const) {
       const input = diagram(direction);
       const doc = await hardRulesDoc(input);
 
       expect(breaches(doc, input), direction).toEqual({});
-      const boxes = areaBoxes(doc);
-      const [first, second] = [boxes.find(({ id }) => id === a)!.box, boxes.find(({ id }) => id === b)!.box];
-      expect(overlapsAlong(first, second, direction === "down" ? "x" : "y"), `${direction}: the boxes side by side across the flow`).toBe(false);
     }
   });
 });
@@ -358,11 +355,9 @@ function steps(direction: Direction, start: boolean, areas: readonly string[], n
 
 /**
  * Flowcharts found by drawing random ones, whose boxes lines need both
- * before and after each other through many steps, so the order that steps
- * in each other's way in a box are kept in has to follow those lines too:
- * kept in the order ELK left them, the orders to keep went round in a
- * loop and the layout failed. Two have hints at the flow's ends and beside
- * it, which a row of things side by side keeps.
+ * before and after each other through many steps, two with hints at the
+ * flow's ends and beside it: each draws, keeping every hard rule, the
+ * reading order among them, and every hint.
  */
 describe("random flowcharts whose area boxes lines need both before and after each other", () => {
   it.each([
