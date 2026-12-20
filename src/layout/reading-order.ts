@@ -28,6 +28,16 @@ export interface Ordered {
    * apart than a line would (see `ReadingOrder.steps`). None for a line.
    */
   readonly gap?: number;
+  /**
+   * For blocks of cards next to each other: the line keeps its order
+   * wherever the blocks are placed. A card placed at an edge shares it
+   * with the cards next to it, so a placement hint turns round only the
+   * lines into the cards level with it in its block, at the edge the flow
+   * starts at, or out of them, at the edge it ends at; and the blocks leave
+   * those out themselves (see `notes.ts`), rather than every line into or
+   * out of the block. None for cards, and blocks a card's notes make.
+   */
+  readonly byCards?: true;
 }
 
 export interface ReadingOrder {

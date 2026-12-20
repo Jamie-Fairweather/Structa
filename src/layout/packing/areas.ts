@@ -32,7 +32,7 @@ import type { Box, Point } from "../../geometry";
 import { boxSize, type AreaBoxes, type AreaContent } from "../areas";
 import type { Frame, LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedArea, PlacedCard } from "../model";
 import { SIDE_EDGES } from "../next-to";
-import { noteBlocks, type Noted } from "../notes";
+import { noteBlocks, type Keeping, type Noted } from "../notes";
 import { onFlowEnds, edgesOf, type Edge } from "../hints";
 import type { Ordered, ReadingOrder } from "../reading-order";
 import { PackingCost, PICTURE, type Sizing, type Spot } from "./cost";
@@ -97,6 +97,8 @@ interface Diagram<C extends LayoutCard, A extends LayoutArea> {
   readonly nextTo: readonly (NextTo | undefined)[];
   /** Whether each level settles, or stays as ELK put it, spread apart and with its placed cards at their edges (see `pack`). */
   readonly settle: boolean;
+  /** How blocks of cards next to each other keep the lines along the flow between them (see `Keeping`). */
+  readonly keeping: Keeping;
 }
 
 /**
@@ -115,9 +117,10 @@ export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
   frame: Frame,
   boxes: AreaBoxes<A>,
   settle = true,
+  keeping: Keeping = "blocks",
 ): Packing<C>[] {
   const nextTo = cards.map(({ card }) => card.nextTo);
-  const diagram: Diagram<C, A> = { cards, elkAreas, lines, order, boxes, edges: edgesOf(cards.map(({ card }) => card)), nextTo, settle };
+  const diagram: Diagram<C, A> = { cards, elkAreas, lines, order, boxes, edges: edgesOf(cards.map(({ card }) => card)), nextTo, settle, keeping };
   const seen = new Set<string>();
   const packings: Packing<C>[] = [];
   for (const lean of LEANS) {
@@ -209,7 +212,7 @@ function packAreas<C extends LayoutCard, A extends LayoutArea>(diagram: Diagram<
  * `notes.ts`).
  */
 function packLevel<C extends LayoutCard, A extends LayoutArea>(
-  { cards, elkAreas, lines, order, edges, nextTo, settle }: Diagram<C, A>,
+  { cards, elkAreas, lines, order, edges, nextTo, settle, keeping }: Diagram<C, A>,
   content: AreaContent,
   blocks: readonly Packed[],
   frame: Frame,
@@ -236,10 +239,10 @@ function packLevel<C extends LayoutCard, A extends LayoutArea>(
     return hint && { side: hint.side, of: itemOf.get(hint.of)! };
   });
   const paths = items.map(({ card }) => (card.block ? undefined : cards[cardOf(card)!]!.card.path));
-  const ways = noteBlocks(items, joining, levelOrder, itemHints.some((hint) => hint !== undefined) ? { hints: itemHints, edges: itemEdges, paths } : undefined);
+  const ways = noteBlocks(items, joining, levelOrder, itemHints.some((hint) => hint !== undefined) ? { hints: itemHints, edges: itemEdges, paths, keeping } : undefined);
   // Placement hints may need blocks to reach before and past each other (see `hintsInBoxes`).
   const hinted = cards.some(({ card }) => card.place !== undefined || card.nextTo !== undefined);
-  const options = { spread: true, reaching: hinted, sizing, crossing: BOXES_CROSSING, settle };
+  const options = { spread: true, reaching: hinted, sizing, crossing: BOXES_CROSSING, settle, carry: keeping !== "blocks" };
   if (ways.length === 0) return pack(items, joining, levelOrder, frame, { ...options, edges: itemEdges });
   return ways
     .flatMap((way) =>

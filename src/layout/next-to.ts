@@ -26,6 +26,7 @@
 import type { Box } from "../geometry";
 import type { Side } from "../input";
 import { StructaError } from "../errors";
+import { FlowRoom, type Kept } from "./flow-room";
 import { reach, LEEWAY, type Edge } from "./hints";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedCard, Scene } from "./model";
@@ -147,6 +148,12 @@ export interface Neighbours {
   readonly edges: readonly (Edge | undefined)[];
   /** Each card's input path, for a card that can't be placed: none for a block packed in place of cards. */
   readonly paths: readonly (string | undefined)[];
+  /**
+   * The axis along the flow, and the lines kept in order along it and the
+   * reading order's steps, each with the gap its cards keep, as packing
+   * keeps them (see `flow-room.ts`).
+   */
+  readonly flow?: { readonly axis: "x" | "y"; readonly kept: readonly Kept[] };
 }
 
 /**
@@ -161,9 +168,17 @@ export interface Neighbours {
  * on, up to MOST_PUSHES. A place is taken only when nothing of the block
  * lies between the two cards, it lies between no two cards placed already,
  * and, with the root placed at an edge, it goes no further toward that
- * edge. When a card fits nowhere, layout fails, naming it.
+ * edge. Each place also leaves the room along the flow the lines kept in
+ * order need, between the card and the block's cards placed already, and
+ * with the root placed at the edge the flow starts or ends at, before the
+ * root's reach there (see `flow-room.ts`): so a card may be pushed further
+ * out from the card it's next to. Where no place leaves that room, the
+ * card is placed as though the lines needed none. With the root placed at
+ * an edge, the notes about a card that reach too far toward it are moved
+ * to the card's other side. When a card fits nowhere, layout fails, naming
+ * it.
  */
-export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[], { hints, about, gapOf, edges, paths }: Neighbours): PlacedCard<C>[] {
+export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[], { hints, about, gapOf, edges, paths, flow }: Neighbours): PlacedCard<C>[] {
   const at = cards.map(({ x, y }) => ({ x, y }));
   const roots = rootsOf(hints);
   const owner = (c: number) => about[c] ?? c;
@@ -184,9 +199,10 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
     const placed = [...group[root]!];
     const pairs: number[] = [];
     const queue = [...children[root]!];
+    const room = flow && { axis: flow.axis, of: new FlowRoom(cards.map(({ card }) => (flow.axis === "x" ? card.width : card.height)), flow.kept, (c) => roots[owner(c)] === root) };
     for (let a = queue.shift(); a !== undefined; a = queue.shift()) {
       const { side, of: b } = hints[a]!;
-      if (!place(a, b, side, placed, pairs, rootReach, edge)) {
+      if (!(room && place(a, b, side, placed, pairs, rootReach, edge, room)) && !place(a, b, side, placed, pairs, rootReach, edge)) {
         const path = paths[a];
         throw new StructaError("LAYOUT_FAILED", [
           {
@@ -207,8 +223,20 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
    * Moves card `a`, with its notes, to the first place on `side` of card
    * `b` that keeps the hint and fits beside the block's cards `placed` and
    * the cards next to each other in it, `pairs`: whether it found one.
+   * With `room`, the place leaves the room along the flow, `axis`, that
+   * the lines kept in order need between `a` and the cards placed, and with
+   * the root placed at an edge along the flow, before the root's reach.
    */
-  function place(a: number, b: number, side: Side, placed: readonly number[], pairs: readonly number[], rootReach: number | undefined, edge: Edge | undefined): boolean {
+  function place(
+    a: number,
+    b: number,
+    side: Side,
+    placed: readonly number[],
+    pairs: readonly number[],
+    rootReach: number | undefined,
+    edge: Edge | undefined,
+    room?: { readonly axis: "x" | "y"; readonly of: FlowRoom },
+  ): boolean {
     const { axis, far } = SIDE_EDGES[side];
     const other = across(axis);
     const size = axis === "x" ? "width" : "height";
@@ -227,29 +255,63 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
       .filter((s, k, all) => all.findIndex((t) => Math.abs(t - s) < LEEWAY) === k);
     const outer = span(boxOf(b), axis);
     const moving = group[a]!.map((c) => ({ c, dx: at[c]!.x - at[a]!.x, dy: at[c]!.y - at[a]!.y }));
-    for (let push = 0; push <= MOST_PUSHES; push++) {
-      const along = far ? outer.end + gap + push * STEP : outer.start - gap - cards[a]!.card[size] - push * STEP;
-      for (const s of starts) {
-        const x = axis === "x" ? along : s - ownStart;
-        const y = axis === "y" ? along : s - ownStart;
-        const boxes = moving.map(({ c, dx, dy }) => ({ c, box: { x: x + dx, y: y + dy, width: cards[c]!.card.width, height: cards[c]!.card.height } }));
-        const mine = drawn(cards[a]!.card, x, y);
-        const between = band(mine, target, side);
-        const fits =
-          between !== undefined &&
-          boxes.every(({ c, box }) => placed.every((p) => apart(box, boxOf(p), gapOf(c, p)))) &&
-          placed.every((p) => group[b]!.includes(p) || !overlap(boxOf(p), between)) &&
-          pairs.every((q) => {
-            const lying = band(drawnOf(q), drawnOf(hints[q]!.of), hints[q]!.side);
-            return !lying || boxes.every(({ box }) => !overlap(box, lying));
-          }) &&
-          (edge === undefined || boxes.every(({ c, box }) => reach(drawn(cards[c]!.card, box.x, box.y), edge) <= rootReach! + LEEWAY));
-        if (!fits) continue;
-        for (const { c, box } of boxes) at[c] = { x: box.x, y: box.y };
-        return true;
+    // With the root placed at an edge, the notes about the card may reach too far toward it: then they're tried on the card's other side too.
+    const ways = [moving, ...(edge && moving.length > 1 ? [mirrored(a, moving, edge.axis)] : [])];
+    for (const moving of ways) {
+      for (let push = 0; push <= MOST_PUSHES; push++) {
+        const along = far ? outer.end + gap + push * STEP : outer.start - gap - cards[a]!.card[size] - push * STEP;
+        for (const s of starts) {
+          const x = axis === "x" ? along : s - ownStart;
+          const y = axis === "y" ? along : s - ownStart;
+          const boxes = moving.map(({ c, dx, dy }) => ({ c, box: { x: x + dx, y: y + dy, width: cards[c]!.card.width, height: cards[c]!.card.height } }));
+          const mine = drawn(cards[a]!.card, x, y);
+          const between = band(mine, target, side);
+          const fits =
+            between !== undefined &&
+            boxes.every(({ c, box }) => placed.every((p) => apart(box, boxOf(p), gapOf(c, p)))) &&
+            placed.every((p) => group[b]!.includes(p) || !overlap(boxOf(p), between)) &&
+            pairs.every((q) => {
+              const lying = band(drawnOf(q), drawnOf(hints[q]!.of), hints[q]!.side);
+              return !lying || boxes.every(({ box }) => !overlap(box, lying));
+            }) &&
+            (edge === undefined || boxes.every(({ c, box }) => reach(drawn(cards[c]!.card, box.x, box.y), edge) <= rootReach! + LEEWAY)) &&
+            (room === undefined || leavesRoom(a, { x, y, width: cards[a]!.card.width, height: cards[a]!.card.height }, placed, room, rootReach, edge));
+          if (!fits) continue;
+          for (const { c, box } of boxes) at[c] = { x: box.x, y: box.y };
+          return true;
+        }
       }
     }
     return false;
+  }
+
+  /**
+   * Card `a`'s group, `moving`, each card where it sits from `a`, with the
+   * notes about `a` moved to its other side across `axis`, mirrored there,
+   * as notes give way to a loop (see `notes.ts`).
+   */
+  function mirrored(a: number, moving: readonly { c: number; dx: number; dy: number }[], axis: "x" | "y"): { c: number; dx: number; dy: number }[] {
+    const size = axis === "x" ? "width" : "height";
+    const key = axis === "x" ? "dx" : "dy";
+    const length = cards[a]!.card[size];
+    return moving.map((m) => (m.c === a ? m : { ...m, [key]: length - m[key] - cards[m.c]!.card[size] }));
+  }
+
+  /**
+   * Whether card `a`, its box at `box`, leaves the room along the flow the
+   * lines kept in order need, `room`: between it and each of the cards
+   * `placed`, either way, and with the root placed at `edge` along the
+   * flow, before the root's reach there, `rootReach`.
+   */
+  function leavesRoom(a: number, box: Box, placed: readonly number[], room: { readonly axis: "x" | "y"; readonly of: FlowRoom }, rootReach: number | undefined, edge: Edge | undefined): boolean {
+    const own = span(box, room.axis);
+    const apartFrom = (p: number) => {
+      const theirs = span(boxOf(p), room.axis);
+      const [after, before] = [room.of.between(p, a), room.of.between(a, p)];
+      return (after === undefined || own.start >= theirs.end + after - LEEWAY) && (before === undefined || own.end + before <= theirs.start + LEEWAY);
+    };
+    if (!placed.every(apartFrom)) return false;
+    return edge === undefined || edge.axis !== room.axis || reach(box, edge) + room.of.beyond(a, edge.far) <= rootReach! + LEEWAY;
   }
 }
 

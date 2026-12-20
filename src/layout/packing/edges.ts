@@ -14,6 +14,7 @@ import type { Direction } from "../../input";
 import { flowAxis, LEEWAY, reach, type Edge } from "../hints";
 import type { Spot } from "./cost";
 import type { Gap } from "./gaps";
+import type { Rule } from "./squeeze";
 
 /**
  * What a card that moves must keep, while the others stay where they are:
@@ -104,10 +105,18 @@ export class EdgeHints {
    * hints don't all hold, out past every other card, keeping the gap each
    * two cards keep, `gapOf`, and lines their outlines up there on that edge.
    * They move along `axis` only, so they come near no other card; but cards
-   * placed at one edge may come to overlap each other (see `lineUp`). Gives
-   * whether any moved.
+   * placed at one edge may come to overlap each other (see `lineUp`).
+   *
+   * Along the flow, with the lines kept in order, `rules`, the cards that
+   * must come after a card placed at the edge the flow ends at, or before
+   * one at the edge it starts at, are carried out with it (see `carry`).
+   * A card placed next to others packs as one block with them (see
+   * `next-to.ts`), and a line from a card before the placed one in its
+   * block runs to a card that sits beside the block, level with the placed
+   * card: moved past it, that line would run back. Gives whether any card
+   * moved.
    */
-  moveOut(spots: Spot[], axis: "x" | "y", gapOf: (a: number, b: number) => Gap): boolean {
+  moveOut(spots: Spot[], axis: "x" | "y", gapOf: (a: number, b: number) => Gap, rules?: readonly (readonly Rule[])[]): boolean {
     const size = axis === "x" ? "width" : "height";
     // Where each card's outline starts and ends along `axis`, from its box's start.
     const start = (c: number) => this.outlines[c]?.[axis] ?? 0;
@@ -116,8 +125,9 @@ export class EdgeHints {
     for (const far of [false, true]) {
       const placed = this.at(axis, far);
       if (placed.length === 0 || placed.every((h) => this.holdsFor(h, spots))) continue;
-      const isPlaced = new Set(placed);
-      const others = spots.flatMap((_, c) => (isPlaced.has(c) ? [] : [c]));
+      const carried = rules ? beyond(placed, far, rules) : new Set<number>();
+      const moving = new Set([...placed, ...carried]);
+      const others = spots.flatMap((_, c) => (moving.has(c) ? [] : [c]));
       const gap = Math.max(0, ...placed.flatMap((h) => others.map((o) => gapOf(h, o)[axis])));
       if (far) {
         // Every placed card's outline ends at `line`, and its box starts a gap past every other card's.
@@ -132,6 +142,10 @@ export class EdgeHints {
             : Math.min(...placed.map((h) => spots[h]![axis] + start(h)));
         for (const h of placed) spots[h]![axis] = line - start(h);
       }
+      if (carried.size > 0) {
+        this.lineUpAt(spots, axis, far, gapOf);
+        carry(spots, axis, far, carried, rules!, gapOf);
+      }
       moved = true;
     }
     return moved;
@@ -143,25 +157,93 @@ export class EdgeHints {
    * there: they stay lined up on their edge, and past every other card.
    */
   lineUp(spots: Spot[], axis: "x" | "y", gapOf: (a: number, b: number) => Gap): void {
-    const [other, otherSize, size] = axis === "x" ? (["y", "height", "width"] as const) : (["x", "width", "height"] as const);
-    for (const far of [false, true]) {
-      const placed = this.at(axis, far).sort((a, b) => spots[a]![other] - spots[b]![other] || a - b);
-      placed.forEach((c, k) => {
-        const spot = spots[c]!;
-        for (let moved = true; moved; ) {
-          moved = false;
-          for (const o of placed.slice(0, k)) {
-            const them = spots[o]!;
-            const gap = gapOf(c, o);
-            const beside = spot[axis] < them[axis] + them[size] + gap[axis] && them[axis] < spot[axis] + spot[size] + gap[axis];
-            const near = spot[other] < them[other] + them[otherSize] + gap[other] && them[other] < spot[other] + spot[otherSize] + gap[other];
-            if (beside && near) {
-              spot[other] = them[other] + them[otherSize] + gap[other];
-              moved = true;
-            }
-          }
-        }
-      });
+    for (const far of [false, true]) this.lineUpAt(spots, axis, far, gapOf);
+  }
+
+  /** Lines up the cards placed at the edge on `axis`'s far end, or its near end (see `lineUp`). */
+  private lineUpAt(spots: Spot[], axis: "x" | "y", far: boolean, gapOf: (a: number, b: number) => Gap): void {
+    const placed = this.at(axis, far).sort((a, b) => spots[a]![across(axis)] - spots[b]![across(axis)] || a - b);
+    placed.forEach((c, k) => clear(spots, c, placed.slice(0, k), axis, gapOf));
+  }
+}
+
+/** The other axis. */
+function across(axis: "x" | "y"): "x" | "y" {
+  return axis === "x" ? "y" : "x";
+}
+
+/**
+ * Moves card `c` across `axis`, onward, past each of the cards `others`
+ * it sits too near, beside it along `axis`, until it's near none of them.
+ */
+function clear(spots: Spot[], c: number, others: readonly number[], axis: "x" | "y", gapOf: (a: number, b: number) => Gap): void {
+  const [other, otherSize, size] = axis === "x" ? (["y", "height", "width"] as const) : (["x", "width", "height"] as const);
+  const spot = spots[c]!;
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const o of others) {
+      const them = spots[o]!;
+      const gap = gapOf(c, o);
+      const beside = spot[axis] < them[axis] + them[size] + gap[axis] && them[axis] < spot[axis] + spot[size] + gap[axis];
+      const near = spot[other] < them[other] + them[otherSize] + gap[other] && them[other] < spot[other] + spot[otherSize] + gap[other];
+      if (beside && near) {
+        spot[other] = them[other] + them[otherSize] + gap[other];
+        moved = true;
+      }
     }
+  }
+}
+
+/**
+ * The cards that must come after any of the cards `placed`, `far`, or
+ * before any of them, by the lines kept in order, `rules`, through however
+ * many lines.
+ */
+function beyond(placed: readonly number[], far: boolean, rules: readonly (readonly Rule[])[]): Set<number> {
+  const found = new Set<number>();
+  const seen = new Set(placed);
+  const stack = [...placed];
+  for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+    for (const { other, first } of rules[at]!) {
+      if (first !== far || seen.has(other)) continue;
+      seen.add(other);
+      found.add(other);
+      stack.push(other);
+    }
+  }
+  return found;
+}
+
+/**
+ * Places the cards `carried` out along `axis`, the flow, with the cards
+ * placed at its far end, or its near end, now moved out there: each, after
+ * those of them a line puts before it, goes as near the placed cards as
+ * its lines let it, the gap they keep after every card they come after,
+ * or before every card they come before; then on across the flow past any
+ * card it's too near (see `clear`). Round a loop of lines, the card
+ * furthest back goes first. So the lines keep their order, and the cards
+ * stay a gap apart.
+ */
+function carry(spots: Spot[], axis: "x" | "y", far: boolean, carried: ReadonlySet<number>, rules: readonly (readonly Rule[])[], gapOf: (a: number, b: number) => Gap): void {
+  const size = axis === "x" ? "width" : "height";
+  const left = new Set(carried);
+  // The lines from the cards each card comes after, `far`, or before.
+  const behind = (c: number) => rules[c]!.filter(({ first }) => first !== far);
+  const back = (c: number) => (far ? spots[c]![axis] : -spots[c]![axis]);
+  while (left.size > 0) {
+    const waiting = [...left].sort((a, b) => back(a) - back(b) || a - b);
+    const c = waiting.find((w) => behind(w).every(({ other }) => !left.has(other))) ?? waiting[0]!;
+    const spot = spots[c]!;
+    spot[axis] = far
+      ? Math.max(...behind(c).map(({ other, gap }) => spots[other]![axis] + spots[other]![size] + gap))
+      : Math.min(...behind(c).map(({ other, gap }) => spots[other]![axis] - gap - spot[size]));
+    left.delete(c);
+    clear(
+      spots,
+      c,
+      spots.flatMap((_, o) => (o === c || left.has(o) ? [] : [o])),
+      axis,
+      gapOf,
+    );
   }
 }

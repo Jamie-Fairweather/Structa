@@ -6,6 +6,7 @@
  * and each box is drawn round its cards wherever they end up (see
  * `areas.ts`).
  */
+import { StructaError } from "../errors";
 import type { Direction } from "../input";
 import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
@@ -17,7 +18,7 @@ import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
 import { ELK_SLACK, nextToHolds, rootsOf } from "./next-to";
-import { noteBlocks } from "./notes";
+import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
 import type { LayoutProfile } from "./profiles";
@@ -174,6 +175,12 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * them (see `next-to.ts`), and ELK's arrangement is drawn round that way
  * too. With area boxes, packing keeps the lines and steps the hints need
  * it to, `plan` (see `hintsInBoxes`).
+ *
+ * Should no picture keep every hint, it's drawn again with blocks of
+ * cards next to each other keeping more of the lines along the flow
+ * between them, and then standing as far apart along the flow as those
+ * lines need (see `Keeping`); the first layout error stands should none
+ * draw. Only then, so every picture drawn the first time stays as it was.
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -181,6 +188,36 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   frame: Frame,
   plan: BoxPlan = { turned: arranged.lines.map(() => false), steps: [] },
   backBeside = false,
+): Scene<C, L, A> {
+  let failed: StructaError | undefined;
+  for (const keeping of KEEPING) {
+    try {
+      return compactOnce(arranged, direction, frame, plan, backBeside, keeping);
+    } catch (error) {
+      if (!(error instanceof StructaError && error.code === "LAYOUT_FAILED")) throw error;
+      failed ??= error;
+    }
+  }
+  throw failed!;
+}
+
+/** How blocks of cards next to each other keep the lines between them, in the order `compact` tries them (see `Keeping`). */
+const KEEPING: readonly Keeping[] = ["blocks", "cards", "stretch"];
+
+/**
+ * The compact picture, as `compact` gives it, with blocks of cards next
+ * to each other keeping the lines between them as `keeping` says (see
+ * `Keeping`); with `"stretch"`, packed so that a block may reach before
+ * and past the cards that lines put between its own (see
+ * `Packer.spread`).
+ */
+function compactOnce<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
+  arranged: Scene<C, L, A>,
+  direction: Direction,
+  frame: Frame,
+  plan: BoxPlan,
+  backBeside: boolean,
+  keeping: Keeping,
 ): Scene<C, L, A> {
   const order = readingOrder(arranged, direction, plan, backBeside);
   const few = arranged.cards.length <= FEW_CARDS;
@@ -238,7 +275,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   };
   // A note packs with the card it's about, as one block, in each way the blocks may be given, and so do cards next to each other (see `notes.ts`).
   const paths = arranged.cards.map(({ card }) => card.path);
-  const ways = boxes ? [] : noteBlocks(arranged.cards, drawer.lines, order, nextTo ? { hints, edges, paths } : undefined);
+  const ways = boxes ? [] : noteBlocks(arranged.cards, drawer.lines, order, nextTo ? { hints, edges, paths, keeping } : undefined);
   /**
    * The arrangements packing gives, cheapest first; without `settle`, only
    * ELK's, with its placed cards at their edges. Cards moved next to each
@@ -246,11 +283,11 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
    */
   const packed = (settle: boolean) =>
     boxes
-      ? packInAreas(arranged.cards, arranged.areas, lines, order, frame, boxes, settle)
+      ? packInAreas(arranged.cards, arranged.areas, lines, order, frame, boxes, settle, keeping)
       : ways.length > 0
         ? ways
             .flatMap((blocks) =>
-              pack(blocks.blocks, blocks.lines, blocks.order, frame, { edges: blocks.owners.map((owner) => edges[owner]), settle, spread: nextTo }).map(
+              pack(blocks.blocks, blocks.lines, blocks.order, frame, { edges: blocks.owners.map((owner) => edges[owner]), settle, spread: nextTo, reaching: keeping === "stretch", carry: keeping !== "blocks" }).map(
                 ({ cards, cost }) => ({
                   cards: blocks.place(cards),
                   cost,
@@ -258,7 +295,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
               ),
             )
             .sort((a, b) => a.cost - b.cost)
-        : pack(arranged.cards, drawer.lines, order, frame, { edges, settle });
+        : pack(arranged.cards, drawer.lines, order, frame, { edges, settle, carry: keeping !== "blocks" });
   const packings = packed(true);
   const least = packings[0]!.cost;
   let best: Drawing<C, L, A> | undefined;
