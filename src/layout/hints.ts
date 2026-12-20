@@ -18,12 +18,18 @@
  * would break it: a card at the start can't come after a card in its frame,
  * nor one at the end before one. Only a line that closes a loop of lines
  * along the flow can be turned round by a hint, as one line of every loop
- * runs back against the flow anyway (see `turnedRound`).
+ * runs back against the flow anyway (see `turnedRound`). With area boxes,
+ * the hints may also turn round a line round a loop of blocks, such as two
+ * boxes joined both ways, and ELK is laid out again when the lines it kept
+ * in order break a hint; and steps are added inside the boxes, so each
+ * reaches where the hints need it (see `hintsInBoxes`).
  */
 import type { Box } from "../geometry";
-import type { Direction, Place } from "../input";
+import { areaChains, HintLevels, lineKinds, riseOf, type BoxStep, type Direction, type Place, type Weigh } from "../input";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, Scene } from "./model";
+import { rootsOf } from "./next-to";
+import { labelGaps, plainGap } from "./packing/gaps";
 
 /** An edge, as layout works with it: the axis it's across, and whether it's at that axis's far end, right or bottom. */
 export interface Edge {
@@ -120,6 +126,195 @@ export function turnedRound(cards: readonly LayoutCard[], lines: readonly Layout
     turned[i] = (intoStart || outOfEnd) && reaches(o.then, o.first);
   });
   return turned;
+}
+
+/**
+ * What the hints ask of the layout in a picture with area boxes: which
+ * lines along the flow, by their index, it turns round, and which steps
+ * packing keeps inside the boxes (see `HintLevels.steps`).
+ */
+export interface BoxPlan {
+  readonly turned: readonly boolean[];
+  readonly steps: readonly BoxStep[];
+  /**
+   * The steps weighed with the boxes together (see `HintLevels.steps`),
+   * worked out when asked for, which packing tries when it finds no
+   * picture with `steps`: none when they're the same.
+   */
+  readonly together?: () => readonly BoxStep[] | undefined;
+}
+
+/** A plan turning round the lines `turned`, with the steps `levels` need, `weigh`ed in px (see `HintLevels.steps`). */
+function planOf(turned: readonly boolean[], levels: HintLevels, weigh: Weigh): BoxPlan {
+  const steps = levels.steps(weigh);
+  const together = () => {
+    const found = levels.steps(weigh, true);
+    const same = found.length === steps.length && found.every((step, i) => JSON.stringify(step) === JSON.stringify(steps[i]));
+    return same ? undefined : found;
+  };
+  return { turned, steps, together };
+}
+
+/**
+ * What the hints ask of the layout in a picture with area boxes `areas`,
+ * as validation weighed them (see `hint-levels.ts`), worked out once for
+ * the ELK stage and packing. Lines round a loop, of cards or of blocks,
+ * don't count when hints are weighed, as one line of each loop runs back.
+ * ELK breaks the loops itself, and its choice stands whenever it keeps
+ * every hint: then packing keeps the lines ELK ran with the flow, and the
+ * steps those and the hints need (see `withElk`). But ELK may keep in
+ * order the very lines the hints need to run back. So the hints break the
+ * loops too, of cards or of blocks, such as two boxes joined both ways:
+ * each line round one, in order, runs with the flow unless it would close
+ * a loop of blocks in its frame with the lines run with the flow so far,
+ * or break something beside the kept lines, the cards placed at edges,
+ * every hint and those lines; then it's turned round (see
+ * `HintLevels.settle`), and ELK is laid out again with those lines the
+ * other way round, `planned`. Validation refuses a hint that leaves a line
+ * stuck, so every loop is broken and every hint kept. And a box is packed
+ * knowing only what's inside it, so packing keeps steps inside the boxes,
+ * each card first before the other along the flow, so that each box
+ * stretches as far as the hints need it to. Neither without boxes, or
+ * without hints and cards placed at edges; and no line is turned when
+ * none closes a loop.
+ */
+export function hintsInBoxes(
+  cards: readonly LayoutCard[],
+  lines: readonly LayoutLine[],
+  areas: readonly Pick<LayoutArea, "id" | "parent">[],
+  direction: Direction,
+): BoxHints {
+  const none: BoxPlan = { turned: lines.map(() => false), steps: [] };
+  const plain = { planned: none, keeps: () => true, withElk: () => none };
+  if (areas.length === 0 || !cards.some((card) => card.place !== undefined || card.nextTo !== undefined)) return plain;
+  const chains = areaChains(
+    areas,
+    cards.map(({ area }) => area),
+  );
+  if (chains.every((chain) => chain.length === 0)) return plain;
+  const ordered = orderedLines(cards, lines);
+  const flow = { direction, chains, lines: ordered.flatMap((o, k) => (o ? [{ k, ...o }] : [])) };
+  const axis = flowAxis(direction);
+  const placed = cards.flatMap(({ place, note }, card) => {
+    const edge = edgeOf({ place });
+    return edge && !note && edge.axis === axis ? [{ card, atStart: !edge.far, area: chains[card]!.at(-1) }] : [];
+  });
+  const hints = cards.flatMap(({ nextTo }, card) => (nextTo ? [{ card, of: nextTo.of, rise: riseOf(nextTo.side, direction) }] : []));
+  const kinds = lineKinds(flow);
+  const levels = new HintLevels(flow, kinds, placed, hints);
+  for (const hint of hints) if (levels.holds(hint)) levels.add(hint);
+  const roots = rootsOf(cards.map(({ nextTo }) => nextTo));
+  const px = pxWeigh(cards, lines, direction, chains, roots);
+  if (!levels.breaksLoops) {
+    const kept = planOf(none.turned, levels, px);
+    return { planned: kept, keeps: () => true, withElk: () => kept };
+  }
+  const settled = levels.settle();
+  const turned = lines.map(() => false);
+  settled.turned.forEach((turn, i) => {
+    if (turn) turned[flow.lines[i]!.k] = true;
+  });
+  // A line into a card placed at the edge the flow starts at, or out of one at the edge it ends at, runs back whichever way ELK ran it; and one round a loop of cards between cards next to each other moves with them (see `notes.ts`).
+  const atEdges = turnedRound(cards, lines, direction);
+  const loose = (i: number) => {
+    const { k, first, then } = flow.lines[i]!;
+    return atEdges[k] || (kinds[i] === "loop" && roots[first] === roots[then]);
+  };
+  /** The levels with the lines round loops that ELK ran with the flow, `ran`, run so: none when that breaks a hint. */
+  const elkRuns = (ran: readonly boolean[]) => {
+    const elk = levels.copy();
+    return elk.runs(flow.lines.flatMap(({ k }, i) => (kinds[i] !== "kept" && ran[k] && !loose(i) ? [i] : []))) ? elk : undefined;
+  };
+  return {
+    planned: planOf(turned, settled.settled, px),
+    keeps: (ran) => elkRuns(ran) !== undefined,
+    withElk: (ran) => {
+      const elk = elkRuns(ran);
+      return elk && planOf(none.turned, elk, px);
+    },
+  };
+}
+
+/**
+ * How far apart a box's step puts its cards' starts for each level it
+ * rises, where how far the cards beside the box put them is unknown (see
+ * `BoxStep`): as far as the shortest card along the flow and the plain gap.
+ */
+export function stepLevel(cards: readonly Pick<LayoutCard, "width" | "height">[], lines: readonly LayoutLine[], direction: Direction): number {
+  const axis = flowAxis(direction);
+  return Math.min(...cards.map((card) => (axis === "y" ? card.height : card.width))) + plainGap(lines)[axis];
+}
+
+/**
+ * The steps between cards weighed as how far apart they put the cards'
+ * starts along the flow, in px, as packing places them: a line keeps its
+ * first card's length and a gap (see `packing/gaps.ts`) before its other,
+ * the gap packing keeps between the blocks the two are packed in, as wide
+ * as any line between those blocks needs; a card next to another along
+ * the flow sits just its own gap before or after it, and one beside it
+ * across the flow is lined up with its middle; and a card placed at the
+ * edge the flow starts at starts at or before every card in its frame,
+ * one at the edge it ends at ends at or after each. The blocks are, in the
+ * frame both cards are in, by each card's areas `chains`, the box of an
+ * area inside the frame, or else the card with the cards next to it, by
+ * their block's root, `roots` (see `rootsOf`).
+ */
+function pxWeigh(cards: readonly LayoutCard[], lines: readonly LayoutLine[], direction: Direction, chains: readonly (readonly string[])[], roots: readonly number[]): Weigh {
+  const axis = flowAxis(direction);
+  const size = (c: number) => (axis === "y" ? cards[c]!.height : cards[c]!.width);
+  const plain = plainGap(lines);
+  const gaps = labelGaps(lines, cards.length, plain);
+  const gap = (a: number, b: number) => (gaps[a]!.get(b) ?? plain)[axis];
+  const level = stepLevel(cards, lines, direction);
+  /** The two blocks cards `a` and `b` are packed in, in the frame both are in, as a key. */
+  const blocks = (a: number, b: number) => {
+    const [ca, cb] = [chains[a]!, chains[b]!];
+    let depth = 0;
+    while (depth < ca.length && depth < cb.length && ca[depth] === cb[depth]) depth++;
+    const block = (chain: readonly string[], c: number) => (depth < chain.length ? `a${chain[depth]}` : `c${roots[c]}`);
+    return [block(ca, a), block(cb, b)].sort().join(" ");
+  };
+  const between = new Map<string, number>();
+  for (const { from, to } of lines) {
+    if (from === to) continue;
+    const key = blocks(from, to);
+    between.set(key, Math.max(between.get(key) ?? 0, gap(from, to)));
+  }
+  return (from, { to, rise, why }) => {
+    switch (why.kind) {
+      case "line":
+        return size(from) + Math.max(gap(from, to), between.get(blocks(from, to)) ?? 0);
+      case "next to": {
+        // How far after the card it's next to the hinted card starts.
+        const [card, of] = from === why.card ? [from, to] : [to, from];
+        const after = from === of ? rise : -rise;
+        const ahead = after > 0 ? size(of) + gap(of, card) : after < 0 ? -(size(card) + gap(of, card)) : (size(of) - size(card)) / 2;
+        return from === of ? ahead : -ahead;
+      }
+      // A frame's first level is where its cards start, and its last where they end.
+      case "edge":
+        return from === why.card ? 0 : -size(why.card);
+      case "frame":
+        return from >= cards.length ? 0 : size(from);
+      // A box stretched as the layout stretches it (see `HintLevels.steps`), or not at all.
+      case "box":
+        return why.length ?? rise * level;
+    }
+  };
+}
+
+/**
+ * What the hints ask of the layout with area boxes (see `hintsInBoxes`):
+ * the plan they make themselves, turning round the lines they need to run
+ * back, and the plan for ELK's own choice of the lines that run with the
+ * flow round each loop, by each line's index, `ran`, when that keeps every
+ * hint.
+ */
+export interface BoxHints {
+  readonly planned: BoxPlan;
+  /** Whether ELK's own choice keeps every hint, as `withElk` weighs it, without working out its steps. */
+  keeps(ran: readonly boolean[]): boolean;
+  withElk(ran: readonly boolean[]): BoxPlan | undefined;
 }
 
 function edgeOf(card: Pick<LayoutCard, "place">): Edge | undefined {

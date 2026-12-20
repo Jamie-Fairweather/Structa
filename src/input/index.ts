@@ -65,6 +65,7 @@ export {
 export { fieldPath, type Result } from "./check";
 export { schemaOf, themeSchemaOf } from "./schema";
 export { THEME_FILE } from "./definitions";
+export { areaChains, HintLevels, lineKinds, riseOf, type BoxStep, type Flow, type LevelHint, type PlacedOnFlow, type Weigh } from "./hint-levels";
 
 /** A theme file, as checked: every colour it gives as #rrggbb, and the built-in theme it extends, light when left out. */
 export type ThemeFile = Checked<typeof THEME_FILE>;
@@ -166,11 +167,19 @@ export interface InputType<T extends string, M> {
   readonly definition: ObjectDef;
   /** Checks a value against the definition and, when it passes, reads it. */
   readonly parse: (value: unknown) => Result<M>;
+  /**
+   * Every problem the stricter rules for placement hints find in a value,
+   * as `parse` would report them: none when they accept it. Should the
+   * layout fail on a diagram they refuse, that refusal is given instead,
+   * so such input is never taken for a bug (see `diagram` in the
+   * definitions).
+   */
+  readonly strictProblems: (value: unknown) => readonly Problem[];
 }
 
 /** A diagram type's input, reading what passes its definition with `read`. */
 function inputType<T extends string, D extends ObjectDef, M>(
-  { type, definition }: { readonly type: T; readonly definition: D },
+  { type, definition, strict }: { readonly type: T; readonly definition: D; readonly strict: ObjectDef },
   read: (checked: Checked<D>) => M,
 ): InputType<T, M> {
   return {
@@ -179,6 +188,10 @@ function inputType<T extends string, D extends ObjectDef, M>(
     parse: (value) => {
       const checked = check(definition, value);
       return checked.ok ? { ok: true, value: read(checked.value) } : checked;
+    },
+    strictProblems: (value) => {
+      const checked = check(strict, value);
+      return checked.ok ? [] : checked.problems;
     },
   };
 }

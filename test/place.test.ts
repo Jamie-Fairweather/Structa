@@ -3,7 +3,7 @@ import { packed, type Direction } from "./helpers/compact";
 import { elkLayers } from "./helpers/elk";
 import { problems } from "./helpers/errors";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
-import { allPlaceBreaches, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
+import { allPlaceBreaches, drawsKeepingAll, placeBreaches, service, services, unplaced, type Diagram } from "./helpers/places";
 import { cardById, outlineBox, svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -219,7 +219,8 @@ describe("a placed card's hint", () => {
     }
   });
 
-  it("is refused at its area box's top when a card in the box is above it through cards outside it", async () => {
+  it("holds at its area box's top when a card in the box leads to it through a card outside it, as one of those lines runs back", async () => {
+    // The shop's box moves as one block, and lines join it to the bank both ways, so one of them runs back: here the kiosk's line to the bank.
     const input = services(
       [service("kiosk", { area: "shop" }), service("bank"), service("till", { area: "shop", place: "top" })],
       [
@@ -229,13 +230,7 @@ describe("a placed card's hint", () => {
       { ...SHOP_AREAS, groupAreas: true },
     );
 
-    expect(await problems(input)).toEqual([
-      {
-        path: "nodes[2].place",
-        message: 'can\'t put "till" at the top of its area "shop": "kiosk" is above it along the lines, through edges[1]',
-        hint: 'remove "place": lines along the flow keep their order, so "kiosk" stays above "till"',
-      },
-    ]);
+    await drawsKeepingAll(input);
   });
 
   it("holds beside a card placed in another area box, when lines join the two boxes both ways and one of them runs back", async () => {

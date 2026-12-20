@@ -25,7 +25,7 @@ import type { Box } from "../../geometry";
 import { BoxIndex } from "../geometry";
 import type { Edge } from "../hints";
 import type { Frame, LayoutLine, PlacedCard } from "../model";
-import { alongFlow, type ReadingOrder } from "../reading-order";
+import { alongFlow, type Ordered, type ReadingOrder } from "../reading-order";
 import { CROSSING, PackingCost, PICTURE, type Bounds, type LinkEnds, type LinkRows, type Sizing, type Spot } from "./cost";
 import { EdgeHints } from "./edges";
 import { freshStarts, type Fresh } from "./fresh";
@@ -71,6 +71,7 @@ const LOWER = 1e-6;
 /** How `pack` packs, each unless said otherwise (see `pack`). */
 export interface PackOptions {
   readonly spread?: boolean;
+  readonly reaching?: boolean;
   readonly sizing?: Sizing;
   readonly crossing?: number;
   readonly edges?: readonly (Edge | undefined)[];
@@ -105,7 +106,9 @@ export interface PackedLine extends LayoutLine {
  * the flow from where ELK put them, as little as keeps each its gap from
  * the others and the reading order (see `Packer.spread`): blocks packed in
  * place of cards, such as areas' boxes, are bigger or smaller than ELK
- * made them, so they may overlap where ELK put them. `sizing` says how the
+ * made them, so they may overlap where ELK put them. With `reaching`, such
+ * blocks may reach before and past each other (see `Packer.spread`), as
+ * area boxes may where placement hints need it. `sizing` says how the
  * picture's size and shape are weighed: as a whole picture's, unless said;
  * and `crossing` what each two lines that would cross cost, as px of gap
  * (see `cost.ts`). `edges` gives each card's placement hint, if it has one:
@@ -120,11 +123,11 @@ export function pack<C extends { readonly width: number; readonly height: number
   lines: readonly L[],
   order: ReadingOrder,
   frame: Frame,
-  { spread = false, sizing = PICTURE, crossing = CROSSING, edges = [], settle = true }: PackOptions = {},
+  { spread = false, reaching = false, sizing = PICTURE, crossing = CROSSING, edges = [], settle = true }: PackOptions = {},
 ): Packing<C>[] {
   if (cards.length < 2) return [{ cards: [...cards], cost: 0 }];
   const effort = EFFORT.find((e) => cards.length <= e.cards)!;
-  const packer = new Packer(cards, lines, order, frame, effort, sizing, crossing, EdgeHints.of(edges, cards.map(({ card }) => card.outline)));
+  const packer = new Packer(cards, lines, order, frame, effort, sizing, crossing, EdgeHints.of(edges, cards.map(({ card }) => card.outline)), reaching);
   if (spread) packer.spread();
   packer.toEdges();
   const packings = [settle ? packer.packed() : packer.unsettled()];
@@ -174,6 +177,7 @@ class Packer {
     private readonly sizing: Sizing,
     private readonly crossing: number,
     private readonly hints: EdgeHints | undefined,
+    private readonly reaching: boolean,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
     const joining = lines.filter((line) => line.from !== line.to);
@@ -277,7 +281,18 @@ class Packer {
    * two a gap apart and every line along the flow running with it. Cards
    * go one at a time, each after the cards a kept line puts before it, and
    * else in order along the flow: each moves past every card already
-   * placed that it's too near.
+   * placed that it's too near. Round a loop of kept lines, the earliest
+   * card left goes first.
+   *
+   * With `reaching`, blocks packed in place of cards, such as an area's
+   * box and two cards next to each other, may have kept lines round a loop
+   * between them: one block reaches before another and past it, so it sits
+   * beside it. Round a loop of kept lines, the earliest card left that the
+   * others in the loop let start first goes first, and the loop's cards
+   * all take their places along the flow then (see `placeLoop`); a card
+   * placed after one a kept line puts it before goes no later than the
+   * line lets it; and a card round a loop too near another moves across the
+   * flow past it, rather than along.
    */
   spread(): void {
     const { spots, rules } = this;
@@ -286,13 +301,23 @@ class Packer {
     const placed: number[] = [];
     const isPlaced = spots.map(() => false);
     const waiting = (c: number) => rules[c]!.some(({ other, first }) => !first && !isPlaced[other]);
+    // Whether card `c` may start no later than every card left that a kept line puts before it, as blocks may when their cards sit inside them.
+    const mayLead = (c: number) => this.reaching && rules[c]!.every(({ other, first, gap }) => first || isPlaced[other] || spots[other]![alongSize] + gap <= 0);
     const byStart = spots.map((_, i) => i).sort((a, b) => spots[a]![along] - spots[b]![along] || a - b);
+    const loops = this.reaching ? loopsOf(rules) : undefined;
+    // Where along the flow each card round a loop goes, worked out for the whole loop when its first card is placed.
+    const loopAt = new Map<number, number>();
     while (placed.length < spots.length) {
-      // The earliest card with every card kept before it placed, or, round a loop of kept lines, the earliest left.
-      const c = byStart.find((i) => !isPlaced[i] && !waiting(i)) ?? byStart.find((i) => !isPlaced[i])!;
+      // The earliest card with every card kept before it placed, or, round a loop of kept lines, the earliest left that may lead, if any, or else the earliest.
+      const c = byStart.find((i) => !isPlaced[i] && !waiting(i)) ?? byStart.find((i) => !isPlaced[i] && mayLead(i)) ?? byStart.find((i) => !isPlaced[i])!;
       const spot = spots[c]!;
-      let at = spot[along];
+      if (loops && !loopAt.has(c)) this.placeLoop(spots.flatMap((_, i) => (loops[i] === loops[c] && !isPlaced[i] ? [i] : [])), isPlaced, loopAt);
+      let at = loopAt.get(c) ?? spot[along];
+      // A card placed after one a kept line puts it before goes no later than that line lets it.
+      if (this.reaching && !loopAt.has(c)) for (const { other, first, gap } of rules[c]!) if (first && isPlaced[other]) at = Math.min(at, spots[other]![along] - spot[alongSize] - gap);
       for (const { other, first, gap } of rules[c]!) if (!first && isPlaced[other]) at = Math.max(at, spots[other]![along] + spots[other]![alongSize] + gap);
+      // A card round a loop keeps its place along the flow, which keeps the loop's lines, and moves across it instead.
+      const onLoop = (o: number) => loops !== undefined && (loops[o] === loops[c] || loopAt.has(c));
       for (let moved = true; moved; ) {
         moved = false;
         for (const o of placed) {
@@ -302,7 +327,8 @@ class Packer {
           const besideAcross = spot[across] < other[across] + other[acrossSize] + gapAcross && other[across] < spot[across] + spot[acrossSize] + gapAcross;
           const tooNear = at < other[along] + other[alongSize] + gapAlong && other[along] < at + spot[alongSize] + gapAlong;
           if (besideAcross && tooNear) {
-            at = other[along] + other[alongSize] + gapAlong;
+            if (onLoop(o)) spot[across] = other[across] + other[acrossSize] + gapAcross;
+            else at = other[along] + other[alongSize] + gapAlong;
             moved = true;
           }
         }
@@ -312,6 +338,38 @@ class Packer {
       isPlaced[c] = true;
     }
     this.restart();
+  }
+
+  /**
+   * Where along the flow the cards round one loop of kept lines, `loop`,
+   * go, into `loopAt`: each as early as the lines between them and those
+   * from the cards already placed let it, the whole loop moved on as far
+   * as its earliest card's own place allows. Nothing when there's just one
+   * card, or the lines go round further along and can't all be kept.
+   */
+  private placeLoop(loop: readonly number[], isPlaced: readonly boolean[], loopAt: Map<number, number>): void {
+    if (loop.length < 2) return;
+    const { spots, rules } = this;
+    const [along, alongSize] = this.order.direction === "down" ? (["y", "height"] as const) : (["x", "width"] as const);
+    const inLoop = new Set(loop);
+    // Each card's place after the loop's start, as the lines between them put it, as early as they let it.
+    const after = new Map(loop.map((c) => [c, 0]));
+    for (let round = 0, grew = true; grew; round++) {
+      if (round > loop.length) return;
+      grew = false;
+      for (const c of loop)
+        for (const { other, first, gap } of rules[c]!) {
+          if (!first || !inLoop.has(other)) continue;
+          const least = after.get(c)! + spots[c]![alongSize] + gap;
+          if (least <= after.get(other)!) continue;
+          after.set(other, least);
+          grew = true;
+        }
+    }
+    let start = Math.min(...loop.map((c) => spots[c]![along] - after.get(c)!));
+    for (const c of loop)
+      for (const { other, first, gap } of rules[c]!) if (!first && isPlaced[other]) start = Math.max(start, spots[other]![along] + spots[other]![alongSize] + gap - after.get(c)!);
+    for (const c of loop) loopAt.set(c, start + after.get(c)!);
   }
 
   /** Moves one card at a time to a spot that lowers the cost, sweep after sweep, until none moves. */
@@ -461,25 +519,69 @@ function spotsAlong(start: number, length: number, size: number, gap: number): n
   return [start, start + length - size, start + (length - size) / 2, start + length + gap, start - size - gap];
 }
 
+/**
+ * Each card's loop of kept lines, by a number the cards on one loop share:
+ * cards that lead to each other along the rules, each way, share one, and
+ * every other card has its own.
+ */
+function loopsOf(rules: readonly (readonly Rule[])[]): number[] {
+  const after = rules.map((own) => own.flatMap(({ other, first }) => (first ? [other] : [])));
+  const before = rules.map((own) => own.flatMap(({ other, first }) => (first ? [] : [other])));
+  // Kosaraju's way: the cards in the order their walk along the rules finishes, then walked back against them, last finished first.
+  const finished: number[] = [];
+  const seen = rules.map(() => false);
+  for (let start = 0; start < rules.length; start++) {
+    if (seen[start]) continue;
+    seen[start] = true;
+    const stack: [number, number][] = [[start, 0]];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      const next = after[top[0]]![top[1]++];
+      if (next === undefined) {
+        finished.push(top[0]);
+        stack.pop();
+      } else if (!seen[next]) {
+        seen[next] = true;
+        stack.push([next, 0]);
+      }
+    }
+  }
+  const loop = rules.map(() => -1);
+  for (const start of finished.reverse()) {
+    if (loop[start] !== -1) continue;
+    loop[start] = start;
+    const stack = [start];
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+      for (const other of before[at]!) {
+        if (loop[other] !== -1) continue;
+        loop[other] = start;
+        stack.push(other);
+      }
+    }
+  }
+  return loop;
+}
+
 /** Whether two boxes are at least the gap apart, side by side or one above the other. */
 export function apart(a: { x: number; y: number; width: number; height: number }, b: Spot, gap: Gap): boolean {
   return a.x + a.width + gap.x <= b.x || b.x + b.width + gap.x <= a.x || a.y + a.height + gap.y <= b.y || b.y + b.height + gap.y <= a.y;
 }
 
 /**
- * Each card's lines along the flow, with the gap each keeps: as wide as the
- * two cards need, less how far inside their blocks the line's own cards
- * sit, for blocks packed in place of cards (see `Ordered`). A line into a
- * card placed at the edge the flow starts at, or out of one at the edge it
- * ends at, is left out: the reading order already lets such a line run back
- * (see `turnedRound`), and the card's hint must hold.
+ * Each card's lines along the flow, and the reading order's steps, with
+ * the gap each keeps: as wide as the two cards need, less how far inside
+ * their blocks the line's own cards sit, for blocks packed in place of
+ * cards (see `Ordered`). A line into a card placed at the edge the flow
+ * starts at, or out of one at the edge it ends at, is left out: the reading
+ * order already lets such a line run back (see `turnedRound`), and the
+ * card's hint must hold. The steps are always kept: they're what lets an
+ * area's box reach where the hints need it (see `hintsInBoxes`).
  */
 function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: number) => Gap, hints: EdgeHints | undefined): Rule[][] {
   const rules = Array.from({ length: cardCount }, () => [] as Rule[]);
-  for (const kept of order.kept) {
-    if (!kept || hints?.turns(kept.first, kept.then, order.direction)) continue;
-    const { first, then, inset = 0 } = kept;
-    const gap = (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x) - inset;
+  const lines = order.kept.filter((kept): kept is Ordered => kept !== undefined && !hints?.turns(kept.first, kept.then, order.direction));
+  for (const { first, then, inset = 0, gap: fixed } of [...lines, ...(order.steps ?? [])]) {
+    const gap = (fixed ?? (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x)) - inset;
     rules[first]!.push({ other: then, first: true, gap });
     rules[then]!.push({ other: first, first: false, gap });
   }

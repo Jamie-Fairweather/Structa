@@ -18,11 +18,14 @@
  * geometry they share in `geometry.ts`, and the room they keep between
  * things in `spacing.ts`. `elk.ts` is the only module that loads ELK.
  */
+import { StructaError } from "../errors";
 import type { Direction } from "../input";
 import { compact } from "./compact";
 import { elkStage } from "./elk-stage";
+import { hintsInBoxes, type BoxPlan } from "./hints";
 import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
 import type { LayoutProfile } from "./profiles";
+import { ranWithFlow } from "./reading-order";
 
 export type { Frame, LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedArea, PlacedCard, PortSpan, RoutedLine, Scene } from "./model";
 export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type LayoutProfile } from "./profiles";
@@ -32,7 +35,12 @@ export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type Lay
  * given, going `direction`: ELK first, with the type's profile, then, for
  * diagrams that get the compact layout, packing and line drawing, which
  * judge the picture's shape with `frame`, what the picture draws round the
- * layout. The scene comes back with its content's top-left corner at (0, 0).
+ * layout. Both keep what the placement hints ask of them with area boxes,
+ * worked out once (see `hintsInBoxes`): ELK's own choice of the lines that
+ * run back, when it keeps every hint, or else the hints' own. Should
+ * packing find no picture, it tries again with the steps inside the boxes
+ * weighed with the boxes together (see `HintLevels.steps`). The scene
+ * comes back with its content's top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
@@ -40,6 +48,38 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   direction: Direction,
   frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
-  const arranged = await elkStage(graph, profile, direction);
-  return profile.compact === true ? compact(arranged, direction, frame, profile.backBeside) : arranged;
+  const hints = hintsInBoxes(graph.cards, graph.lines, graph.areas, direction);
+  const arranged = await elkStage(graph, profile, direction, hints);
+  if (profile.compact !== true) return arranged;
+  // ELK's own choice of the lines that run back stands when it keeps every hint.
+  const ran = ranWithFlow(arranged, direction);
+  const plan = hints.withElk(ran) ?? followed(hints.planned, ran);
+  try {
+    return compact(arranged, direction, frame, plan, profile.backBeside);
+  } catch (error) {
+    // Two boxes may each need to stretch for the same hint, through the cards beside them: then the steps weighed with the boxes together may find a picture.
+    const together = failedLayout(error) ? plan.together?.() : undefined;
+    if (!together) throw error;
+    try {
+      return compact(arranged, direction, frame, { ...plan, steps: together }, profile.backBeside);
+    } catch (again) {
+      throw failedLayout(again) ? error : again;
+    }
+  }
+}
+
+function failedLayout(error: unknown): boolean {
+  return error instanceof StructaError && error.code === "LAYOUT_FAILED";
+}
+
+/**
+ * The hints' own plan, `planned`, but for the lines it turns round that
+ * ELK's picture still runs with the flow, `ran`, as ELK does a line out of
+ * a card it's asked to put in its first layer: those keep their order, as
+ * ELK ran them, so packing never turns them round itself. Should packing
+ * then find no picture that keeps every hint, the layout fails, rather
+ * than draw a line ELK ran with the flow running back.
+ */
+function followed(planned: BoxPlan, ran: readonly boolean[]): BoxPlan {
+  return { ...planned, turned: planned.turned.map((turn, k) => turn && !ran[k]) };
 }

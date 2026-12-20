@@ -5,6 +5,8 @@
  * it, overlapping it, with nothing between them.
  */
 import type { Document, Element } from "@xmldom/xmldom";
+import { expect } from "vitest";
+import { HARD_RULES, hardRulesDoc } from "./hard-rules";
 import { areaBoxes, cards, connectors, outlineBox, type Box } from "./svg";
 
 export type Place = "top" | "bottom" | "left" | "right";
@@ -141,6 +143,14 @@ export function allPlaceBreaches(doc: Document, input: { readonly nodes: readonl
     if (typeof place !== "object" || place === null) return [];
     return Object.entries(place).flatMap(([side, of]) => nextToBreaches(doc, node.id, side as Side, of as string, near));
   });
+}
+
+/** Draws `input` as the hard rules are checked (see `hardRulesDoc`), failing the test unless every placement hint and every hard rule holds in it: the picture. */
+export async function drawsKeepingAll(input: Diagram): Promise<Document> {
+  const doc = await hardRulesDoc(input);
+  expect(allPlaceBreaches(doc, input)).toEqual([]);
+  for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+  return doc;
 }
 
 /** A node of a diagram the placement tests draw, with its "place", if any, and anything else it has. */

@@ -11,12 +11,12 @@ import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
 import { routeLength } from "./geometry";
 import { layoutFailed } from "./elk-stage/read";
-import { edgesOf, hintsHold, keptAtEdges, noteOwners } from "./hints";
+import { edgesOf, hintsHold, keptAtEdges, noteOwners, type BoxPlan } from "./hints";
 import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
-import { nextToHolds, rootsOf } from "./next-to";
+import { ELK_SLACK, nextToHolds, rootsOf } from "./next-to";
 import { noteBlocks } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
@@ -104,9 +104,13 @@ interface Drawer<L, A extends LayoutArea> {
   readonly steady: readonly Ordered[];
 }
 
-/** Whether every placement hint holds in a picture: at the edges, and next to other cards. */
-function allHintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): boolean {
-  return hintsHold(scene) && nextToHolds({ ...scene, lines: scene.lines.map(({ line }) => line) });
+/**
+ * Whether every placement hint holds in a picture: at the edges, and next
+ * to other cards, with `slack`, as far apart as their gap and `slack` more
+ * (see `nextToHolds`).
+ */
+function allHintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, slack?: number): boolean {
+  return hintsHold(scene) && nextToHolds({ ...scene, lines: scene.lines.map(({ line }) => line) }, slack);
 }
 
 /** A picture drawn round some cards: the scene, where the cards were placed for it, and the busy gaps it has. */
@@ -151,6 +155,12 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * is. Last, the picture kept gets room in its busy gaps when that could pay
  * (see `relieved`).
  *
+ * With area boxes, ELK's picture counts as breaking a hint, too, when it
+ * leaves two cards next to each other further apart than packing would
+ * (see ELK_SLACK). Should packing then find no picture, ELK's arrangement
+ * is drawn round as it is, kept as it would be without hints, before
+ * ELK's own picture is given.
+ *
  * No drawing kept turns round a line that ELK ran with the flow and that
  * closes no loop (see `steady`): one that does isn't kept, and ELK's own
  * picture, which keeps them all, is the last resort.
@@ -162,15 +172,17 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * and ELK's arrangement is drawn round with its placed cards moved out to
  * their edges. Cards placed next to others are packed in one block with
  * them (see `next-to.ts`), and ELK's arrangement is drawn round that way
- * too.
+ * too. With area boxes, packing keeps the lines and steps the hints need
+ * it to, `plan` (see `hintsInBoxes`).
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
   direction: Direction,
   frame: Frame,
+  plan: BoxPlan = { turned: arranged.lines.map(() => false), steps: [] },
   backBeside = false,
 ): Scene<C, L, A> {
-  const order = readingOrder(arranged, direction, backBeside);
+  const order = readingOrder(arranged, direction, plan, backBeside);
   const few = arranged.cards.length <= FEW_CARDS;
   const lines = arranged.lines.map(({ line }) => line);
   const loops = decisionLoops(arranged.cards, lines, order);
@@ -214,11 +226,13 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
     ),
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
-  const elkBreaks = hinted && !allHintsHold(arranged);
-  const kept = (cards: readonly PlacedCard<C>[]) => {
+  // With area boxes, ELK may leave cards next to each other far apart, beside a tall box: then its picture is given only when packing finds none (see ELK_SLACK).
+  const elkHolds = !hinted || allHintsHold(arranged);
+  const elkBreaks = !elkHolds || (hinted && boxes !== undefined && !allHintsHold(arranged, ELK_SLACK));
+  const kept = (cards: readonly PlacedCard<C>[], anySize = elkBreaks) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
-      if (drawing && (elkBreaks || notWorse(drawing.scene, arranged) || loopsPayFor(drawing, drawer))) return drawing;
+      if (drawing && (anySize || notWorse(drawing.scene, arranged) || loopsPayFor(drawing, drawer))) return drawing;
     }
     return undefined;
   };
@@ -255,10 +269,11 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   }
   // Drawn round ELK's own arrangement when no packing is kept, or none keeps every decision loop reading cleanly: with its placed cards moved out to their edges, where it breaks a hint.
   const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
-  const chosen = own && (!best || better(own, best)) ? own : best;
+  // Last, when ELK's picture keeps every hint but for cards next to each other further apart than packing puts them: drawn round as ELK arranged it, kept as it would be were they nearer.
+  const chosen = (own && (!best || better(own, best)) ? own : best) ?? (elkBreaks && elkHolds ? kept(arranged.cards, false) : undefined);
   if (!chosen) {
-    // Every arrangement that keeps the hints failed to draw: no picture can be given that keeps them.
-    if (elkBreaks) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
+    // No picture that keeps every hint could be drawn: ELK's own is given only when it keeps them.
+    if (!elkHolds) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
     return arranged;
   }
   return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;

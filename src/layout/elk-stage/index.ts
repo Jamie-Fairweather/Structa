@@ -8,8 +8,9 @@ import type { Direction } from "../../input";
 import { createElk } from "../elk";
 import { nameRoom, overlaps, segmentBox } from "../geometry";
 import type { Graph, LayoutArea, LayoutCard, LayoutLine, Scene } from "../model";
-import { layerConstraints } from "../hints";
+import { layerConstraints, type BoxHints } from "../hints";
 import { GROUPED, type LayoutProfile } from "../profiles";
+import { ranWithFlow } from "../reading-order";
 import { againstFlow, buildGraph, ELK_DIRECTION, sharedPorts, type Ends } from "./graph";
 import { placePorts, type Side, type Sides } from "./ports";
 import { layoutFailed, readScene } from "./read";
@@ -52,15 +53,16 @@ export async function elkStage<C extends LayoutCard, L extends LayoutLine, A ext
   graph: Graph<C, L, A>,
   profile: LayoutProfile,
   direction: Direction,
+  hints?: BoxHints,
 ): Promise<Scene<C, L, A>> {
   const ports = graph.lines.some((line) => line.ports);
   // The areas, by their place in the list, with everything in them beside their names.
   const beside = new Set<number>();
   // Without ports there's no side rule, so no pass 1, and each pass lays out afresh.
-  let scene = ports ? await run(graph, profile, direction, { sides: graph.lines.map(() => PROVISIONAL), beside }) : undefined;
+  let scene = ports ? await run(graph, profile, direction, { sides: graph.lines.map(() => PROVISIONAL), beside, ...(hints ? { hints } : {}) }) : undefined;
   let sides = scene ? pickSides(graph.lines, scene, direction) : [];
   for (let pass = ports ? 2 : 1; ; pass++) {
-    const next = await run(graph, profile, direction, { sides, earlier: scene, beside });
+    const next = await run(graph, profile, direction, { sides, earlier: scene, beside, ...(hints ? { hints } : {}) });
     const near = nearNames(next).filter((i) => !beside.has(i));
     const again = ports ? pickSides(graph.lines, next, direction, sides) : sides;
     const held = again.every((s, i) => s.from === sides[i]!.from && s.to === sides[i]!.to);
@@ -142,18 +144,49 @@ interface Pass<C> {
   readonly sides?: readonly Sides[];
   readonly earlier?: Scene<C, unknown, unknown>;
   readonly beside: ReadonlySet<number>;
+  /** What the placement hints ask of the layout, with area boxes (see `hintsInBoxes`). */
+  readonly hints?: BoxHints;
 }
 
-/** One ELK layout pass. */
+/**
+ * One ELK layout pass. With area boxes and placement hints, ELK's own
+ * choice of which line of each loop runs back stands when it keeps every
+ * hint; when it doesn't, it's laid out again, given the lines the hints
+ * turn round the other way round (see `hintsInBoxes`). ELK may still keep
+ * some of those in order, as it does a line out of a card in its first
+ * layer: the layout then keeps those in order too (see `layout`).
+ */
 async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
   profile: LayoutProfile,
   direction: Direction,
-  { sides = [], earlier, beside }: Pass<C>,
+  pass: Pass<C>,
 ): Promise<Scene<C, L, A>> {
-  const ports = placePorts(graph, sides, earlier);
   // Inside area boxes ELK keeps each box's cards together, and free lines choosing their way only spread the boxes out.
   const against = againstFlow(graph.lines, graph.cards.length, graph.areas.length === 0);
+  const scene = await runWith(graph, profile, direction, pass, against);
+  if (!pass.hints) return scene;
+  const { turned } = pass.hints.planned;
+  const ran = ranWithFlow(scene, direction);
+  if (!ran.some((r, i) => r && turned[i]) || pass.hints.keeps(ran)) return scene;
+  return runWith(
+    graph,
+    profile,
+    direction,
+    pass,
+    against.map((back, i) => back !== turned[i]),
+  );
+}
+
+/** One ELK layout pass, with the lines `against` says given to ELK the other way round. */
+async function runWith<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
+  graph: Graph<C, L, A>,
+  profile: LayoutProfile,
+  direction: Direction,
+  { sides = [], earlier, beside }: Pass<C>,
+  against: readonly boolean[],
+): Promise<Scene<C, L, A>> {
+  const ports = placePorts(graph, sides, earlier);
   const shared = sharedPorts(graph.lines, against);
   const ends = graph.lines.map((line, i): Ends => {
     const own = ports.byLine.get(i);

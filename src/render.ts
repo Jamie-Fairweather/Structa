@@ -38,7 +38,11 @@ export async function render<F extends Format = "svg">(
   const { formats, theme: chosen, embedFonts, scale } = readOptions(options);
   const parsed = parseDiagram(input);
   if (!parsed.ok) throw new StructaError("INVALID_INPUT", parsed.problems);
-  const { drawing, theme } = await parsed.use((diagram, type) => draw(diagram, type, chosen));
+  const { drawing, theme } = await parsed.use((diagram, type) => draw(diagram, type, chosen)).catch((error: unknown) => {
+    // Hints the stricter rules refuse may not fit: should the layout fail on them, that refusal is the answer, not a bug.
+    const refused = error instanceof StructaError && error.code === "LAYOUT_FAILED" ? parsed.strictProblems() : [];
+    throw refused.length > 0 ? new StructaError("INVALID_INPUT", refused) : error;
+  });
 
   const result: Partial<Outputs> = {};
   if (formats.includes("svg")) result.svg = paint(drawing, theme, { embedFonts });

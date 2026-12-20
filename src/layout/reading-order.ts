@@ -4,9 +4,9 @@
  * keep it.
  */
 import type { Box } from "../geometry";
-import type { Direction } from "../input";
+import type { BoxStep, Direction } from "../input";
 import { boxOf } from "./geometry";
-import { LEEWAY, orderedLines, turnedRound } from "./hints";
+import { flowAxis, LEEWAY, orderedLines, stepLevel, turnedRound, type BoxPlan } from "./hints";
 import type { LayoutCard, LayoutLine, Scene } from "./model";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
@@ -22,6 +22,12 @@ export interface Ordered {
    * order. None for cards.
    */
   readonly inset?: number;
+  /**
+   * The gap to keep between the two cards along the flow, in place of the
+   * gap packing keeps between them: for a step that keeps them further
+   * apart than a line would (see `ReadingOrder.steps`). None for a line.
+   */
+  readonly gap?: number;
 }
 
 export interface ReadingOrder {
@@ -35,6 +41,14 @@ export interface ReadingOrder {
    * does. None when the diagram's type doesn't ask for it.
    */
   readonly back?: readonly boolean[];
+  /**
+   * Two cards in an area's box kept one before the other along the flow,
+   * though no line joins them, so that the box stretches as far as
+   * placement hints need it to (see `hintsInBoxes`): packing keeps each as
+   * it keeps a line's cards in order, as far apart as the cards and gaps
+   * outside the box that the step stands for. None when there are none.
+   */
+  readonly steps?: readonly Ordered[];
 }
 
 /**
@@ -46,17 +60,19 @@ export interface ReadingOrder {
  * association, says nothing about where its cards go: both may go any way,
  * and so may a line from a card to itself. So does a line that a
  * placement hint turns round, closing a loop at a card placed at the edge
- * the flow starts or ends at (see `hints.ts`). With `backBeside`, the lines
- * that run back against the flow are marked to meet their cards on the
- * sides across it when they can.
+ * the flow starts or ends at, or with area boxes, a loop of boxes and cards
+ * that the hints need it to run back round, as `plan` says (see
+ * `hintsInBoxes`). With area boxes, the hints may need steps inside the
+ * boxes too, which `plan` gives. With `backBeside`,
+ * the lines that run back against the flow are marked to meet their cards
+ * on the sides across it when they can.
  */
-export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, backBeside = false): ReadingOrder {
+export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction, plan: BoxPlan, backBeside = false): ReadingOrder {
   const { cards } = scene;
-  const turned = turnedRound(
-    cards.map(({ card }) => card),
-    scene.lines.map(({ line }) => line),
-    direction,
-  );
+  const [layoutCards, layoutLines] = [cards.map(({ card }) => card), scene.lines.map(({ line }) => line)];
+  const atEdges = turnedRound(layoutCards, layoutLines, direction);
+  const turned = atEdges.map((turn, i) => turn || plan.turned[i]!);
+  const steps = plan.steps.length > 0 ? { steps: stepsApart(plan.steps, layoutCards, layoutLines, direction) } : {};
   // A note's connector is an aside: it says nothing about where its cards go.
   const loose = (line: LayoutLine) => line.free || line.from === line.to || cards[line.from]!.card.note || cards[line.to]!.card.note;
   const kept = scene.lines.map(({ line }, i): Ordered | undefined => {
@@ -65,8 +81,32 @@ export function readingOrder(scene: Scene<LayoutCard, LayoutLine, unknown>, dire
     const [a, b] = [alongFlow(boxOf(cards[first]!), direction), alongFlow(boxOf(cards[then]!), direction)];
     return a.end <= b.start ? { first, then } : undefined;
   });
-  if (!backBeside) return { direction, kept };
-  return { direction, kept, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
+  if (!backBeside) return { direction, kept, ...steps };
+  return { direction, kept, ...steps, back: scene.lines.map(({ line }, i) => !loose(line) && !kept[i]) };
+}
+
+/** By each line's index, whether a picture runs it with the flow: one that keeps an order along the flow, its first card wholly before its other. */
+export function ranWithFlow(scene: Scene<LayoutCard, LayoutLine, unknown>, direction: Direction): boolean[] {
+  const { cards } = scene;
+  return orderedLines(
+    cards.map(({ card }) => card),
+    scene.lines.map(({ line }) => line),
+  ).map((o) => o !== undefined && alongFlow(boxOf(cards[o.first]!), direction).end <= alongFlow(boxOf(cards[o.then]!), direction).start);
+}
+
+/**
+ * The steps `steps` inside area boxes as packing keeps them: each its first
+ * card before its other, their starts as far apart as the step's length,
+ * the cards and gaps outside the box it stands for (see `hintsInBoxes`).
+ * Should those go round further along, the step's length is unknown: then
+ * each level it rises is as long as the shortest card along the flow and
+ * the plain gap, so the box stretches at least that far.
+ */
+function stepsApart(steps: readonly BoxStep[], cards: readonly LayoutCard[], lines: readonly LayoutLine[], direction: Direction): Ordered[] {
+  const axis = flowAxis(direction);
+  const size = (c: number) => (axis === "y" ? cards[c]!.height : cards[c]!.width);
+  const level = stepLevel(cards, lines, direction);
+  return steps.map(({ first, then, rise, length = rise * level }) => ({ first, then, gap: length - size(first) }));
 }
 
 /**

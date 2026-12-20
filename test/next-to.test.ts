@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
-import { render } from "../src/index";
+import { render, StructaError } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
 import { problems, rejection } from "./helpers/errors";
+import { elkRuns } from "./helpers/elk";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
-import { allPlaceBreaches, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
+import { allPlaceBreaches, drawsKeepingAll, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
 import { svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
@@ -375,6 +378,1003 @@ describe("a card's hint to sit next to another", () => {
 
     expect(allPlaceBreaches(doc, input)).toEqual([]);
     expect(before(doc, "app", "rides", "down")).toBe(true);
+  });
+
+  describe("with area boxes, each moving as one block", () => {
+    const BEDS = { groupAreas: true, areas: [{ id: "beds", label: "Beds" }] };
+    /** The garden gate leads into the beds at the carrots, and out of them from the beans to the path, which has `place`. */
+    const garden = (path: object, more: object = {}) =>
+      services([service("gate"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: path })], [line("gate", "carrots"), line("beans", "path")], { ...BEDS, ...more });
+
+    it("holds next to a card along the flow when the lines lead from it into a box and out of the box to the other, the box beside the two", async () => {
+      // Nothing in the beds orders the beans and the carrots, so the layout puts the beans first, level with the gate, and the carrots level with the path.
+      await drawsKeepingAll(garden({ below: "gate" }));
+      await drawsKeepingAll(garden({ right: "gate" }, { direction: "right" }));
+    });
+
+    it("holds when something in the box puts the card lines leave it from first, so the box can sit beside the two cards", async () => {
+      // A line from the beans to the carrots inside the beds, going down; a hint putting the carrots below or right of the beans.
+      const byLine = services(
+        [service("gate"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { below: "gate" } })],
+        [line("gate", "carrots"), line("beans", "path"), line("beans", "carrots")],
+        BEDS,
+      );
+      const byHint = (direction: Direction) => {
+        const { along } = sidesFor(direction);
+        return services(
+          [service("gate"), service("beans", { area: "beds" }), service("carrots", { area: "beds", place: { [along]: "beans" } }), service("path", { place: { [along]: "gate" } })],
+          [line("gate", "carrots"), line("beans", "path")],
+          { ...BEDS, direction },
+        );
+      };
+
+      for (const input of [byLine, byHint("down"), byHint("right")]) await drawsKeepingAll(input);
+    });
+
+    it("holds in a flowchart whose lines lead from a step into a box and out of it to the step next to it, going down and going right", async () => {
+      // Boiling leads into the prep box at seasoning, and washing leaves it for draining, which sits next to boiling.
+      const kitchen = (direction: Direction): Diagram => ({
+        type: "flow",
+        direction,
+        groupAreas: true,
+        areas: [
+          { id: "prep", label: "Prep" },
+          { id: "serve", label: "Serve" },
+        ],
+        nodes: [
+          { id: "wash", label: "Wash", shape: "step", area: "prep" },
+          { id: "chop", label: "Chop", shape: "step", area: "prep" },
+          { id: "boil", label: "Boil", shape: "step" },
+          { id: "drain", label: "Drain", shape: "step", place: { [sidesFor(direction).along]: "boil" } },
+          { id: "fry", label: "Fry", shape: "step", area: "prep" },
+          { id: "plate", label: "Plate", shape: "step", area: "serve" },
+          { id: "season", label: "Season", shape: "step", area: "prep" },
+        ],
+        edges: [line("wash", "drain"), line("chop", "fry"), line("boil", "season")],
+      });
+
+      await drawsKeepingAll(kitchen("down"));
+      await drawsKeepingAll(kitchen("right"));
+    });
+
+    it("holds when the box has to put a card lines leave it from first, though nothing in it asks for that", async () => {
+      // The trough sits above the paddock and feeds the barn, which the saddle leaves for the paddock: the saddle has to come before the feed.
+      const input = services(
+        [
+          service("hay", { area: "barn" }),
+          service("paddock"),
+          service("feed", { area: "barn" }),
+          service("saddle", { area: "barn" }),
+          service("gate"),
+          service("trough", { place: { above: "paddock" } }),
+          service("stable", { area: "barn" }),
+          service("field"),
+        ],
+        [line("hay", "stable"), line("gate", "paddock"), line("trough", "feed"), line("saddle", "paddock"), line("stable", "field"), line("paddock", "hay")],
+        { groupAreas: true, areas: [{ id: "barn", label: "Barn" }] },
+      );
+
+      await drawsKeepingAll(input);
+    });
+
+    it("holds when a box reaches before and past two cards side by side across the flow", async () => {
+      // Taking the order leads into the kitchen, and kneading leaves it to pay, which sits beside the order: the kitchen sits beside both.
+      const input: Diagram = {
+        type: "flow",
+        groupAreas: true,
+        areas: [{ id: "kitchen", label: "Kitchen" }],
+        nodes: [
+          { id: "order", label: "Order", shape: "step" },
+          { id: "knead", label: "Knead", shape: "step", area: "kitchen" },
+          { id: "pay", label: "Pay", shape: "step", place: { right: "order" } },
+          { id: "rise", label: "Rise", shape: "step", area: "kitchen" },
+          { id: "shape", label: "Shape", shape: "step", area: "kitchen", place: { left: "bake" } },
+          { id: "bake", label: "Bake", shape: "step", area: "kitchen" },
+        ],
+        edges: [line("order", "shape"), line("knead", "rise"), line("knead", "pay"), line("rise", "bake")],
+      };
+
+      await drawsKeepingAll(input);
+    });
+
+    it("keeps two cards next to each other the usual gap apart where ELK drew them further apart", async () => {
+      const input = services(
+        [
+          service("tools", { area: "shop" }),
+          service("bikes", { area: "yard" }),
+          service("bookings", { area: "desk" }),
+          service("app"),
+          service("kiosk", { place: { left: "app" } }),
+          service("payments", { area: "desk" }),
+          service("repairs", { area: "shop" }),
+        ],
+        [line("bikes", "bookings"), line("app", "bookings"), line("repairs", "kiosk"), line("bookings", "bikes"), line("payments", "app")],
+        {
+          groupAreas: true,
+          areas: [
+            { id: "shop", label: "Shop" },
+            { id: "yard", label: "Yard" },
+            { id: "desk", label: "Desk", parent: "shop" },
+          ],
+        },
+      );
+
+      const doc = await drawsKeepingAll(input);
+      expect(nextToBreaches(doc, "kiosk", "left", "app", USUAL_GAP)).toEqual([]);
+    });
+
+    it("holds when the hints need one particular line round a loop to run back, whichever one ELK kept in order", async () => {
+      // In the workshop, the pump's line round to the bell; in the library, the line from its reading room to the returns; in the garden, the pond's line to the roses.
+      const workshop = services(
+        [service("bell", { place: { above: "rack" } }), service("pump"), service("bench", { area: "workshop" }), service("rack"), service("lock"), service("vise", { area: "workshop" })],
+        [line("lock", "bell"), line("rack", "pump"), line("bench", "rack"), line("pump", "lock"), line("pump", "vise")],
+        { groupAreas: true, areas: [{ id: "workshop", label: "Workshop" }] },
+      );
+      const library = services(
+        [
+          service("desk", { area: "library" }),
+          service("returns", { area: "library", place: { right: "desk" } }),
+          service("atlas", { area: "maps" }),
+          service("globe", { area: "reading" }),
+          service("chart", { area: "maps" }),
+          service("lamp", { area: "reading" }),
+          service("compass", { area: "maps" }),
+        ],
+        [line("chart", "globe"), line("returns", "atlas"), line("compass", "desk"), line("lamp", "returns")],
+        {
+          direction: "right",
+          groupAreas: true,
+          areas: [
+            { id: "library", label: "Library" },
+            { id: "reading", label: "Reading room", parent: "library" },
+            { id: "maps", label: "Map room", parent: "library" },
+          ],
+        },
+      );
+      const pond = services(
+        [service("pond", { area: "garden" }), service("bench", { area: "garden", place: { left: "roses" } }), service("gate"), service("roses", { area: "garden" })],
+        [line("bench", "pond"), line("roses", "gate"), line("gate", "pond"), line("pond", "roses")],
+        { groupAreas: true, areas: [{ id: "garden", label: "Garden" }] },
+      );
+
+      for (const input of [workshop, library, pond]) await drawsKeepingAll(input);
+    });
+
+    it("holds next to a card along the flow when the lines put the card a box leaves from two cards before the one they come into it at, the box stretching to fit, going down and going right", async () => {
+      // The gate leads to the beds through the shed, so the carrots are two cards past it, and the beans before the path: the beds stretch beside the gate, the path and the shed.
+      const shed = (direction: Direction, groupAreas = true) =>
+        services(
+          [service("gate"), service("shed"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { [sidesFor(direction).along]: "gate" } })],
+          [line("gate", "shed"), line("shed", "carrots"), line("beans", "path")],
+          { ...BEDS, direction, groupAreas },
+        );
+
+      for (const input of [shed("down"), shed("right"), shed("down", false)]) await drawsKeepingAll(input);
+    });
+
+    it("is refused next to a card along the flow when something in the box puts the card lines leave it from level with the one they come into it at", async () => {
+      const input = services(
+        [service("gate"), service("carrots", { area: "beds" }), service("beans", { area: "beds", place: { right: "carrots" } }), service("path", { place: { below: "gate" } })],
+        [line("gate", "carrots"), line("beans", "path")],
+        BEDS,
+      );
+
+      expect(await problems(input)).toEqual([
+        {
+          path: "nodes[3].place",
+          message:
+            'can\'t put "path" below "gate": the lines and hints already put "path" more than one card below "gate": edges[0] puts "gate" above "carrots", "beans" is right of "carrots" and edges[1] puts "beans" above "path"',
+          hint: 'remove "place", or another hint it names: lines along the flow keep their order',
+        },
+      ]);
+    });
+
+    it("holds beside a card across the flow when the lines lead from one into a box and out of it to the other, the box stretching beside both", async () => {
+      // The beans come before the path and the carrots after the gate, beside it: the beds reach from a card before the two to one after them.
+      await drawsKeepingAll(garden({ right: "gate" }));
+    });
+
+    it("holds when the hints before it put the card lines come into a box at further along, the box stretching to fit", async () => {
+      // The shed sits right of the gate, and the path below the shed, so the carrots, past the hose, are two cards after the beans.
+      const input = services(
+        [service("gate"), service("shed", { place: { right: "gate" } }), service("hose"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { below: "shed" } })],
+        [line("gate", "hose"), line("hose", "carrots"), line("beans", "path")],
+        BEDS,
+      );
+
+      await drawsKeepingAll(input);
+    });
+
+    it("holds when lines join two boxes both ways and the hints need one particular line to run back", async () => {
+      // The shed and the greenhouse are joined both ways, so one line between them runs back; the hints decide which.
+      const areas = [
+        { id: "shed", label: "Shed" },
+        { id: "greenhouse", label: "Greenhouse" },
+      ];
+      const pair = services(
+        [service("mower", { area: "shed" }), service("hose", { area: "shed", place: { below: "mower" } }), service("seeds", { area: "greenhouse" }), service("trays", { area: "greenhouse", place: { below: "seeds" } })],
+        [line("mower", "seeds"), line("trays", "hose")],
+        { groupAreas: true, areas },
+      );
+      const loop = services(
+        [service("mower", { area: "shed" }), service("hose", { area: "shed" }), service("seeds", { area: "greenhouse" }), service("trays", { area: "greenhouse" }), service("rake", { area: "shed", place: { below: "hose" } })],
+        [line("mower", "seeds"), line("trays", "hose"), line("seeds", "trays"), line("rake", "mower")],
+        { groupAreas: true, areas },
+      );
+
+      for (const input of [pair, loop]) await drawsKeepingAll(input);
+    });
+
+    it("holds when lines come into and leave a box at several cards, weighed from one arrangement of the box", async () => {
+      // In the yard the porch sits above the deck, which leads to the fish in the pond, and the porch leads to the lawn: the lawn comes in and leaves.
+      const input = services(
+        [
+          service("apples", { area: "orchard" }),
+          service("shop"),
+          service("deck", { area: "yard" }),
+          service("fish", { area: "pond" }),
+          service("lawn", { area: "yard" }),
+          service("porch", { area: "yard", place: { above: "deck" } }),
+        ],
+        [line("lawn", "shop"), line("shop", "deck"), line("porch", "shop"), line("apples", "fish"), line("deck", "fish"), line("apples", "lawn"), line("porch", "lawn")],
+        {
+          groupAreas: true,
+          areas: [
+            { id: "yard", label: "Yard" },
+            { id: "pond", label: "Pond", parent: "yard" },
+            { id: "orchard", label: "Orchard" },
+          ],
+        },
+      );
+      const doc = await hardRulesDoc(input);
+
+      expect(nextToBreaches(doc, "porch", "above", "deck")).toEqual([]);
+      for (const rule of HARD_RULES) expect(rule.breaches(doc, input), rule.name).toEqual([]);
+    });
+
+    it("holds across the flow in a box joined to another both ways, which it's refused through with areas as tags", async () => {
+      // The loans lead to the shelves and the shelves back to the returns: with boxes, one of those lines runs back.
+      const library = (groupAreas: boolean) =>
+        services(
+          [service("loans", { area: "desk" }), service("returns", { area: "desk", place: { right: "loans" } }), service("shelves", { area: "stacks" }), service("atlas", { area: "stacks" })],
+          [line("loans", "shelves"), line("shelves", "returns"), line("atlas", "loans")],
+          {
+            groupAreas,
+            areas: [
+              { id: "desk", label: "Desk" },
+              { id: "stacks", label: "Stacks" },
+            ],
+          },
+        );
+
+      expect(await problems(library(false))).toEqual([
+        {
+          path: "nodes[1].place",
+          message: 'can\'t put "returns" right of "loans": "loans" is above "returns" along the lines, through edges[0] and edges[1], so they can\'t sit side by side',
+          hint: 'put "returns" below "loans" instead: lines along the flow keep their order',
+        },
+      ]);
+      await drawsKeepingAll(library(true));
+    });
+
+    it("holds when the card lines leave a box from has a longer chain after it in the box than the card they come into it at", async () => {
+      // The till leads on to the stockroom and the shelves inside the shop, yet comes two cards before the counter, beside the porch and the door.
+      const shop = services(
+        [
+          service("shelves", { area: "shop" }),
+          service("counter", { area: "shop" }),
+          service("porch"),
+          service("stock", { area: "shop" }),
+          service("till", { area: "shop" }),
+          service("door", { place: { below: "porch" } }),
+          service("sign", { area: "shop" }),
+        ],
+        [line("stock", "shelves"), line("till", "door"), line("till", "stock"), line("porch", "counter")],
+        { direction: "right", groupAreas: true, areas: [{ id: "shop", label: "Shop" }] },
+      );
+      // The yard's hose leads on through three more cards inside it, and comes two cards before the pump, beside the well and the tap.
+      const yard = services(
+        [service("well"), service("pump", { area: "yard" }), service("hose", { area: "yard" }), service("can", { area: "yard" }), service("tub", { area: "yard" }), service("pot", { area: "yard" }), service("tap", { place: { right: "well" } })],
+        [line("well", "pump"), line("hose", "tap"), line("hose", "can"), line("can", "tub"), line("tub", "pot")],
+        { groupAreas: true, areas: [{ id: "yard", label: "Yard" }] },
+      );
+
+      for (const input of [shop, yard]) await drawsKeepingAll(input);
+    });
+
+    it("holds when a line comes into two cards next to each other, the first placed at the top, at the card away from the edge", async () => {
+      // The gate is at the top and the path below it; the shed's line comes into the path, and the path's line leads on into the barn.
+      const input = (groupAreas: boolean) =>
+        services(
+          [service("rake", { area: "barn" }), service("shed", { area: "sheds" }), service("gate", { place: "top" }), service("path", { place: { below: "gate" } }), service("pond", { area: "ponds" })],
+          [line("shed", "pond"), line("path", "rake"), line("shed", "path")],
+          {
+            groupAreas,
+            areas: [
+              { id: "barn", label: "Barn" },
+              { id: "sheds", label: "Sheds" },
+              { id: "ponds", label: "Ponds" },
+            ],
+          },
+        );
+
+      for (const groupAreas of [true, false]) await drawsKeepingAll(input(groupAreas));
+    });
+
+    it("holds when the card lines come into a box at is placed at its far edge, the box stretching past the card they leave it from, going down and going right", async () => {
+      const edged = (direction: Direction) =>
+        services(
+          [service("gate"), service("carrots", { area: "beds", place: direction === "down" ? "bottom" : "right" }), service("beans", { area: "beds" }), service("path", { place: { [sidesFor(direction).along]: "gate" } })],
+          [line("gate", "carrots"), line("beans", "path")],
+          { ...BEDS, direction },
+        );
+
+      for (const direction of ["down", "right"] as const) await drawsKeepingAll(edged(direction));
+    });
+
+    it("holds across the flow beside a tall box whose cards nothing orders", async () => {
+      // The hoe, the rake and the spade make the beds three cards tall; the beans come before the path, the carrots after the gate.
+      const input = services(
+        [
+          service("gate"),
+          service("carrots", { area: "beds" }),
+          service("beans", { area: "beds" }),
+          service("path", { place: { right: "gate" } }),
+          service("hoe", { area: "beds" }),
+          service("rake", { area: "beds" }),
+          service("spade", { area: "beds" }),
+        ],
+        [line("gate", "carrots"), line("beans", "path"), line("hoe", "rake"), line("rake", "spade")],
+        BEDS,
+      );
+
+      await drawsKeepingAll(input);
+    });
+
+    it("is refused when the lines round a loop of boxes can't all run back where the hints need them to", async () => {
+      // Each line joining the coop and the pen would have to run back, round a loop through the cards outside them, yet one of the two has to run with the flow.
+      const input = services(
+        [
+          service("hens", { area: "coop" }),
+          service("eggs", { area: "coop" }),
+          service("goats", { area: "pen" }),
+          service("milk", { area: "pen" }),
+          service("barrow"),
+          service("bucket", { place: { right: "barrow" } }),
+          service("crate"),
+          service("churn", { place: { right: "crate" } }),
+        ],
+        [line("hens", "goats"), line("milk", "eggs"), line("goats", "barrow"), line("bucket", "hens"), line("eggs", "crate"), line("churn", "milk")],
+        {
+          groupAreas: true,
+          areas: [
+            { id: "coop", label: "Coop" },
+            { id: "pen", label: "Pen" },
+          ],
+        },
+      );
+
+      expect(await problems(input)).toEqual([
+        {
+          path: "nodes[7].place",
+          message:
+            'can\'t put "churn" right of "crate": the lines round a loop can\'t all run back where they\'d need to: edges[0] puts "hens" above "goats", edges[2] puts "goats" above "barrow", "bucket" is right of "barrow" and edges[3] puts "bucket" above "hens"',
+          hint: 'remove "place", or another hint it names: lines along the flow keep their order, and an area\'s box moves as one block',
+        },
+      ]);
+      // Without the churn's hint, the coop's line to the pen runs back.
+      await drawsKeepingAll({ ...input, nodes: input.nodes.map((node) => (node.id === "churn" ? service("churn") : node)) });
+    });
+
+    it("is refused as the stricter rules refuse it, never failing as a bug, when the layout can't fit a hint those rules refuse", async () => {
+      const step = (id: string, more: object = {}) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), shape: "step", ...more });
+      // The shelf's box joins the table's both ways, so the validator lets a line round that loop run back, yet the layout finds no picture.
+      const cups = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [
+          { id: "shelf", label: "Shelf" },
+          { id: "table", label: "The long table by the window" },
+        ],
+        nodes: [step("kettle"), step("cups", { area: "shelf", place: { above: "saucers" } }), step("tray", { area: "table" }), step("saucers", { area: "shelf" })],
+        edges: [line("kettle", "cups"), line("kettle", "tray"), line("tray", "saucers"), line("cups", "tray")],
+      };
+      // The soil, outside the shed, sits between the seeds and the pots, each in the shed: the same, going right.
+      const seeds = {
+        type: "flow",
+        direction: "right",
+        groupAreas: true,
+        areas: [{ id: "shed", label: "Shed" }],
+        nodes: [
+          step("seeds", { area: "shed", place: "top" }),
+          step("soil"),
+          step("pots", { area: "shed", place: { right: "seeds" } }),
+          { id: "water", label: "Water daily", shape: "note", about: "pots" },
+        ],
+        edges: [line("seeds", "soil"), line("soil", "pots")],
+      };
+      // The gate, at the right of the yard, leads out of it and round to the pump, back in the yard.
+      const yard = {
+        type: "flow",
+        direction: "right",
+        groupAreas: true,
+        areas: [{ id: "yard", label: "Yard" }],
+        nodes: [step("gate", { area: "yard", place: "right" }), step("lane"), step("hut", { area: "yard", place: { left: "gate" } }), step("pump", { area: "yard" }), step("well"), step("field")],
+        edges: [line("gate", "lane"), line("hut", "pump"), line("field", "well"), line("well", "pump"), line("lane", "field")],
+      };
+
+      expect(await problems(cups)).toEqual([
+        {
+          path: "nodes[1].place",
+          message: 'can\'t put "cups" above "saucers": "tray" comes between them along the lines, through edges[3] and edges[2]',
+          hint: 'put "cups" above "tray" instead, or remove "place"',
+        },
+      ]);
+      expect(await problems(seeds)).toEqual([
+        {
+          path: "nodes[2].place",
+          message: 'can\'t put "pots" right of "seeds": "soil" comes between them along the lines, through edges[0] and edges[1]',
+          hint: 'put "pots" right of "soil" instead, or remove "place"',
+        },
+      ]);
+      expect(await problems(yard)).toEqual([
+        {
+          path: "nodes[0].place",
+          message: 'can\'t put "gate" at the right of its area "yard": "pump" is right of it along the lines, through edges[0]',
+          hint: 'remove "place": lines along the flow keep their order, so "pump" stays right of "gate"',
+        },
+      ]);
+    });
+
+    it("holds with a label on a line, going right, keeping ELK's own choice of the line round the box's loop that runs back", async () => {
+      // The path leads back into the beds, so lines join them both ways; ELK runs one of them back, and that keeps the hint.
+      const watered = services(
+        [service("gate"), service("beans", { area: "beds" }), service("path", { place: { right: "gate" } }), service("carrots", { area: "beds" })],
+        [line("gate", "carrots"), line("beans", "path"), { from: "path", to: "carrots", label: "waters" }],
+        { ...BEDS, direction: "right" },
+      );
+      const kitchen: Diagram = {
+        type: "flow",
+        direction: "right",
+        groupAreas: true,
+        areas: [{ id: "kitchen", label: "Kitchen" }],
+        nodes: [
+          { id: "order", label: "Order", shape: "step" },
+          { id: "knead", label: "Knead", shape: "step", area: "kitchen" },
+          { id: "pay", label: "Pay", shape: "step", place: { right: "order" } },
+          { id: "rise", label: "Rise", shape: "step", area: "kitchen" },
+        ],
+        edges: [line("order", "pay"), line("knead", "pay"), line("pay", "rise"), { from: "order", to: "rise", label: "reads from" }],
+      };
+      const peas = services(
+        [service("gate"), service("carrots", { area: "beds" }), service("beans", { area: "beds" }), service("path", { place: { right: "gate" } }), service("peas", { area: "beds" })],
+        [line("gate", "carrots"), line("beans", "path"), { from: "path", to: "peas", label: "waters" }],
+        { ...BEDS, direction: "right" },
+      );
+
+      for (const input of [watered, kitchen, peas]) await drawsKeepingAll(input);
+    });
+
+    it("holds going down with cards next to each other inside a box and outside it, and with two boxes joined through cards next to each other", async () => {
+      // The feed sits below the hay in the barn, the trough left of the gate outside it; the barrow and the bucket below it join the coop and the pen.
+      const barn = services(
+        [
+          service("hay", { area: "barn" }),
+          service("oats", { area: "barn" }),
+          service("gate"),
+          service("trough", { place: { left: "gate" } }),
+          service("feed", { area: "barn", place: { below: "hay" } }),
+          service("stable", { area: "barn" }),
+          service("field", { area: "barn" }),
+        ],
+        [line("hay", "gate"), line("trough", "stable"), line("hay", "feed"), line("feed", "field"), line("gate", "stable")],
+        { groupAreas: true, areas: [{ id: "barn", label: "Barn" }] },
+      );
+      const yard = services(
+        [
+          service("hens", { area: "coop" }),
+          service("barrow"),
+          service("bucket", { place: { below: "barrow" } }),
+          service("goats", { area: "pen" }),
+          service("milk", { area: "pen" }),
+          service("crate"),
+          service("eggs", { area: "coop" }),
+        ],
+        [line("milk", "crate"), line("bucket", "goats"), line("hens", "barrow"), line("crate", "eggs"), line("barrow", "bucket")],
+        {
+          groupAreas: true,
+          areas: [
+            { id: "pen", label: "Pen" },
+            { id: "coop", label: "Coop" },
+          ],
+        },
+      );
+
+      for (const input of [barn, yard]) await drawsKeepingAll(input);
+    });
+
+    it("holds when the lines into and out of the box have labels, going right, the box stretching past them", async () => {
+      const WATERS = "a fairly long label on this line that needs room";
+      // The gate's line into the beds has a label; so do both lines of the second garden, into the beds and out of them.
+      const labelled = (type: "flow" | "architecture", both: boolean): Diagram => {
+        const card = (id: string, more: object = {}) => ({ id, label: id, ...(type === "flow" ? { shape: "step" } : { kind: "service" }), ...more });
+        return {
+          type,
+          direction: "right",
+          ...BEDS,
+          nodes: [card("gate"), card("beans", { area: "beds" }), card("path", { place: { right: "gate" } }), card("carrots", { area: "beds" })],
+          edges: [{ from: "gate", to: "carrots", label: both ? WATERS : "reads from" }, both ? { from: "beans", to: "path", label: WATERS } : line("beans", "path")],
+        };
+      };
+
+      for (const type of ["flow", "architecture"] as const) for (const both of [false, true]) await drawsKeepingAll(labelled(type, both));
+    });
+
+    it("holds with a tall card elsewhere in the picture, the box stretching only as far as the cards beside it, going down and going right", async () => {
+      // The steps r to v sit next to each other in a chain; the box's cards come in from r and s and go out to t and v. The note is tall, or a decision is.
+      const chain = (direction: Direction, tall: object): Diagram => {
+        const { along } = sidesFor(direction);
+        const step = (id: string, more: object = {}) => ({ id, label: id.toUpperCase(), shape: "step", ...more });
+        return {
+          type: "flow",
+          direction,
+          groupAreas: true,
+          areas: [{ id: "a", label: "Area A" }],
+          nodes: [
+            step("r"),
+            step("q", { place: { [along]: "r" } }),
+            step("t", { place: { [along]: "q" } }),
+            step("s", { place: { [along]: "t" } }),
+            step("u", { place: { [along]: "s" } }),
+            step("v", { place: { [along]: "u" } }),
+            step("x", { area: "a" }),
+            step("e", { area: "a" }),
+            { id: "z", ...tall },
+          ],
+          edges: [line("r", "x"), line("x", "t"), line("s", "e"), line("e", "v")],
+        };
+      };
+      const LONG = { label: "A long unrelated step whose label wraps onto several lines of text so the card is tall and wide too", shape: "step" };
+      const DECISION = { label: "Is it ready?", shape: "decision" };
+
+      for (const direction of ["down", "right"] as const) for (const tall of [LONG, DECISION]) await drawsKeepingAll(chain(direction, tall));
+    });
+
+    it("holds when two cards next to each other are joined both ways by labelled lines, though ELK drew them further apart", async () => {
+      const input: Diagram = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [
+          { id: "a0", label: "Area 0" },
+          { id: "a1", label: "Area 1" },
+        ],
+        nodes: [
+          { id: "n0", label: "Card 0", shape: "step", place: { below: "n3" } },
+          { id: "n2", label: "Card 2", shape: "step", area: "a1" },
+          { id: "n3", label: "Card 3", shape: "step" },
+          { id: "n4", label: "Card 4", shape: "step", area: "a0" },
+        ],
+        edges: [line("n4", "n2"), { from: "n3", to: "n0", label: "a label on this line" }, line("n4", "n0"), line("n4", "n3"), { from: "n0", to: "n3", label: "a label on this line" }],
+      };
+
+      await drawsKeepingAll(input);
+    });
+
+    it("keeps ELK's own choice of the line round a loop of boxes that runs back, when that keeps every hint", async () => {
+      // ELK runs back a line round the loop through the swaps box that keeps every hint, so it isn't laid out again to turn another round.
+      const garden = { ...(JSON.parse(readFileSync("scripts/layout-fixtures/architecture-garden-swaps.json", "utf8")) as Diagram), groupAreas: true };
+      const runs = async (input: Diagram) => {
+        const before = elkRuns();
+        await drawsKeepingAll(input);
+        return elkRuns() - before;
+      };
+
+      expect(await runs(garden)).toBe(await runs(unplaced(garden)));
+    });
+
+    it("holds when the cards outside a box rise as many levels as those inside it but reach further, a card outside being long, going down and going right", async () => {
+      // Inside the box, x leads through m1 and m2 to e; outside, x leads to the long step p, with q next to it and a line from q into e.
+      const LONG = "This step has a very long label that wraps over several lines so the card is long along the flow";
+      const chain = (direction: Direction): Diagram => {
+        const step = (id: string, more: object = {}) => ({ id, label: id.toUpperCase(), shape: "step", ...more });
+        return {
+          type: "flow",
+          direction,
+          groupAreas: true,
+          areas: [{ id: "a", label: "Box" }],
+          nodes: [
+            step("x", { area: "a" }),
+            step("m1", { area: "a" }),
+            step("m2", { area: "a" }),
+            step("e", { area: "a" }),
+            step("p", { label: LONG }),
+            step("q", { label: LONG, place: { [sidesFor(direction).along]: "p" } }),
+          ],
+          edges: [line("x", "m1"), line("m1", "m2"), line("m2", "e"), line("x", "p"), line("q", "e")],
+        };
+      };
+
+      for (const direction of ["down", "right"] as const) await drawsKeepingAll(chain(direction));
+    });
+
+    it("holds when two boxes joined through cards next to each other outside them both stretch beside the two", async () => {
+      // Lines lead from c6 into box b, from b into box a, and out of a to c2, which c6 sits beside: the boxes together reach from before c2 to past c6.
+      const input: Diagram = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [
+          { id: "a", label: "Area A" },
+          { id: "b", label: "Area B" },
+        ],
+        nodes: [
+          { id: "c1", label: "Card 1", shape: "step", area: "a" },
+          { id: "c2", label: "Card 2", shape: "step" },
+          { id: "c4", label: "Card 4", shape: "step", area: "b" },
+          { id: "c5", label: "Card 5", shape: "step", area: "a" },
+          { id: "c6", label: "Card 6", shape: "step", place: { right: "c2" } },
+          { id: "c7", label: "Card 7", shape: "step", area: "b" },
+        ],
+        edges: [line("c6", "c7"), line("c4", "c5"), line("c1", "c2")],
+      };
+
+      await drawsKeepingAll(input);
+    });
+
+    it("draws as it would without its hints where ELK's picture keeps them, though packing finds none, its cards next to each other a little further apart", async () => {
+      const input: Diagram = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [{ id: "a0", label: "Area 0" }],
+        nodes: [
+          { id: "n0", label: "Card 0", area: "a0", shape: "decision" },
+          { id: "n1", label: "Card 1", area: "a0", shape: "decision", place: { below: "n0" } },
+          { id: "n2", label: "Card 2", area: "a0", shape: "step", place: { below: "n1" } },
+        ],
+        edges: [{ from: "n0", to: "n2", label: "reads from" }, line("n0", "n1"), { from: "n1", to: "n2", label: "reads from" }],
+      };
+
+      await drawsKeepingAll(input);
+      const svg = async (diagram: Diagram) => (await render(diagram, { embedFonts: false })).svg;
+      expect(await svg(input)).toBe(await svg(unplaced(input)));
+    });
+
+    it("never draws a line ELK ran with the flow running back, where ELK couldn't turn it round as the hints would have it, going down and going right", async () => {
+      // n2 is placed at the start of the flow, so ELK keeps the line from it to n7 in order, though the hints would turn that line round.
+      const loop = (direction: Direction): Diagram => {
+        const { along } = sidesFor(direction);
+        return {
+          type: "architecture",
+          direction,
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            service("n0", { area: "a0" }),
+            service("n2", { place: direction === "down" ? "top" : "left" }),
+            service("n3"),
+            service("n4", { place: { [along]: "n2" } }),
+            service("n5"),
+            service("n7", { area: "a0" }),
+          ],
+          edges: [line("n0", "n3"), line("n3", "n5"), line("n2", "n0"), line("n0", "n4"), line("n2", "n7"), line("n5", "n2")],
+        };
+      };
+
+      for (const direction of ["down", "right"] as const) {
+        const input = loop(direction);
+        const drawn = await hardRulesDoc(input).then(
+          (doc) => doc,
+          (error: unknown) => error,
+        );
+        // Such a card placed at an edge, next to another, may still fail to draw (#91); it never gives a picture that breaks the reading order.
+        if (drawn instanceof StructaError) expect(drawn.code).toBe("LAYOUT_FAILED");
+        else for (const rule of HARD_RULES) expect(rule.breaches(drawn as Document, input), rule.name).toEqual([]);
+      }
+    });
+
+    /** Diagrams found by drawing random ones, with labelled lines, decisions and long labels: each draws, keeping every hint and hard rule. */
+    it.each([
+      [
+        "two cards side by side across the flow, a line between them round a loop through a box, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "box0", label: "Box 0" }],
+          nodes: [
+            { id: "c0", label: "Card 0", shape: "step", area: "box0" },
+            { id: "c1", label: "Card 1", shape: "decision", area: "box0" },
+            { id: "c2", label: "Card 2", shape: "step", area: "box0" },
+            { id: "c3", label: "Card 3", shape: "step" },
+            { id: "c4", label: "Card 4", shape: "step", place: { right: "c3" } },
+            { id: "c5", label: "Card 5", shape: "step", area: "box0" },
+            { id: "c6", label: "Card 6", shape: "step", area: "box0" },
+          ],
+          edges: [{ from: "c4", to: "c5" }, { from: "c1", to: "c3" }, { from: "c2", to: "c5" }, { from: "c4", to: "c6" }, { from: "c0", to: "c2", label: "reads from" }, { from: "c3", to: "c4" }, { from: "c5", to: "c6" }, { from: "c1", to: "c2" }, { from: "c3", to: "c0" }],
+        },
+      ],
+      [
+        "a box inside another beside two cards next to each other, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "box0", label: "Box 0" }, { id: "box1", label: "Box 1", parent: "box0" }],
+          nodes: [
+            { id: "c0", label: "Card 0", shape: "step", area: "box1" },
+            { id: "c1", label: "Card 1", shape: "step", area: "box0" },
+            { id: "c2", label: "Card 2", shape: "step" },
+            { id: "c3", label: "Card 3", shape: "step", place: { left: "c2" } },
+            { id: "c4", label: "Card 4", shape: "step", area: "box0" },
+            { id: "c5", label: "Card 5", shape: "step", area: "box1" },
+          ],
+          edges: [{ from: "c1", to: "c2" }, { from: "c1", to: "c4" }, { from: "c3", to: "c4" }, { from: "c0", to: "c5" }, { from: "c4", to: "c5" }],
+        },
+      ],
+      [
+        "labelled lines, a decision and a long label, cards next to each other along and across the flow, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0 with a much longer label that wraps over lines", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", shape: "step", area: "a1" },
+            { id: "n3", label: "Card 3", shape: "step", place: { right: "n0" } },
+            { id: "n4", label: "Card 4", shape: "step", area: "a0" },
+            { id: "n5", label: "Card 5", shape: "step", area: "a1" },
+            { id: "n6", label: "Card 6", shape: "step", area: "a1" },
+            { id: "n7", label: "Card 7", shape: "decision", area: "a1", place: { above: "n6" } },
+            { id: "n8", label: "Card 8", shape: "step", place: { left: "n0" } },
+          ],
+          edges: [{ from: "n5", to: "n0", label: "a label on this line" }, { from: "n8", to: "n2", label: "a label on this line" }, { from: "n6", to: "n2", label: "a label on this line" }, { from: "n7", to: "n4" }, { from: "n7", to: "n1" }, { from: "n1", to: "n4" }, { from: "n0", to: "n7" }, { from: "n7", to: "n8" }],
+        },
+      ],
+      [
+        "labelled lines and long labels, three cards next to each other along the flow, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step", area: "a0" },
+            { id: "n1", label: "Card 1", shape: "step", place: { right: "n3" } },
+            { id: "n2", label: "Card 2", shape: "step", area: "a1" },
+            { id: "n3", label: "Card 3 with a much longer label that wraps over lines", shape: "step", place: { right: "n7" } },
+            { id: "n4", label: "Card 4", shape: "step", area: "a1" },
+            { id: "n5", label: "Card 5", shape: "step" },
+            { id: "n6", label: "Card 6 with a much longer label that wraps over lines", shape: "step" },
+            { id: "n7", label: "Card 7", shape: "step" },
+          ],
+          edges: [{ from: "n1", to: "n3" }, { from: "n1", to: "n0", label: "a label on this line" }, { from: "n3", to: "n2" }, { from: "n6", to: "n0", label: "a label on this line" }, { from: "n4", to: "n0" }, { from: "n7", to: "n2", label: "a label on this line" }, { from: "n4", to: "n1" }, { from: "n5", to: "n1" }],
+        },
+      ],
+      [
+        "a decision with a card below it, joined both ways by labelled lines, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step", area: "a1" },
+            { id: "n1", label: "Card 1", shape: "step", area: "a0" },
+            { id: "n3", label: "Card 3", shape: "step", place: { below: "n4" } },
+            { id: "n4", label: "Card 4", shape: "decision" },
+          ],
+          edges: [{ from: "n3", to: "n4" }, { from: "n0", to: "n1" }, { from: "n4", to: "n3", label: "a label on this line" }, { from: "n3", to: "n1", label: "a label on this line" }, { from: "n4", to: "n3", label: "a label on this line" }],
+        },
+      ],
+      [
+        "a card at the top of a box, and a box inside another, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1", parent: "a0" }, { id: "a2", label: "Area 2" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step", area: "a1" },
+            { id: "n2", label: "Card 2", shape: "step", place: { below: "n0" } },
+            { id: "n3", label: "Card 3", area: "a2", shape: "step", place: "top" },
+            { id: "n4", label: "Card 4", area: "a0", shape: "step" },
+            { id: "n5", label: "Card 5", shape: "step", area: "a2" },
+            { id: "n6", label: "Card 6", area: "a1", shape: "step" },
+            { id: "n7", label: "Card 7", shape: "step" },
+          ],
+          edges: [{ from: "n0", to: "n5" }, { from: "n3", to: "n4" }, { from: "n0", to: "n7" }, { from: "n2", to: "n4" }, { from: "n0", to: "n2" }, { from: "n7", to: "n1" }, { from: "n5", to: "n7" }, { from: "n3", to: "n1" }, { from: "n6", to: "n7" }, { from: "n2", to: "n5" }, { from: "n0", to: "n4" }, { from: "n1", to: "n2" }],
+        },
+      ],
+      [
+        "labelled lines and a card at the right, down",
+        {
+          type: "architecture",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", kind: "service", area: "a0" },
+            { id: "n1", label: "Card 1", area: "a0", kind: "service" },
+            { id: "n2", label: "Card 2", kind: "external" },
+            { id: "n3", label: "Card 3", area: "a0", kind: "service" },
+            { id: "n4", label: "Card 4", area: "a0", kind: "external" },
+            { id: "n5", label: "Card 5", kind: "ui", place: { left: "n2" } },
+            { id: "n6", label: "Card 6", kind: "ui" },
+            { id: "n7", label: "Card 7", area: "a0", kind: "service" },
+            { id: "n8", label: "Card 8", kind: "service", place: "right" },
+          ],
+          edges: [{ from: "n1", to: "n2" }, { from: "n1", to: "n8" }, { from: "n0", to: "n6" }, { from: "n4", to: "n8" }, { from: "n1", to: "n3" }, { from: "n4", to: "n7", label: "yes" }, { from: "n5", to: "n6" }, { from: "n5", to: "n7" }, { from: "n3", to: "n5", label: "yes" }],
+        },
+      ],
+      [
+        "two decisions and a labelled line, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }, { id: "a2", label: "Area 2", parent: "a0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a1", shape: "step" },
+            { id: "n3", label: "Card 3", area: "a2", shape: "step" },
+            { id: "n4", label: "Card 4", area: "a2", shape: "step" },
+            { id: "n5", label: "Card 5", shape: "step", place: { left: "n1" } },
+            { id: "n6", label: "Card 6", area: "a2", shape: "step" },
+            { id: "n7", label: "Card 7", area: "a2", shape: "decision" },
+            { id: "n8", label: "Card 8", area: "a1", shape: "step" },
+            { id: "n9", label: "Card 9", shape: "decision" },
+          ],
+          edges: [{ from: "n1", to: "n2" }, { from: "n0", to: "n8" }, { from: "n3", to: "n7" }, { from: "n4", to: "n6", label: "reads from" }, { from: "n5", to: "n3" }, { from: "n5", to: "n7" }, { from: "n0", to: "n3" }, { from: "n0", to: "n1" }, { from: "n0", to: "n7" }],
+        },
+      ],
+      [
+        "two decisions and labelled lines, cards side by side across the flow, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a0", shape: "step" },
+            { id: "n1", label: "Card 1", area: "a0", shape: "decision" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "decision" },
+            { id: "n3", label: "Card 3", shape: "step" },
+            { id: "n4", label: "Card 4", shape: "step", place: { right: "n3" } },
+            { id: "n5", label: "Card 5", area: "a0", shape: "step" },
+            { id: "n6", label: "Card 6", area: "a0", shape: "step" },
+          ],
+          edges: [{ from: "n4", to: "n5" }, { from: "n1", to: "n3" }, { from: "n2", to: "n5" }, { from: "n1", to: "n6", label: "no" }, { from: "n4", to: "n6" }, { from: "n0", to: "n2", label: "reads from" }, { from: "n3", to: "n4" }, { from: "n5", to: "n6" }, { from: "n1", to: "n2" }, { from: "n3", to: "n0" }],
+        },
+      ],
+      [
+        "four hints round two boxes, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step", area: "a1" },
+            { id: "n1", label: "Card 1", area: "a1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "step" },
+            { id: "n3", label: "Card 3", shape: "step" },
+            { id: "n4", label: "Card 4", area: "a0", shape: "step", place: { right: "n2" } },
+            { id: "n5", label: "Card 5", shape: "step", place: { left: "n3" } },
+            { id: "n6", label: "Card 6", area: "a0", shape: "step", place: { below: "n4" } },
+            { id: "n7", label: "Card 7", area: "a1", shape: "step", place: { right: "n1" } },
+            { id: "n8", label: "Card 8", shape: "step" },
+            { id: "n9", label: "Card 9", area: "a1", shape: "step" },
+          ],
+          edges: [{ from: "n0", to: "n3" }, { from: "n2", to: "n6" }, { from: "n7", to: "n9" }, { from: "n6", to: "n9" }, { from: "n4", to: "n6" }, { from: "n3", to: "n7" }, { from: "n4", to: "n5" }, { from: "n1", to: "n5" }, { from: "n5", to: "n7" }, { from: "n0", to: "n5" }, { from: "n5", to: "n8" }, { from: "n0", to: "n2" }],
+        },
+      ],
+      [
+        "two decisions beside cards side by side across the flow, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1", parent: "a0" }, { id: "a2", label: "Area 2", parent: "a1" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a2", shape: "decision" },
+            { id: "n1", label: "Card 1", area: "a1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "step" },
+            { id: "n3", label: "Card 3", area: "a0", shape: "step", place: { left: "n2" } },
+            { id: "n4", label: "Card 4", shape: "step" },
+            { id: "n5", label: "Card 5", area: "a1", shape: "step" },
+            { id: "n6", label: "Card 6", area: "a2", shape: "decision" },
+          ],
+          edges: [{ from: "n4", to: "n6" }, { from: "n1", to: "n2" }, { from: "n2", to: "n4" }, { from: "n3", to: "n4" }, { from: "n0", to: "n4" }, { from: "n1", to: "n5" }, { from: "n3", to: "n5" }, { from: "n4", to: "n5" }, { from: "n0", to: "n6" }, { from: "n5", to: "n6" }],
+        },
+      ],
+      [
+        "two cards below others, a decision and a labelled line, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", area: "a0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "step" },
+            { id: "n3", label: "Card 3", shape: "step", place: { below: "n1" } },
+            { id: "n4", label: "Card 4", area: "a0", shape: "decision" },
+            { id: "n5", label: "Card 5", shape: "step" },
+            { id: "n6", label: "Card 6", area: "a0", shape: "step", place: { below: "n4" } },
+            { id: "n7", label: "Card 7", area: "a0", shape: "step" },
+          ],
+          edges: [{ from: "n0", to: "n2" }, { from: "n3", to: "n4" }, { from: "n0", to: "n3" }, { from: "n1", to: "n4" }, { from: "n5", to: "n6" }, { from: "n1", to: "n7", label: "reads from" }, { from: "n6", to: "n7" }, { from: "n0", to: "n5" }, { from: "n1", to: "n6" }],
+        },
+      ],
+      [
+        "two decisions and a labelled line beside cards side by side, down",
+        {
+          type: "flow",
+          direction: "down",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }, { id: "a1", label: "Area 1", parent: "a0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step" },
+            { id: "n1", label: "Card 1", area: "a1", shape: "step" },
+            { id: "n2", label: "Card 2", shape: "decision" },
+            { id: "n3", label: "Card 3", area: "a1", shape: "step" },
+            { id: "n4", label: "Card 4", shape: "step" },
+            { id: "n5", label: "Card 5", area: "a1", shape: "step" },
+            { id: "n6", label: "Card 6", shape: "step", area: "a1" },
+            { id: "n7", label: "Card 7", area: "a0", shape: "decision" },
+            { id: "n8", label: "Card 8", area: "a1", shape: "step" },
+            { id: "n9", label: "Card 9", shape: "step", place: { right: "n0" } },
+          ],
+          edges: [{ from: "n2", to: "n3" }, { from: "n1", to: "n5" }, { from: "n4", to: "n5" }, { from: "n3", to: "n5" }, { from: "n0", to: "n2" }, { from: "n7", to: "n4" }, { from: "n4", to: "n9" }, { from: "n2", to: "n8", label: "yes" }, { from: "n1", to: "n6" }],
+        },
+      ],
+      [
+        "a decision, a labelled line and twelve lines, right",
+        {
+          type: "flow",
+          direction: "right",
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            { id: "n0", label: "Card 0", shape: "step" },
+            { id: "n1", label: "Card 1", shape: "step" },
+            { id: "n2", label: "Card 2", area: "a0", shape: "decision" },
+            { id: "n3", label: "Card 3", shape: "step" },
+            { id: "n4", label: "Card 4", shape: "step", place: { below: "n0" } },
+            { id: "n5", label: "Card 5", shape: "step", area: "a0" },
+            { id: "n6", label: "Card 6", shape: "step" },
+            { id: "n7", label: "Card 7", area: "a0", shape: "step" },
+            { id: "n8", label: "Card 8", area: "a0", shape: "step" },
+            { id: "n9", label: "Card 9", shape: "step" },
+          ],
+          edges: [{ from: "n2", to: "n4" }, { from: "n0", to: "n3" }, { from: "n2", to: "n7" }, { from: "n4", to: "n5", label: "reads from" }, { from: "n8", to: "n4" }, { from: "n1", to: "n7" }, { from: "n3", to: "n5" }, { from: "n6", to: "n7" }, { from: "n2", to: "n9" }, { from: "n6", to: "n9" }, { from: "n0", to: "n6" }, { from: "n4", to: "n9" }],
+        },
+      ],
+    ] as [string, Diagram][])("draws %s", async (_, input) => {
+      await drawsKeepingAll(input);
+    });
+  });
+
+  it("is refused, without area boxes, beside a card the lines lead to it from through a loop, as ELK keeps the line out of the loop in order", async () => {
+    // The loop back from "In tune?" runs back, but the line on to the log still runs down from it, so "Play on" is below "Pluck it again".
+    const tuning = JSON.parse(readFileSync("examples/flow.json", "utf8")) as Diagram;
+    const input = { ...tuning, nodes: tuning.nodes.map((node) => (node.id === "play" ? { ...node, place: { right: "again" } } : node)) };
+
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[9].place",
+        message: 'can\'t put "play" right of "again": "again" is above "play" along the lines, through edges[7], edges[8] and edges[10], so they can\'t sit side by side',
+        hint: 'put "play" below "again" instead: lines along the flow keep their order',
+      },
+    ]);
   });
 
   it("keeps the two cards the usual gap apart, wider for a label on a line between them", async () => {
