@@ -16,11 +16,6 @@ export interface LayoutProfile {
    */
   readonly keepArrangement?: LayoutOptions;
   /**
-   * Whether the type gets the compact layout: ELK's arrangement packed
-   * tighter, inside area boxes when they're drawn, and its lines drawn again.
-   */
-  readonly compact?: boolean;
-  /**
    * Whether, in the compact layout, lines that run back against the flow
    * would rather meet their cards on the sides across it, so they run
    * round the side, as a flowchart's loops do.
@@ -61,7 +56,6 @@ const SHORT_LINES: LayoutOptions = {
 
 export const CLASS_PROFILE: LayoutProfile = {
   version: 3,
-  compact: true,
   options: {
     ...LAYERED,
     ...SHORT_LINES,
@@ -72,7 +66,6 @@ export const CLASS_PROFILE: LayoutProfile = {
 
 export const ER_PROFILE: LayoutProfile = {
   version: 2,
-  compact: true,
   options: {
     ...LAYERED,
     "elk.spacing.nodeNode": "48",
@@ -93,7 +86,6 @@ export const ER_PROFILE: LayoutProfile = {
 
 export const FLOW_PROFILE: LayoutProfile = {
   version: 4,
-  compact: true,
   backBeside: true,
   options: {
     ...LAYERED,
@@ -110,7 +102,6 @@ export const FLOW_PROFILE: LayoutProfile = {
 
 export const ARCHITECTURE_PROFILE: LayoutProfile = {
   version: 3,
-  compact: true,
   options: {
     ...LAYERED,
     ...SHORT_LINES,

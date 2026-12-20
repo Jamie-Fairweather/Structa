@@ -53,16 +53,16 @@ export async function elkStage<C extends LayoutCard, L extends LayoutLine, A ext
   graph: Graph<C, L, A>,
   profile: LayoutProfile,
   direction: Direction,
-  hints?: BoxHints,
+  hints: BoxHints,
 ): Promise<Scene<C, L, A>> {
   const ports = graph.lines.some((line) => line.ports);
   // The areas, by their place in the list, with everything in them beside their names.
   const beside = new Set<number>();
   // Without ports there's no side rule, so no pass 1, and each pass lays out afresh.
-  let scene = ports ? await run(graph, profile, direction, { sides: graph.lines.map(() => PROVISIONAL), beside, ...(hints ? { hints } : {}) }) : undefined;
+  let scene = ports ? await run(graph, profile, direction, { sides: graph.lines.map(() => PROVISIONAL), beside, hints }) : undefined;
   let sides = scene ? pickSides(graph.lines, scene, direction) : [];
   for (let pass = ports ? 2 : 1; ; pass++) {
-    const next = await run(graph, profile, direction, { sides, earlier: scene, beside, ...(hints ? { hints } : {}) });
+    const next = await run(graph, profile, direction, { sides, earlier: scene, beside, hints });
     const near = nearNames(next).filter((i) => !beside.has(i));
     const again = ports ? pickSides(graph.lines, next, direction, sides) : sides;
     const held = again.every((s, i) => s.from === sides[i]!.from && s.to === sides[i]!.to);
@@ -145,7 +145,7 @@ interface Pass<C> {
   readonly earlier?: Scene<C, unknown, unknown>;
   readonly beside: ReadonlySet<number>;
   /** What the placement hints ask of the layout, with area boxes (see `hintsInBoxes`). */
-  readonly hints?: BoxHints;
+  readonly hints: BoxHints;
 }
 
 /**
@@ -165,7 +165,6 @@ async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutA
   // Inside area boxes ELK keeps each box's cards together, and free lines choosing their way only spread the boxes out.
   const against = againstFlow(graph.lines, graph.cards.length, graph.areas.length === 0);
   const scene = await runWith(graph, profile, direction, pass, against);
-  if (!pass.hints) return scene;
   const { turned } = pass.hints.planned;
   const ran = ranWithFlow(scene, direction);
   if (!ran.some((r, i) => r && turned[i]) || pass.hints.keeps(ran)) return scene;

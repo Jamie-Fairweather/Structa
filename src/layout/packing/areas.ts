@@ -125,7 +125,7 @@ export function packInAreas<C extends LayoutCard, A extends LayoutArea>(
   const packings: Packing<C>[] = [];
   for (const lean of LEANS) {
     const blocks = packAreas(diagram, lean);
-    for (const { cards: placed, cost } of packLevel(diagram, boxes.top, blocks, frame, PICTURE)) {
+    for (const { cards: placed } of packLevel(diagram, boxes.top, blocks, frame, PICTURE)) {
       const at = new Map<number, Point>();
       for (const { card, x, y } of placed) for (const [c, inside] of card.holds) at.set(c, { x: x + inside.x, y: y + inside.y });
       const spots = cards.map(({ card }, c): Spot => ({ ...at.get(c)!, width: card.width, height: card.height }));

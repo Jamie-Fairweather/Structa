@@ -1,10 +1,9 @@
 /**
- * The compact layout, on top of ELK's: packing, then line drawing, for the
- * diagrams it handles so far, kept only when it beats ELK's picture, or
- * when its decision loops read cleanly where ELK's don't. With area boxes,
- * the cards are packed inside them, inside out (see `packing/areas.ts`),
- * and each box is drawn round its cards wherever they end up (see
- * `areas.ts`).
+ * The compact layout, on top of ELK's: packing, then line drawing, kept
+ * only when it beats ELK's picture, or when its decision loops read
+ * cleanly where ELK's don't. With area boxes, the cards are packed inside
+ * them, inside out (see `packing/areas.ts`), and each box is drawn round
+ * its cards wherever they end up (see `areas.ts`).
  */
 import type { StructaError } from "../errors";
 import type { Direction } from "../input";
@@ -16,12 +15,11 @@ import { edgesOf, hintsHold, hintsNotKept, keptAtEdges, noteOwners, placeWords, 
 import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
-import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
+import type { Frame, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
 import { ELK_SLACK, farApart, nextToBroken, nextToHolds, rootsOf } from "./next-to";
 import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
-import type { LayoutProfile } from "./profiles";
 import { backAsPlaced, inOrder, loopsFree, readingOrder, roundLoops, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
 import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
