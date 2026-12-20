@@ -11,7 +11,7 @@ It is built for AI agents. The whole tool is one JavaScript file that runs on pl
 ## What it does
 
 - **Four diagram types:** class diagrams, ER (database) diagrams, flowcharts and architecture diagrams.
-- **Automatic, compact layout:** cards are placed and lines are routed for you. The [Eclipse Layout Kernel](https://github.com/kieler/elkjs) makes a first arrangement, then Structa packs the cards closer together and draws every line again, so pictures come out small and screen-shaped, from square to 16:9 wide. You never give coordinates, though you can ask for a card at an edge or next to another.
+- **Automatic, compact layout:** cards are placed and lines are routed for you. The [Eclipse Layout Kernel](https://github.com/kieler/elkjs) makes a first arrangement, then Structa packs the cards closer together and draws every line again, aiming for a small picture from square to 16:9 wide (the order the lines set can still make it taller or wider). You never give coordinates, though you can ask for a card at an edge or next to another.
 - **Change at a glance:** every card, row and line can be marked `new`, `changed`, `removed` or `unchanged`. Each gets its own colour and a badge, and removed parts stay in the picture, faded and struck through.
 - **Areas:** group cards into areas such as "Admin portal", "API" and "Database". They show as a tag on each card, or as nested boxes.
 - **Light and dark themes**, or **your own colours** in a theme file, with the fonts embedded, so diagrams look the same everywhere.

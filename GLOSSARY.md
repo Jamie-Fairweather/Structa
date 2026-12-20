@@ -50,10 +50,10 @@ _Avoid_: group, swimlane (except when describing what it's used for)
 Which way the diagram flows: `down` or `right`.
 
 **Reading order**:
-The order along the direction that lines along the flow keep: such a line's `to` card comes after its `from` card.
+The order along the direction that lines along the flow keep: a step or call's `from` card comes before its `to` card, and for a class `inherits` or `implements` line the parent (its `to` card) comes first.
 
 **Line along the flow**:
-A line whose cards keep the reading order, such as a step to the next step or a child class to its parent.
+A line whose cards keep the reading order, such as a step to the next step, or a child class to its parent (the parent coming first).
 _Avoid_: directed line
 
 **Free line**:
