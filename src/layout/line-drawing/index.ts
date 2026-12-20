@@ -96,13 +96,14 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
   quick = false,
   areas: readonly PlacedArea<A>[] = [],
   cross: number = STEP_COSTS.cross,
+  fit = false,
 ): Drawn<C, L, A> {
   const boxes = cards.map(boxOf);
   const names = nameRooms(areas);
   // What lines and labels keep clear of: the cards, and the room round the areas' names.
   const obstacles = [...boxes, ...names];
   const grid = new Grid(boxes, loopsMargin(lines), names, areas);
-  const ends = new LineEnds(grid, cards, lines, order);
+  const ends = new LineEnds(grid, cards, lines, order, fit);
   const searcher = new Searcher(grid, quick);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
@@ -130,7 +131,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
     .sort((a, b) => (a.line.ports ? spanOf(a.i) : 0) - (b.line.ports ? spanOf(b.i) : 0) || a.i - b.i);
   for (const { line, i } of selfLoops) {
     if (line.ports) {
-      const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops);
+      const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops, lines, fit);
       if (loop.kind === "failed") return loop;
       if (loop.kind === "room") return { kind: "room", rooms: [loop.room] };
       routes[i] = loop.route;

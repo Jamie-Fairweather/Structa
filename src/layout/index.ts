@@ -25,10 +25,11 @@ import { StructaError } from "../errors";
 import type { BoxStep, Direction } from "../input";
 import { attempts, compact } from "./compact";
 import { elkStage } from "./elk-stage";
-import { hintsInBoxes, type BoxPlan } from "./hints";
+import { hintsInBoxes, type BoxHints, type BoxPlan } from "./hints";
 import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
 import type { LayoutProfile } from "./profiles";
 import { ranWithFlow } from "./reading-order";
+import { cardsApart, keepsRules } from "./rules";
 
 export type { Frame, LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedArea, PlacedCard, PortSpan, RoutedLine, Scene } from "./model";
 export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type LayoutProfile } from "./profiles";
@@ -37,17 +38,16 @@ export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type Lay
  * Lays the cards and lines out, inside boxes for the areas when any are
  * given, going `direction`: ELK first, with the type's profile, then
  * packing and line drawing, which judge the picture's shape with `frame`,
- * what the picture draws round the layout. Both keep what the placement hints ask of them with area boxes,
- * worked out once (see `hintsInBoxes`): ELK's own choice of the lines that
- * run back, when it keeps every hint, or else the hints' own. Should
- * packing find no picture, it tries again with the steps inside the boxes
- * weighed with the boxes together (see `HintLevels.steps`); and should
- * neither find one, it makes the next of the compact layout's attempts,
- * the same two ways (see `attempts`), so that every picture an attempt
- * before it draws stays as it is. The first attempt's error stands should
- * none draw: a refusal of the hints it found no room to keep, as
- * INVALID_INPUT, pointing at each (see `hintsNotKept`). The scene
- * comes back with its content's top-left corner at (0, 0).
+ * what the picture draws round the layout (see `drawn`).
+ *
+ * Should that picture break a hard rule (see `keepsRules`), or ELK fail,
+ * the layout has a second go, repairing (see `Drawer.repair` in
+ * `compact.ts`): when ELK's cards overlap, or it failed, as its compaction
+ * after layout may with links from a card to itself, ELK lays the diagram
+ * out again without it. The second go's picture is given only when it
+ * keeps the hard rules, so every picture that keeps them on the first go
+ * stays as it is. Else the first go's picture stands, or its error. The
+ * scene comes back with its content's top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
@@ -56,16 +56,71 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
   const hints = hintsInBoxes(graph.cards, graph.lines, graph.areas, direction);
-  const arranged = await elkStage(graph, profile, direction, hints);
+  const compacting = (profile.options[POST_COMPACTION] ?? "NONE") !== "NONE";
+  let arranged: Scene<C, L, A> | undefined;
+  let failed: unknown;
+  try {
+    arranged = await elkStage(graph, profile, direction, hints);
+  } catch (error) {
+    if (!compacting || !failedLayout(error)) throw error;
+    failed = error;
+  }
+  let first: Scene<C, L, A> | undefined;
+  if (arranged) {
+    try {
+      first = drawn(arranged, hints, direction, frame, profile, false);
+      if (keepsRules(first)) return first;
+    } catch (error) {
+      if (!failedLayout(error)) throw error;
+      failed = error;
+    }
+  }
+  try {
+    const plain = { ...profile, options: { ...profile.options, [POST_COMPACTION]: "NONE" } };
+    const again = arranged && (!compacting || cardsApart(arranged)) ? arranged : await elkStage(graph, plain, direction, hints);
+    const repaired = drawn(again, hints, direction, frame, profile, true);
+    if (keepsRules(repaired)) return repaired;
+  } catch (error) {
+    if (!failedLayout(error)) throw error;
+  }
+  if (first) return first;
+  throw failed;
+}
+
+/** ELK's option for compacting its layout once it's done, which may leave cards on top of each other. */
+const POST_COMPACTION = "elk.layered.compaction.postCompaction.strategy";
+
+/**
+ * ELK's arrangement, `arranged`, packed and drawn again (see `compact`),
+ * repairing or not (see `Drawer.repair` in `compact.ts`). Both stages keep
+ * what the placement hints ask of them with area boxes, `hints`, worked
+ * out once (see `hintsInBoxes`): ELK's own choice of the lines that run
+ * back, when it keeps every hint, or else the hints' own. Should packing
+ * find no picture, it tries again with the steps inside the boxes weighed
+ * with the boxes together (see `HintLevels.steps`); and should neither
+ * find one, it makes the next of the compact layout's attempts, the same
+ * two ways (see `attempts`), so that every picture an attempt before it
+ * draws stays as it is. The first attempt's error stands should none
+ * draw: a refusal of the hints it found no room to keep, as INVALID_INPUT,
+ * pointing at each (see `hintsNotKept`).
+ */
+function drawn<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
+  arranged: Scene<C, L, A>,
+  hints: BoxHints,
+  direction: Direction,
+  frame: Frame,
+  profile: LayoutProfile,
+  repair: boolean,
+): Scene<C, L, A> {
   // ELK's own choice of the lines that run back stands when it keeps every hint.
   const ran = ranWithFlow(arranged, direction);
   const plan = hints.withElk(ran) ?? followed(hints.planned, ran);
   let failed: unknown;
   // Worked out only once a first attempt fails; `null` until then.
   let together: readonly BoxStep[] | undefined | null = null;
-  for (const attempt of attempts(graph.cards, graph.lines)) {
+  for (const attempt of attempts(arranged.cards.map(({ card }) => card), arranged.lines.map(({ line }) => line))) {
     try {
-      return compact(arranged, direction, frame, plan, profile.backBeside, attempt);
+      return compact(arranged, direction, frame, plan, profile.backBeside, attempt, repair);
     } catch (error) {
       if (!failedLayout(error)) throw error;
       failed ??= error;
@@ -74,7 +129,7 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
     if (together === null) together = plan.together?.();
     if (!together) continue;
     try {
-      return compact(arranged, direction, frame, { ...plan, steps: together }, profile.backBeside, attempt);
+      return compact(arranged, direction, frame, { ...plan, steps: together }, profile.backBeside, attempt, repair);
     } catch (again) {
       if (!failedLayout(again)) throw again;
     }
