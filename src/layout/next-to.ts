@@ -43,7 +43,7 @@ export const SIDE_EDGES: Readonly<Record<Side, Edge>> = {
 };
 
 /** How much of the narrower card's span across the side two cards next to each other share, at least. */
-export const SHARED = 0.5;
+const SHARED = 0.5;
 
 /**
  * How much more than SHARED cards are placed sharing, where they can: lines
@@ -519,7 +519,7 @@ function nextToCheck({ cards, lines, areas }: Placed, slack?: number): (a: numbe
  * times too wide, such as a card standing a whole row of cards away from
  * the card it's next to.
  */
-export const FAR = 4;
+const FAR = 4;
 
 /**
  * The most two cards next to each other may stand apart, gap and all, in a

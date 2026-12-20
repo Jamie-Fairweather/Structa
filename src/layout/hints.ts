@@ -38,7 +38,7 @@ export interface Edge {
   readonly far: boolean;
 }
 
-export const EDGES: Readonly<Record<Place, Edge>> = {
+const EDGES: Readonly<Record<Place, Edge>> = {
   top: { axis: "y", far: false },
   bottom: { axis: "y", far: true },
   left: { axis: "x", far: false },
@@ -350,7 +350,7 @@ export function layerConstraints(cards: readonly LayoutCard[], lines: readonly L
  * What's drawn of a placed card: its outline, without the badge and tag on
  * its border, or its whole box when it has none. Hints measure cards so.
  */
-export function drawnBox({ card, x, y }: PlacedCard<LayoutCard>): Box {
+function drawnBox({ card, x, y }: PlacedCard<LayoutCard>): Box {
   const { outline } = card;
   return outline ? { x: x + outline.x, y: y + outline.y, width: outline.width, height: outline.height } : { x, y, width: card.width, height: card.height };
 }
