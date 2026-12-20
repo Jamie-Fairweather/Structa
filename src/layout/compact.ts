@@ -6,7 +6,6 @@
  * and each box is drawn round its cards wherever they end up (see
  * `areas.ts`).
  */
-import { StructaError } from "../errors";
 import type { Direction } from "../input";
 import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
@@ -22,7 +21,7 @@ import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
 import type { LayoutProfile } from "./profiles";
-import { inOrder, loopsFree, readingOrder, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
+import { backAsPlaced, inOrder, loopsFree, readingOrder, roundLoops, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
 import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
 /** The most times line drawing may ask for room for loops and labels before the arrangement is given up on. */
@@ -103,6 +102,8 @@ interface Drawer<L, A extends LayoutArea> {
    * own picture keeps them, as they're read from it.
    */
   readonly steady: readonly Ordered[];
+  /** Whether the lines round a loop may go either way (see `loopsFree`): then which of them run back is read from each arrangement (see `backAsPlaced`). */
+  readonly free: boolean;
 }
 
 /**
@@ -141,6 +142,36 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
 }
 
 /**
+ * How `compact` packs and draws a picture: how blocks of cards next to
+ * each other keep the lines along the flow between them (see `Keeping`),
+ * and with `free`, whether the lines round a loop of lines may go either
+ * way (see `loopsFree`): a loop ELK ran one way round may leave no room
+ * for cards next to each other that the other way round would.
+ */
+export interface Attempt {
+  readonly keeping: Keeping;
+  readonly free: boolean;
+}
+
+/** Every attempt, in the order `layout()` makes them: first as the compact layout always drew, last with the most asked. */
+const ATTEMPTS: readonly Attempt[] = [false, true].flatMap((free) => (["blocks", "cards", "stretch"] as const).map((keeping) => ({ keeping, free })));
+
+/**
+ * The attempts worth making for `cards` and `lines`, in the order to make
+ * them, each only should those before find no picture that keeps every
+ * hint, so every picture the first attempt draws stays as it is. Those
+ * that would pack and draw just as one before did are left out: `"cards"`
+ * with no card placed at an edge or next to another, `"stretch"` with none
+ * next to another, and the `free` ones with no line round a loop.
+ */
+export function attempts(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): Attempt[] {
+  const nextTo = cards.some((card) => card.nextTo !== undefined);
+  const placed = nextTo || edgesOf(cards).some((edge) => edge !== undefined);
+  const looping = roundLoops(cards, lines).some((round) => round);
+  return ATTEMPTS.filter(({ keeping, free }) => (keeping !== "cards" || placed) && (keeping !== "stretch" || nextTo) && (!free || looping));
+}
+
+/**
  * The compact picture of what ELK `arranged`, to be drawn in `frame`.
  * Packing gives a few arrangements of the cards, cheapest first, and every
  * line is drawn round the best of them (see FEW_CARDS): with area boxes,
@@ -176,15 +207,8 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * too. With area boxes, packing keeps the lines and steps the hints need
  * it to, `plan` (see `hintsInBoxes`).
  *
- * Should no picture keep every hint, it's drawn again with blocks of
- * cards next to each other keeping more of the lines along the flow
- * between them, and then standing as far apart along the flow as those
- * lines need (see `Keeping`). Should none of those draw, it's tried each
- * way again with the lines round a loop free to go either way (see
- * `loopsFree`): a loop ELK ran one way round may leave no room for cards
- * next to each other that the other way round would. The first layout
- * error stands should none draw. Only then, so every picture drawn the
- * first time stays as it was.
+ * It's drawn the way `attempt` says (see `Attempt`); `layout()` tries each
+ * of `attempts` in turn, each only after those before it fail.
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -192,40 +216,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   frame: Frame,
   plan: BoxPlan = { turned: arranged.lines.map(() => false), steps: [] },
   backBeside = false,
-): Scene<C, L, A> {
-  let failed: StructaError | undefined;
-  for (const free of [false, true]) {
-    for (const keeping of KEEPING) {
-      try {
-        return compactOnce(arranged, direction, frame, plan, backBeside, keeping, free);
-      } catch (error) {
-        if (!(error instanceof StructaError && error.code === "LAYOUT_FAILED")) throw error;
-        failed ??= error;
-      }
-    }
-  }
-  throw failed!;
-}
-
-/** How blocks of cards next to each other keep the lines between them, in the order `compact` tries them (see `Keeping`). */
-const KEEPING: readonly Keeping[] = ["blocks", "cards", "stretch"];
-
-/**
- * The compact picture, as `compact` gives it, with blocks of cards next
- * to each other keeping the lines between them as `keeping` says (see
- * `Keeping`); with `"stretch"`, packed so that a block may reach before
- * and past the cards that lines put between its own (see
- * `Packer.spread`); with `free`, the lines round a loop may go either way
- * (see `loopsFree`).
- */
-function compactOnce<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
-  arranged: Scene<C, L, A>,
-  direction: Direction,
-  frame: Frame,
-  plan: BoxPlan,
-  backBeside: boolean,
-  keeping: Keeping,
-  free: boolean,
+  { keeping, free }: Attempt = ATTEMPTS[0]!,
 ): Scene<C, L, A> {
   const few = arranged.cards.length <= FEW_CARDS;
   const lines = arranged.lines.map(({ line }) => line);
@@ -270,6 +261,7 @@ function compactOnce<C extends LayoutCard, L extends LayoutLine, A extends Layou
       lines,
       order,
     ),
+    free,
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
   // With area boxes, ELK may leave cards next to each other far apart, beside a tall box: then its picture is given only when packing finds none (see ELK_SLACK).
@@ -374,7 +366,7 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
-  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady }: Drawer<L, A>,
+  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady, free }: Drawer<L, A>,
   cross: number,
 ): Drawing<C, L, A> | undefined {
   let placed = cards;
@@ -385,7 +377,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     if (hinted) placed = keptAtEdges(placed, lines, (at) => boxes?.round(at) ?? []);
     const areas = boxes?.round(placed) ?? [];
     if (boxes && !boxes.apart(areas, placed)) return undefined;
-    const drawn = drawLines(placed, lines, order, quick, areas, cross);
+    const drawn = drawLines(placed, lines, free ? backAsPlaced(order, placed, lines) : order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
       if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;

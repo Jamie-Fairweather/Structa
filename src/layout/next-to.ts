@@ -27,6 +27,7 @@ import type { Box } from "../geometry";
 import type { Side } from "../input";
 import { StructaError } from "../errors";
 import { FlowRoom, type Kept } from "./flow-room";
+import { across } from "./geometry";
 import { reach, LEEWAY, type Edge } from "./hints";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedCard, Scene } from "./model";
@@ -51,7 +52,12 @@ export const SHARED = 0.5;
  */
 const SPARE = 2 * STEP;
 
-/** How far out from the card it's next to a card may be pushed, a grid step at a time, to find room beside the others. */
+/**
+ * How many grid steps further out from the card it's next to one place
+ * tries a card, to find room beside the others; and how many times a block
+ * is placed again with a card in the way pushed a step further out (see
+ * `pushedOut`). So a card may end up as much as twice this many steps out.
+ */
 const MOST_PUSHES = 60;
 
 /** A card that moves with another, and where it sits from that card. */
@@ -63,11 +69,6 @@ export type Sized = { readonly width: number; readonly height: number; readonly 
 /** The span of a box along `axis`: where it starts and ends. */
 function span(box: Box, axis: "x" | "y"): { start: number; end: number } {
   return axis === "x" ? { start: box.x, end: box.x + box.width } : { start: box.y, end: box.y + box.height };
-}
-
-/** The other axis. */
-function across(axis: "x" | "y"): "x" | "y" {
-  return axis === "x" ? "y" : "x";
 }
 
 /** What's drawn of a card at (`x`, `y`): its outline, or its whole box. */
@@ -331,7 +332,10 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
     const outer = span(boxOf(b), axis);
     const moving: Moving[] = group[a]!.map((c) => ({ c, dx: at[c]!.x - at[a]!.x, dy: at[c]!.y - at[a]!.y }));
     // With the root placed at an edge, the notes about the card may reach too far toward it: then they're tried on the card's other side too, and drawn in to it.
-    const ways = edge && moving.length > 1 ? [moving, mirrored(a, moving, edge), drawnIn(a, moving, edge), drawnIn(a, mirrored(a, moving, edge), edge)] : [moving];
+    const ways =
+      edge && moving.length > 1
+        ? [moving, mirrored(a, moving, edge), ...[drawnIn(a, moving, edge), drawnIn(a, mirrored(a, moving, edge), edge)].filter((way) => way !== undefined)]
+        : [moving];
     for (const moving of ways) {
       for (let push = pushes; push <= MOST_PUSHES + pushes; push++) {
         const along = far ? outer.end + gap + push * STEP : outer.start - gap - cards[a]!.card[size] - push * STEP;
@@ -378,18 +382,34 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
    * or below it for an edge at the left or right, moved along that axis
    * until they reach no further toward the edge than `a` does: a note
    * wider than its card would otherwise keep the card from going as near
-   * the edge as it may.
+   * the edge as it may. The notes on one side of `a` move together, as far
+   * as the one that must move furthest, so they keep their places beside
+   * each other. None when that brings a note nearer another of `a`'s notes
+   * than their gap.
    */
-  function drawnIn(a: number, moving: readonly Moving[], { axis, far }: Edge): Moving[] {
+  function drawnIn(a: number, moving: readonly Moving[], { axis, far }: Edge): Moving[] | undefined {
     const [size, otherSize] = axis === "x" ? (["width", "height"] as const) : (["height", "width"] as const);
     const [key, otherKey] = axis === "x" ? (["dx", "dy"] as const) : (["dy", "dx"] as const);
     const own = cards[a]!.card;
-    return moving.map((m) => {
-      const note = cards[m.c]!.card;
-      const across = m[otherKey] + note[otherSize] <= LEEWAY || m[otherKey] >= own[otherSize] - LEEWAY;
-      if (m.c === a || !across) return m;
-      return { ...m, [key]: far ? Math.min(m[key], own[size] - note[size]) : Math.max(m[key], 0) };
+    // Which side of `a` across the axis each note lies on: none for `a` itself, and for a note beside it along the axis.
+    const sides = moving.map(({ c, ...m }) => {
+      if (c === a) return undefined;
+      if (m[otherKey] + cards[c]!.card[otherSize] <= LEEWAY) return "before";
+      return m[otherKey] >= own[otherSize] - LEEWAY ? "after" : undefined;
     });
+    const shift = { before: 0, after: 0 };
+    moving.forEach((m, i) => {
+      const side = sides[i];
+      if (side === undefined) return;
+      const wanted = (far ? Math.min(m[key], own[size] - cards[m.c]!.card[size]) : Math.max(m[key], 0)) - m[key];
+      shift[side] = far ? Math.min(shift[side], wanted) : Math.max(shift[side], wanted);
+    });
+    const shiftOf = (i: number) => (sides[i] === undefined ? 0 : shift[sides[i]]);
+    const moved = moving.map((m, i) => ({ ...m, [key]: m[key] + shiftOf(i) }));
+    const boxAt = ({ c, dx, dy }: Moving): Box => ({ x: dx, y: dy, width: cards[c]!.card.width, height: cards[c]!.card.height });
+    // Two notes that moved apart from each other must still be their gap apart; the rest keep where they sat from each other.
+    const crowded = moved.some((p, i) => moved.some((q, j) => j > i && p.c !== a && q.c !== a && shiftOf(i) !== shiftOf(j) && !apart(boxAt(p), boxAt(q), gapOf(p.c, q.c))));
+    return crowded ? undefined : moved;
   }
 
   /**
@@ -421,8 +441,9 @@ type Placed = Pick<Scene<LayoutCard, LayoutLine, LayoutArea>, "cards" | "areas">
  * the pair is packed next to each other instead: ELK's picture is given
  * only should packing find no picture that keeps every hint.
  * Packing places a card next to another their gap apart, pushed out only
- * to find room beside the others (see `besideEachOther`), so the pictures
- * it draws aren't weighed for this.
+ * to find room beside the others, or the room along the flow that the
+ * lines kept in order need (see `besideEachOther` and `flow-room.ts`), so
+ * the pictures it draws aren't weighed for this.
  */
 export const ELK_SLACK = SPARE;
 

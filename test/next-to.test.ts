@@ -7,7 +7,7 @@ import { problems, rejection } from "./helpers/errors";
 import { elkRuns } from "./helpers/elk";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, drawsKeepingAll, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
-import { svgDoc } from "./helpers/svg";
+import { lineGeometry, lines, svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
 vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
@@ -1602,6 +1602,37 @@ describe("a card next to one placed at the edge the flow starts or ends at", () 
 
     await drawsKeepingAll(checks);
   });
+
+  it("draws several notes wider than their card on one side of it, next to a card at the edge, without them landing on each other", async () => {
+    // Three wide notes about the till, which is above or below the shelf at the right or left edge: drawn in together, they keep apart.
+    const shelf = (edge: "left" | "right", side: "above" | "below") => ({
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "shelf", label: "Shelf", shape: "step", place: edge },
+        { id: "till", label: "Till", shape: "step", place: { [side]: "shelf" } },
+        ...["first", "second", "third"].map((id) => ({ id, label: "Count the helmets on the shelf before the shop opens", shape: "note", about: "till" })),
+      ],
+      edges: [],
+    });
+    // Refund, below Card 1 at the right, has three notes of different widths.
+    const refund = {
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "c0", label: "Card 0", shape: "start" },
+        { id: "c1", label: "Card 1", shape: "step", place: "right" },
+        { id: "c2", label: "Refund", shape: "io", place: { below: "c1" } },
+        { id: "t0", label: "Keep it short", shape: "note", about: "c2" },
+        { id: "t1", label: "This step is often skipped when the queue is long", shape: "note", about: "c2" },
+        { id: "t2", label: "Ask first", shape: "note", about: "c2" },
+      ],
+      edges: [line("c0", "c1"), line("c0", "c2")],
+    };
+
+    for (const edge of ["left", "right"] as const) for (const side of ["above", "below"] as const) await drawsKeepingAll(shelf(edge, side));
+    await drawsKeepingAll(refund);
+  });
 });
 
 describe("cards next to each other round a loop of lines", () => {
@@ -1619,6 +1650,31 @@ describe("cards next to each other round a loop of lines", () => {
     for (const direction of ["down", "right"] as const) {
       const doc = await drawsKeepingAll(shop(direction));
       expect(before(doc, "cash", "ledger", direction)).toBe(true);
+    }
+  });
+
+  it("brings a flowchart's line back round the side of the loop where it runs back, whichever line ELK ran back", async () => {
+    // Bookings listed first, ELK runs the line from the desk back up; packing puts the desk above bookings, so the other line runs back.
+    const shop = (first: "bookings" | "desk") => {
+      const nodes = {
+        bookings: { id: "bookings", label: "Bookings", shape: "step" },
+        desk: { id: "desk", label: "Desk", shape: "step" },
+      };
+      return {
+        type: "flow",
+        nodes: [nodes[first], nodes[first === "desk" ? "bookings" : "desk"], { id: "cash", label: "Cash", shape: "step", place: { right: "desk" } }, { id: "ledger", label: "Ledger", shape: "step", place: { below: "bookings" } }],
+        edges: [line("desk", "bookings"), line("bookings", "desk"), line("cash", "ledger")],
+      };
+    };
+    const route = (doc: Document, from: string, to: string) =>
+      lineGeometry(lines(doc).find((l) => l.getAttribute("data-from") === from && l.getAttribute("data-to") === to)!).route.flatMap(({ points }) => points);
+
+    for (const first of ["bookings", "desk"] as const) {
+      const doc = await drawsKeepingAll(shop(first));
+      expect(before(doc, "desk", "bookings", "down"), `${first} first`).toBe(true);
+      // The line down from the desk runs straight; the one back up from bookings comes round its side.
+      expect(new Set(route(doc, "desk", "bookings").map(({ x }) => x)).size, `${first} first`).toBe(1);
+      expect(new Set(route(doc, "bookings", "desk").map(({ x }) => x)).size, `${first} first`).toBeGreaterThan(1);
     }
   });
 });

@@ -25,7 +25,7 @@ import { LEEWAY, type Edge } from "./hints";
 import type { LayoutCard, LayoutLine, PlacedCard } from "./model";
 import { besideEachOther, rootsOf, type Neighbours } from "./next-to";
 import type { PackedLine } from "./packing";
-import { labelGaps, plainGap, type Gap } from "./packing/gaps";
+import { keptGap, labelGaps, plainGap, type Gap } from "./packing/gaps";
 import type { Ordered, ReadingOrder } from "./reading-order";
 
 /** What notes are worked out from: each card's size and whether it's a note, or a block packed in place of cards, such as an area's box. */
@@ -112,11 +112,11 @@ export type Keeping = "blocks" | "cards" | "stretch";
 /**
  * The axis along the flow, and the lines `order` keeps in order and its
  * steps, each with the gap packing keeps between its cards along the flow
- * (see `rulesOf` in `packing/index.ts`).
+ * (see `keptGap`).
  */
 function keptAlong(order: ReadingOrder, gapOf: (a: number, b: number) => Gap): { axis: "x" | "y"; kept: Kept[] } {
   const axis = order.direction === "down" ? "y" : "x";
-  const kept = [...order.kept.filter((o) => o !== undefined), ...(order.steps ?? [])].map(({ first, then, inset = 0, gap }) => ({ first, then, gap: (gap ?? gapOf(first, then)[axis]) - inset }));
+  const kept = [...order.kept.filter((o) => o !== undefined), ...(order.steps ?? [])].map((o) => ({ first: o.first, then: o.then, gap: keptGap(o, axis, gapOf) }));
   return { axis, kept };
 }
 

@@ -29,7 +29,7 @@ import { alongFlow, type Ordered, type ReadingOrder } from "../reading-order";
 import { CROSSING, PackingCost, PICTURE, type Bounds, type LinkEnds, type LinkRows, type Sizing, type Spot } from "./cost";
 import { EdgeHints } from "./edges";
 import { freshStarts, type Fresh } from "./fresh";
-import { labelGaps, plainGap, type Gap } from "./gaps";
+import { keptGap, labelGaps, plainGap, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
 
 export { makeRoom } from "./room";
@@ -586,8 +586,9 @@ export function apart(a: { x: number; y: number; width: number; height: number }
 function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: number) => Gap, hints: EdgeHints | undefined): Rule[][] {
   const rules = Array.from({ length: cardCount }, () => [] as Rule[]);
   const lines = order.kept.filter((kept): kept is Ordered => kept !== undefined && (kept.byCards === true || !hints?.turns(kept.first, kept.then, order.direction)));
-  for (const { first, then, inset = 0, gap: fixed } of [...lines, ...(order.steps ?? [])]) {
-    const gap = (fixed ?? (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x)) - inset;
+  for (const kept of [...lines, ...(order.steps ?? [])]) {
+    const { first, then } = kept;
+    const gap = keptGap(kept, order.direction === "down" ? "y" : "x", gapOf);
     rules[first]!.push({ other: then, first: true, gap });
     rules[then]!.push({ other: first, first: false, gap });
   }

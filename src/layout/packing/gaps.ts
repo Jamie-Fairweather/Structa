@@ -5,6 +5,7 @@
  * gap across, for their lines' crow's feet.
  */
 import type { LayoutLine } from "../model";
+import type { Ordered } from "../reading-order";
 import { CARD_GAP, COUNT_OFFSET, countReach, endRoom, LABEL_MARGIN } from "../spacing";
 import { betweenTables, tableGap, tableRuns } from "../tables";
 
@@ -15,6 +16,17 @@ export interface Gap {
 }
 
 export const PLAIN_GAP: Gap = { x: CARD_GAP, y: CARD_GAP };
+
+/**
+ * The gap along the flow, `axis`, that packing keeps between the two cards
+ * of a line kept in order, or of a step, `kept`: its own gap, for a step,
+ * or else the gap the two cards keep, `gapOf`; less how far inside their
+ * blocks the line's own cards sit, for blocks packed in place of cards
+ * (see `Ordered`).
+ */
+export function keptGap({ first, then, inset = 0, gap }: Ordered, axis: "x" | "y", gapOf: (a: number, b: number) => Gap): number {
+  return (gap ?? gapOf(first, then)[axis]) - inset;
+}
 
 /**
  * The gap between any two cards of a diagram with `lines`: PLAIN_GAP, or

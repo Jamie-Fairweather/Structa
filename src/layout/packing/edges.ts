@@ -11,6 +11,7 @@
  */
 import type { Box } from "../../geometry";
 import type { Direction } from "../../input";
+import { across } from "../geometry";
 import { flowAxis, LEEWAY, reach, type Edge } from "../hints";
 import type { Spot } from "./cost";
 import type { Gap } from "./gaps";
@@ -165,11 +166,6 @@ export class EdgeHints {
     const placed = this.at(axis, far).sort((a, b) => spots[a]![across(axis)] - spots[b]![across(axis)] || a - b);
     placed.forEach((c, k) => clear(spots, c, placed.slice(0, k), axis, gapOf));
   }
-}
-
-/** The other axis. */
-function across(axis: "x" | "y"): "x" | "y" {
-  return axis === "x" ? "y" : "x";
 }
 
 /**
