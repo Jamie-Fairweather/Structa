@@ -29,7 +29,7 @@ import { alongFlow, type Ordered, type ReadingOrder } from "../reading-order";
 import { CROSSING, PackingCost, PICTURE, type Bounds, type LinkEnds, type LinkRows, type Sizing, type Spot } from "./cost";
 import { EdgeHints } from "./edges";
 import { freshStarts, type Fresh } from "./fresh";
-import { labelGaps, plainGap, type Gap } from "./gaps";
+import { keptGap, labelGaps, plainGap, type Gap } from "./gaps";
 import { squeeze, type Rule } from "./squeeze";
 
 export { makeRoom } from "./room";
@@ -76,6 +76,7 @@ export interface PackOptions {
   readonly crossing?: number;
   readonly edges?: readonly (Edge | undefined)[];
   readonly settle?: boolean;
+  readonly carry?: boolean;
 }
 
 /** One arrangement of the cards packing gives: where each card goes, and what that costs (see `cost.ts`). */
@@ -114,20 +115,22 @@ export interface PackedLine extends LayoutLine {
  * (see `cost.ts`). `edges` gives each card's placement hint, if it has one:
  * every arrangement keeps them all, its placed cards moved out to their
  * edges first wherever it starts from doesn't (see `edges.ts`), and may
- * grow up or left for that. Without `settle`, the one arrangement given is
- * that start: ELK's arrangement, spread if asked, with its placed cards at
- * their edges.
+ * grow up or left for that; with `carry`, the cards the lines kept in
+ * order put past a card placed at the edge the flow starts or ends at move
+ * out with it (see `EdgeHints.moveOut`). Without `settle`, the one
+ * arrangement given is that start: ELK's arrangement, spread if asked,
+ * with its placed cards at their edges.
  */
 export function pack<C extends { readonly width: number; readonly height: number; readonly core?: Box; readonly outline?: Box }, L extends PackedLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
   frame: Frame,
-  { spread = false, reaching = false, sizing = PICTURE, crossing = CROSSING, edges = [], settle = true }: PackOptions = {},
+  { spread = false, reaching = false, sizing = PICTURE, crossing = CROSSING, edges = [], settle = true, carry = false }: PackOptions = {},
 ): Packing<C>[] {
   if (cards.length < 2) return [{ cards: [...cards], cost: 0 }];
   const effort = EFFORT.find((e) => cards.length <= e.cards)!;
-  const packer = new Packer(cards, lines, order, frame, effort, sizing, crossing, EdgeHints.of(edges, cards.map(({ card }) => card.outline)), reaching);
+  const packer = new Packer(cards, lines, order, frame, effort, sizing, crossing, EdgeHints.of(edges, cards.map(({ card }) => card.outline)), reaching, carry);
   if (spread) packer.spread();
   packer.toEdges();
   const packings = [settle ? packer.packed() : packer.unsettled()];
@@ -178,6 +181,7 @@ class Packer {
     private readonly crossing: number,
     private readonly hints: EdgeHints | undefined,
     private readonly reaching: boolean,
+    private readonly carry: boolean,
   ) {
     this.spots = cards.map(({ card, x, y }) => ({ x, y, width: card.width, height: card.height }));
     const joining = lines.filter((line) => line.from !== line.to);
@@ -226,7 +230,7 @@ class Packer {
     const gapOf = (a: number, b: number) => this.gapOf(a, b);
     const [along, across] = this.order.direction === "down" ? (["y", "x"] as const) : (["x", "y"] as const);
     if (hints.moveOut(spots, across, gapOf)) this.spread();
-    if (hints.moveOut(spots, along, gapOf)) hints.lineUp(spots, along, gapOf);
+    if (hints.moveOut(spots, along, gapOf, this.carry ? this.rules : undefined)) hints.lineUp(spots, along, gapOf);
     hints.moveOut(spots, across, gapOf);
     this.left = Math.min(this.left, ...spots.map((s) => s.x));
     this.top = Math.min(this.top, ...spots.map((s) => s.y));
@@ -574,14 +578,17 @@ export function apart(a: { x: number; y: number; width: number; height: number }
  * cards (see `Ordered`). A line into a card placed at the edge the flow
  * starts at, or out of one at the edge it ends at, is left out: the reading
  * order already lets such a line run back (see `turnedRound`), and the
- * card's hint must hold. The steps are always kept: they're what lets an
- * area's box reach where the hints need it (see `hintsInBoxes`).
+ * card's hint must hold. Between blocks of cards next to each other, the
+ * blocks have left out such lines themselves (see `Ordered.byCards`). The
+ * steps are always kept: they're what lets an area's box reach where the
+ * hints need it (see `hintsInBoxes`).
  */
 function rulesOf(order: ReadingOrder, cardCount: number, gapOf: (a: number, b: number) => Gap, hints: EdgeHints | undefined): Rule[][] {
   const rules = Array.from({ length: cardCount }, () => [] as Rule[]);
-  const lines = order.kept.filter((kept): kept is Ordered => kept !== undefined && !hints?.turns(kept.first, kept.then, order.direction));
-  for (const { first, then, inset = 0, gap: fixed } of [...lines, ...(order.steps ?? [])]) {
-    const gap = (fixed ?? (order.direction === "down" ? gapOf(first, then).y : gapOf(first, then).x)) - inset;
+  const lines = order.kept.filter((kept): kept is Ordered => kept !== undefined && (kept.byCards === true || !hints?.turns(kept.first, kept.then, order.direction)));
+  for (const kept of [...lines, ...(order.steps ?? [])]) {
+    const { first, then } = kept;
+    const gap = keptGap(kept, order.direction === "down" ? "y" : "x", gapOf);
     rules[first]!.push({ other: then, first: true, gap });
     rules[then]!.push({ other: first, first: false, gap });
   }

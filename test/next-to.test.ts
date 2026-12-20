@@ -3,11 +3,11 @@ import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { render, StructaError } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
-import { problems, rejection } from "./helpers/errors";
+import { problems } from "./helpers/errors";
 import { elkRuns } from "./helpers/elk";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, drawsKeepingAll, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
-import { svgDoc } from "./helpers/svg";
+import { lineGeometry, lines, svgDoc } from "./helpers/svg";
 
 // ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
 vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
@@ -780,7 +780,19 @@ describe("a card's hint to sit next to another", () => {
         nodes: [step("kettle"), step("cups", { area: "shelf", place: { above: "saucers" } }), step("tray", { area: "table" }), step("saucers", { area: "shelf" })],
         edges: [line("kettle", "cups"), line("kettle", "tray"), line("tray", "saucers"), line("cups", "tray")],
       };
-      // The soil, outside the shed, sits between the seeds and the pots, each in the shed: the same, going right.
+
+      expect(await problems(cups)).toEqual([
+        {
+          path: "nodes[1].place",
+          message: 'can\'t put "cups" above "saucers": "tray" comes between them along the lines, through edges[3] and edges[2]',
+          hint: 'put "cups" above "tray" instead, or remove "place"',
+        },
+      ]);
+    });
+
+    it("draws, rather than refusing, a hint the stricter rules refuse when the layout finds room for it", async () => {
+      const step = (id: string, more: object = {}) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), shape: "step", ...more });
+      // The soil, outside the shed, comes between the seeds and the pots, each in the shed, going right: it sits outside the shed's box.
       const seeds = {
         type: "flow",
         direction: "right",
@@ -794,7 +806,7 @@ describe("a card's hint to sit next to another", () => {
         ],
         edges: [line("seeds", "soil"), line("soil", "pots")],
       };
-      // The gate, at the right of the yard, leads out of it and round to the pump, back in the yard.
+      // The gate, at the right of the yard, leads out of it and round to the pump, back in the yard: the line from the well runs back.
       const yard = {
         type: "flow",
         direction: "right",
@@ -804,27 +816,7 @@ describe("a card's hint to sit next to another", () => {
         edges: [line("gate", "lane"), line("hut", "pump"), line("field", "well"), line("well", "pump"), line("lane", "field")],
       };
 
-      expect(await problems(cups)).toEqual([
-        {
-          path: "nodes[1].place",
-          message: 'can\'t put "cups" above "saucers": "tray" comes between them along the lines, through edges[3] and edges[2]',
-          hint: 'put "cups" above "tray" instead, or remove "place"',
-        },
-      ]);
-      expect(await problems(seeds)).toEqual([
-        {
-          path: "nodes[2].place",
-          message: 'can\'t put "pots" right of "seeds": "soil" comes between them along the lines, through edges[0] and edges[1]',
-          hint: 'put "pots" right of "soil" instead, or remove "place"',
-        },
-      ]);
-      expect(await problems(yard)).toEqual([
-        {
-          path: "nodes[0].place",
-          message: 'can\'t put "gate" at the right of its area "yard": "pump" is right of it along the lines, through edges[0]',
-          hint: 'remove "place": lines along the flow keep their order, so "pump" stays right of "gate"',
-        },
-      ]);
+      for (const input of [seeds, yard]) await drawsKeepingAll(input);
     });
 
     it("holds with a label on a line, going right, keeping ELK's own choice of the line round the box's loop that runs back", async () => {
@@ -1069,9 +1061,11 @@ describe("a card's hint to sit next to another", () => {
           (doc) => doc,
           (error: unknown) => error,
         );
-        // Such a card placed at an edge, next to another, may still fail to draw (#91); it never gives a picture that breaks the reading order.
-        if (drawn instanceof StructaError) expect(drawn.code).toBe("LAYOUT_FAILED");
-        else for (const rule of HARD_RULES) expect(rule.breaches(drawn as Document, input), rule.name).toEqual([]);
+        // Such a card placed at an edge, next to another, may still find no room (#91): then its hint is refused, never a picture that breaks the reading order.
+        if (drawn instanceof StructaError) {
+          expect(drawn.code).toBe("INVALID_INPUT");
+          for (const { path } of drawn.problems) expect(path).toMatch(/^nodes\[\d+\]\.place$/);
+        } else for (const rule of HARD_RULES) expect(rule.breaches(drawn as Document, input), rule.name).toEqual([]);
       }
     });
 
@@ -1486,7 +1480,7 @@ describe("a card's hint to sit next to another", () => {
     expect((await problems(input)).map(({ path }) => path)).toEqual(["nodes[0].place.below", "nodes[1].place", "nodes[2].place", "nodes[4].place"]);
   });
 
-  it("fails the layout, naming the card, when the cards next to the same cards leave it no room", async () => {
+  it("is refused, naming the card, when the cards next to the same cards leave it no room", async () => {
     // "bikes" right of "app" and "tills" below "rides" would both sit below and right of "dock".
     const input = services([
       service("dock"),
@@ -1496,8 +1490,452 @@ describe("a card's hint to sit next to another", () => {
       service("tills", { place: { below: "rides" } }),
     ]);
 
-    const error = await rejection(render(input));
-    expect(error.code).toBe("LAYOUT_FAILED");
-    expect(error.problems.map(({ path }) => path)).toEqual([expect.stringMatching(/^nodes\[[34]\]\.place$/)]);
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[4].place",
+        message: "the layout couldn't find room to keep this card below the card it names: the other cards placed next to the same cards take its room",
+        hint: 'remove "place" here, or move fewer cards next to the same card',
+      },
+    ]);
+  });
+});
+
+describe("hints the layout finds no room for, though the rules allow them", () => {
+  const labelled = (from: string, to: string, label: string) => ({ from, to, label });
+  /** `input` with the hint of the card `id` removed. */
+  const without = (input: Diagram, id: string): Diagram => ({ ...input, nodes: input.nodes.map(({ place, ...node }) => (node.id === id ? node : { ...node, ...(place === undefined ? {} : { place }) })) });
+
+  it("is refused at the card's place, blaming its notes, when the notes about it take its room beside a card at an edge", async () => {
+    // Going right, the oven is at the top, so the batter card beside it can't reach higher, and its two notes stacked round it would.
+    const batter = (notes: Diagram["nodes"]): Diagram => ({
+      type: "flow",
+      direction: "right",
+      groupAreas: true,
+      areas: [{ id: "bake", label: "Baking" }],
+      nodes: [
+        { id: "weigh", label: "Weigh the flour", area: "bake", shape: "step" },
+        { id: "stir", label: "Stir the batter until it's smooth 1", area: "bake", shape: "step", place: { left: "oven" } },
+        { id: "oven", label: "Heat the oven up", shape: "io", area: "bake", place: "top" },
+        ...notes,
+      ],
+      edges: [labelled("stir", "oven", "yes"), line("weigh", "oven")],
+    });
+    const bowl = { id: "bowl", label: "Use the big bowl, not the small one with the crack", shape: "note", about: "stir" };
+    const sift = { id: "sift", label: "Sift it", shape: "note", about: "stir", area: "bake" };
+    const input = batter([bowl, sift]);
+
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[1].place",
+        message: "the layout couldn't find room to keep this card left of the card it names: the notes about it take the room",
+        hint: 'remove "place" here, or write fewer or shorter notes about this card',
+      },
+    ]);
+    // Either way out the hint gives draws.
+    await drawsKeepingAll(without(input, "stir"));
+    await drawsKeepingAll(batter([sift]));
+  });
+
+  it("is refused at the card's place, never as a bug, when no picture keeps every hint with the lines in order", async () => {
+    // The bank at the top, the fees above the rides and the rides right of the docks leave the layout no picture that keeps them all.
+    const input: Diagram = {
+      type: "architecture",
+      direction: "right",
+      areas: [{ id: "hire", label: "Hire" }],
+      nodes: [
+        service("docks", { label: "Docks", area: "hire", kind: "external" }),
+        service("rides", { label: "Rides", area: "hire", kind: "database", place: { right: "docks" } }),
+        service("maps", { label: "Maps 2", area: "hire" }),
+        service("fees", { label: "Fees 3", area: "hire", place: { above: "rides" } }),
+        service("bank", { label: "Bank 4", area: "hire", kind: "external", place: "top" }),
+        service("app", { label: "App 5", kind: "ui" }),
+        service("kiosk", { label: "Kiosk", area: "hire", kind: "ui", place: { right: "maps" } }),
+      ],
+      edges: [line("rides", "bank"), line("app", "bank"), line("maps", "kiosk"), labelled("docks", "kiosk", "yes"), labelled("maps", "fees", "no"), line("docks", "fees"), labelled("app", "docks", "reads from")],
+    };
+
+    // Each hint ELK's own picture breaks is named, as a way out to pick from: removing one of them may be enough.
+    // No other card is placed next to the same card as any of them, so moving cards isn't offered.
+    const kept = "with the other placement hints and the lines along the flow in order";
+    const hint = 'remove "place" here or at one of the other cards listed: one change may be enough, so make one and run it again';
+    expect(await problems(input)).toEqual([
+      { path: "nodes[1].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint },
+      { path: "nodes[3].place", message: `the layout couldn't find room to keep this card above the card it names, ${kept}`, hint },
+      { path: "nodes[4].place", message: `the layout couldn't find room to keep this card at the top, ${kept}`, hint },
+      { path: "nodes[6].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint },
+    ]);
+    await drawsKeepingAll(without(input, "rides"));
+  });
+
+  it("offers to move cards only when another card is placed next to the same card", async () => {
+    // As above, with the till below the maps too: the kiosk and the till are both placed next to the maps, so only their refusals offer to move fewer cards there.
+    const input: Diagram = {
+      type: "architecture",
+      direction: "right",
+      areas: [{ id: "hire", label: "Hire" }],
+      nodes: [
+        service("docks", { label: "Docks", area: "hire", kind: "external" }),
+        service("rides", { label: "Rides", area: "hire", kind: "database", place: { right: "docks" } }),
+        service("maps", { label: "Maps 2", area: "hire" }),
+        service("fees", { label: "Fees 3", area: "hire", place: { above: "rides" } }),
+        service("bank", { label: "Bank 4", area: "hire", kind: "external", place: "top" }),
+        service("app", { label: "App 5", kind: "ui" }),
+        service("kiosk", { label: "Kiosk", area: "hire", kind: "ui", place: { right: "maps" } }),
+        service("till", { label: "Till", area: "hire", place: { below: "maps" } }),
+      ],
+      edges: [line("rides", "bank"), line("app", "bank"), line("maps", "kiosk"), labelled("docks", "kiosk", "yes"), labelled("maps", "fees", "no"), line("docks", "fees"), labelled("app", "docks", "reads from")],
+    };
+
+    const hint = (move: boolean) => `remove "place" here or at one of the other cards listed${move ? ", or move fewer cards next to the same card" : ""}: one change may be enough, so make one and run it again`;
+    expect((await problems(input)).map(({ path, hint }) => ({ path, hint }))).toEqual([
+      { path: "nodes[1].place", hint: hint(false) },
+      { path: "nodes[3].place", hint: hint(false) },
+      { path: "nodes[4].place", hint: hint(false) },
+      { path: "nodes[6].place", hint: hint(true) },
+      { path: "nodes[7].place", hint: hint(true) },
+    ]);
+  });
+
+  it("draws again, rather than leave two cards next to each other far apart across an empty gap", async () => {
+    // The first attempt stood "c6" 448 px above "c7", with nothing level with the gap: a later attempt keeps them their gap apart.
+    const slow = { description: "Takes about ten minutes, longer on a busy day" };
+    const card = (id: string, label: string, more: object = {}) => ({ id, label, shape: "step", ...more });
+    const input: Diagram = {
+      type: "flow",
+      direction: "down",
+      nodes: [
+        card("c0", "Open", { shape: "start", ...slow }),
+        card("c1", "Check the tyres 1"),
+        card("c2", "Write the repair in the workshop log 2"),
+        card("c3", "Write the repair in the workshop log"),
+        card("c4", "Bike 4", slow),
+        card("c5", "Bike 5", { place: { left: "c7" } }),
+        card("c6", "Ask the rider whether they still want the repair 6", { place: { above: "c7" } }),
+        card("c7", "Ok? 7", { place: { left: "c13" } }),
+        card("c8", "Oil 8"),
+        card("c9", "Write the repair in the workshop log 9"),
+        card("c10", "Ok? 10", { shape: "io" }),
+        card("c11", "Check the tyres", { shape: "decision" }),
+        card("c12", "Ok? 12", { shape: "subprocess", place: "left" }),
+        card("c13", "Oil 13"),
+      ],
+      edges: [
+        line("c0", "c1"),
+        line("c1", "c2"),
+        line("c0", "c3"),
+        line("c3", "c4"),
+        labelled("c4", "c5", "only when the repair has been paid in full"),
+        line("c2", "c6"),
+        line("c6", "c7"),
+        line("c5", "c8"),
+        line("c7", "c9"),
+        labelled("c8", "c10", "after an hour"),
+        line("c9", "c11"),
+        line("c8", "c12"),
+        labelled("c12", "c13", "no"),
+        labelled("c10", "c11", "no"),
+        line("c8", "c3"),
+        line("c6", "c8"),
+        line("c13", "c3"),
+        labelled("c0", "c7", "reads"),
+      ],
+    };
+
+    await drawsKeepingAll(input);
+  });
+
+  it("is refused, rather than drawn by a later attempt with two cards next to each other far apart and nothing that may widen their gap level with it", async () => {
+    // A later attempt stood "c8" 272 px left of "c11", joined only by a line, with only cards that may not widen their gap level with it.
+    const card = (id: string, label: string, more: object = {}) => ({ id, label, shape: "step", ...more });
+    const ask = "Ask the customer whether they still want it";
+    const log = "Log the result in the ledger for later";
+    const input: Diagram = {
+      type: "flow",
+      direction: "right",
+      groupAreas: true,
+      areas: [0, 1, 2, 3].map((g) => ({ id: `g${g}`, label: `Group ${g}` })),
+      nodes: [
+        card("c0", `${log} 0`, { area: "g3", shape: "decision", place: { below: "c6" } }),
+        card("c1", "Ok?", { area: "g2", place: { below: "c7" } }),
+        card("c2", `${ask} 2`, { area: "g1", shape: "end" }),
+        card("c3", ask, { area: "g3", shape: "subprocess", place: "left" }),
+        card("c4", "Send the parcel by courier 4", { place: { left: "t0" } }),
+        card("c5", "Send the parcel by courier", { area: "g0" }),
+        card("c6", "Refund 6", { area: "g3", shape: "decision" }),
+        card("c7", ask, { area: "g2", shape: "subprocess" }),
+        card("c8", log, { place: { left: "c11" } }),
+        card("c9", "Card 9", { area: "g1", description: "Takes about ten minutes, longer on a busy day" }),
+        card("c10", "Pack 10", { area: "g3", shape: "io", place: { below: "c0" } }),
+        card("c11", "Ok? 11"),
+        card("c12", `${ask} 12`, { shape: "decision", place: { above: "t0" } }),
+        card("t0", "Keep it short", { shape: "note", place: "bottom" }),
+        card("t1", "Ask first", { shape: "note", about: "c4" }),
+        card("t2", "Keep it short", { shape: "note", about: "c9" }),
+      ],
+      edges: [
+        labelled("c0", "c1", "after an hour"),
+        line("c1", "c2"),
+        line("c1", "c3"),
+        line("c3", "c4"),
+        line("c1", "c5"),
+        line("c4", "c6"),
+        labelled("c6", "c7", "no"),
+        line("c5", "c8"),
+        labelled("c6", "c9", "only when the order has been paid in full"),
+        line("c8", "c10"),
+        line("c8", "c11"),
+        line("c8", "c12"),
+        line("c7", "c9"),
+        line("c4", "c11"),
+        line("c7", "c10"),
+        line("c1", "c8"),
+      ],
+    };
+
+    expect((await problems(input)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("a card next to one placed at the edge the flow starts or ends at", () => {
+  const step = (id: string, more: object = {}) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), shape: "step", ...more });
+  const labelled = (from: string, to: string, label: string) => ({ from, to, label });
+
+  it("draws with a line making a third card level with the edge card, going down and going right, with tags and with boxes", async () => {
+    // The desk is above the dock, the dock at the far edge, and the desk's line to repairs puts repairs level with the dock.
+    const depot = (direction: Direction, groupAreas: boolean) => {
+      const area = groupAreas ? { area: "depot" } : {};
+      return services(
+        [
+          service("desk", { ...area, place: { [sidesFor(direction).back]: "dock" } }),
+          service("repairs", area),
+          service("dock", { ...area, place: direction === "down" ? "bottom" : "right" }),
+        ],
+        [line("desk", "repairs")],
+        { direction, ...(groupAreas ? { groupAreas, areas: [{ id: "depot", label: "Depot" }] } : {}) },
+      );
+    };
+
+    for (const { direction, groupAreas } of WAYS) {
+      const doc = await drawsKeepingAll(depot(direction, groupAreas));
+      expect(before(doc, "desk", "repairs", direction)).toBe(true);
+    }
+  });
+
+  it("draws when the card level with the edge card is taller, or a labelled line comes into it", async () => {
+    // The night count is a tall job, and comes before the racks, which are below the gate at the top.
+    const gate = services(
+      [service("gate", { kind: "ui", place: "top" }), { id: "count", label: "Count the bikes left in every rack overnight", kind: "job" }, service("racks", { kind: "external", place: { below: "gate" } })],
+      [line("count", "racks")],
+    );
+    // The mailer is level with the ledger at the bottom, and the line that leads to it has a label, so it needs a wider gap.
+    const ledger = services(
+      [
+        service("app", { kind: "job" }),
+        service("bookings", { place: { above: "ledger" } }),
+        service("ledger", { kind: "job", place: "bottom" }),
+        service("refunds", { kind: "queue", label: "Refunds to send", place: { right: "ledger" } }),
+        service("mailer", { kind: "job" }),
+      ],
+      [line("app", "bookings"), line("bookings", "ledger"), labelled("bookings", "mailer", "sends receipts"), labelled("app", "ledger", "writes"), line("app", "refunds")],
+    );
+    // In the hub's box, the lights, the locks and the panel at the top all lead to the bus below the panel.
+    const hub = services(
+      [
+        service("lights", { kind: "external", area: "hub" }),
+        service("locks", { area: "hub" }),
+        service("panel", { area: "hub", place: "top" }),
+        service("bus", { area: "hub", place: { below: "panel" } }),
+      ],
+      [line("locks", "bus"), line("lights", "bus"), line("panel", "bus")],
+      { groupAreas: true, areas: [{ id: "hub", label: "Hub" }] },
+    );
+
+    for (const input of [gate, ledger, hub]) await drawsKeepingAll(input);
+  });
+
+  it("draws a flowchart's notes about the cards next to each other", async () => {
+    // Paid? is above Done, at the bottom, and its lines lead to cards level with Done; the notes go with their cards.
+    const returns = {
+      type: "flow",
+      nodes: [
+        { id: "paid", label: "Paid?", shape: "decision", place: { above: "done" } },
+        step("receipt", { shape: "subprocess" }),
+        { id: "late", label: "Was the bike brought back after closing time", shape: "decision", place: { below: "count" } },
+        step("count", { label: "Count the bikes in the yard" }),
+        { id: "done", label: "Done", shape: "end", place: "bottom" },
+        { id: "fee", label: "Late returns pay the next day's fee as well", shape: "note", about: "late" },
+        { id: "hours", label: "The desk closes at six in winter and eight in summer", shape: "note", about: "done" },
+        { id: "lock", label: "Lock up", shape: "note", about: "done" },
+      ],
+      edges: [labelled("paid", "receipt", "yes"), labelled("paid", "late", "no"), labelled("paid", "done", "later")],
+    };
+    // The note about opening up would reach past the sweep, at the left: it moves to the other side of its card.
+    const opening = {
+      type: "flow",
+      nodes: [
+        { id: "open", label: "Open the shop", shape: "start", description: "Takes about ten minutes, longer on a busy day", place: { above: "sweep" } },
+        { id: "pumps", label: "Check every tyre pump still works before the first hire", shape: "subprocess" },
+        { id: "sweep", label: "Sweep", shape: "subprocess", place: "left" },
+        { id: "ask", label: "Ask first", shape: "note" },
+        { id: "short", label: "Keep it short", shape: "note", about: "pumps" },
+        { id: "quick", label: "Keep it short", shape: "note", about: "open" },
+      ],
+      edges: [labelled("open", "pumps", "then"), line("open", "sweep")],
+    };
+
+    for (const input of [returns, opening]) await drawsKeepingAll(input);
+  });
+
+  it("draws a card with a note wider than it above it, next to a card at the edge", async () => {
+    // Brakes, above Wheels at the left, has a note wider than it above it: the note keeps no further left than Brakes.
+    const checks = {
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "pumped", label: "Pumped", shape: "decision" },
+        { id: "wheels", label: "Wheels", shape: "step", place: "left" },
+        { id: "brakes", label: "Brakes", shape: "decision", place: { above: "wheels" } },
+        { id: "chains", label: "Chains", shape: "decision" },
+        { id: "gauge", label: "Pump both tyres to the number on their walls", shape: "note", about: "pumped" },
+        { id: "levers", label: "Pump both tyres to the number on their walls", shape: "note", about: "brakes" },
+      ],
+      edges: [labelled("pumped", "brakes", "then it"), line("brakes", "pumped")],
+    };
+
+    await drawsKeepingAll(checks);
+  });
+
+  it("draws several notes wider than their card on one side of it, next to a card at the edge, without them landing on each other", async () => {
+    // Three wide notes about the till, which is above or below the shelf at the right or left edge: drawn in together, they keep apart.
+    const shelf = (edge: "left" | "right", side: "above" | "below") => ({
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "shelf", label: "Shelf", shape: "step", place: edge },
+        { id: "till", label: "Till", shape: "step", place: { [side]: "shelf" } },
+        ...["first", "second", "third"].map((id) => ({ id, label: "Count the helmets on the shelf before the shop opens", shape: "note", about: "till" })),
+      ],
+      edges: [],
+    });
+    // Refund, below Card 1 at the right, has three notes of different widths.
+    const refund = {
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "c0", label: "Card 0", shape: "start" },
+        { id: "c1", label: "Card 1", shape: "step", place: "right" },
+        { id: "c2", label: "Refund", shape: "io", place: { below: "c1" } },
+        { id: "t0", label: "Keep it short", shape: "note", about: "c2" },
+        { id: "t1", label: "This step is often skipped when the queue is long", shape: "note", about: "c2" },
+        { id: "t2", label: "Ask first", shape: "note", about: "c2" },
+      ],
+      edges: [line("c0", "c1"), line("c0", "c2")],
+    };
+
+    for (const edge of ["left", "right"] as const) for (const side of ["above", "below"] as const) await drawsKeepingAll(shelf(edge, side));
+    await drawsKeepingAll(refund);
+  });
+});
+
+describe("cards next to each other round a loop of lines", () => {
+  it("draws when ELK runs the loop the way round that leaves the cards next to each other no room, going down and going right", async () => {
+    // The desk and bookings lead to each other; the cash, next to the desk, leads to the ledger, next to bookings.
+    const shop = (direction: Direction) => {
+      const { along, beside } = sidesFor(direction);
+      return services(
+        [service("desk"), service("bookings"), service("cash", { place: { [beside]: "desk" } }), service("ledger", { place: { [along]: "bookings" } })],
+        [line("desk", "bookings"), line("bookings", "desk"), line("cash", "ledger")],
+        { direction },
+      );
+    };
+
+    for (const direction of ["down", "right"] as const) {
+      const doc = await drawsKeepingAll(shop(direction));
+      expect(before(doc, "cash", "ledger", direction)).toBe(true);
+    }
+  });
+
+  it("brings a flowchart's line back round the side of the loop where it runs back, whichever line ELK ran back", async () => {
+    // Bookings listed first, ELK runs the line from the desk back up; packing puts the desk above bookings, so the other line runs back.
+    const shop = (first: "bookings" | "desk") => {
+      const nodes = {
+        bookings: { id: "bookings", label: "Bookings", shape: "step" },
+        desk: { id: "desk", label: "Desk", shape: "step" },
+      };
+      return {
+        type: "flow",
+        nodes: [nodes[first], nodes[first === "desk" ? "bookings" : "desk"], { id: "cash", label: "Cash", shape: "step", place: { right: "desk" } }, { id: "ledger", label: "Ledger", shape: "step", place: { below: "bookings" } }],
+        edges: [line("desk", "bookings"), line("bookings", "desk"), line("cash", "ledger")],
+      };
+    };
+    const route = (doc: Document, from: string, to: string) =>
+      lineGeometry(lines(doc).find((l) => l.getAttribute("data-from") === from && l.getAttribute("data-to") === to)!).route.flatMap(({ points }) => points);
+
+    for (const first of ["bookings", "desk"] as const) {
+      const doc = await drawsKeepingAll(shop(first));
+      expect(before(doc, "desk", "bookings", "down"), `${first} first`).toBe(true);
+      // The line down from the desk runs straight; the one back up from bookings comes round its side.
+      expect(new Set(route(doc, "desk", "bookings").map(({ x }) => x)).size, `${first} first`).toBe(1);
+      expect(new Set(route(doc, "bookings", "desk").map(({ x }) => x)).size, `${first} first`).toBeGreaterThan(1);
+    }
+  });
+});
+
+describe("cards next to each other with a card the lines put between them", () => {
+  it("push a card out further from the one it's next to, for the card next to it to find room", async () => {
+    // Lower is below Pump, which is right of Fits?, and the labelled line from Fits? puts Lower after it: Pump moves further right.
+    const fitting = {
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "fits", label: "Fits?", shape: "decision", area: "desk" },
+        { id: "pump", label: "Pump", shape: "step", place: { right: "fits" } },
+        { id: "lower", label: "Ask whether the rider wants the saddle lower", shape: "decision", area: "yard", place: { below: "pump" } },
+        { id: "ride", label: "Ride?", shape: "decision", area: "yard" },
+      ],
+      edges: [line("fits", "pump"), { from: "fits", to: "lower", label: "reads" }, line("pump", "ride")],
+      areas: [
+        { id: "desk", label: "Desk" },
+        { id: "yard", label: "Yard" },
+      ],
+    };
+
+    const doc = await drawsKeepingAll(fitting);
+    expect(before(doc, "fits", "lower", "right")).toBe(true);
+  });
+
+  it("stand further apart, the card between them beside them, round a loop of lines", async () => {
+    // Adjust comes after Fits? and before Ride?, below Fits?, the line from Measure back to Fits? closing the loop.
+    const fitting = {
+      type: "flow",
+      nodes: [
+        { id: "fit", label: "Fits?", shape: "decision" },
+        { id: "adjust", label: "Adjust", shape: "step" },
+        { id: "measure", label: "Measure", shape: "step" },
+        { id: "ride", label: "Ride?", shape: "decision", place: { below: "fit" } },
+      ],
+      edges: [{ from: "adjust", to: "ride", label: "done" }, line("fit", "adjust"), line("measure", "fit"), line("adjust", "measure"), line("fit", "ride")],
+    };
+
+    const doc = await drawsKeepingAll(fitting);
+    expect(before(doc, "fit", "adjust", "down") && before(doc, "adjust", "ride", "down")).toBe(true);
+  });
+
+  it("draws two blocks of cards next to each other joined both ways, one of them in an area's box", async () => {
+    // The tills lead out of the shop to the wash, and the pumps back in to the lockers, right of the tills.
+    const input = services(
+      [
+        service("tills", { area: "shop" }),
+        service("racks", { kind: "external" }),
+        service("pumps", { kind: "external", place: { below: "racks" } }),
+        service("returns", { kind: "external", area: "shop" }),
+        service("wash", { place: { right: "racks" } }),
+        service("lockers", { kind: "external", area: "shop", place: { right: "tills" } }),
+      ],
+      [line("pumps", "lockers"), line("tills", "wash"), { from: "returns", to: "wash", label: "reads from" }],
+      { direction: "right", groupAreas: true, areas: [{ id: "shop", label: "Shop" }] },
+    );
+
+    await drawsKeepingAll(input);
   });
 });

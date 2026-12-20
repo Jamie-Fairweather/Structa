@@ -20,10 +20,12 @@
  * (see `next-to.ts`).
  */
 import type { Box } from "../geometry";
+import type { Kept } from "./flow-room";
+import { LEEWAY, type Edge } from "./hints";
 import type { LayoutCard, LayoutLine, PlacedCard } from "./model";
 import { besideEachOther, rootsOf, type Neighbours } from "./next-to";
 import type { PackedLine } from "./packing";
-import { labelGaps, plainGap } from "./packing/gaps";
+import { keptGap, labelGaps, plainGap, type Gap } from "./packing/gaps";
 import type { Ordered, ReadingOrder } from "./reading-order";
 
 /** What notes are worked out from: each card's size and whether it's a note, or a block packed in place of cards, such as an area's box. */
@@ -64,13 +66,14 @@ export interface NoteBlocks<C, L> {
  * with those notes on their cards' other sides too. A note's connector is
  * a line from the note to the card it's about. With `beside`, the cards
  * placed next to others, by its hints, pack in blocks with them too, and
- * there are blocks to pack even with no notes.
+ * there are blocks to pack even with no notes, keeping the lines along
+ * the flow between them as `keeping` says (see `Keeping`).
  */
 export function noteBlocks<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
   lines: readonly L[],
   order: ReadingOrder,
-  beside?: Omit<Neighbours, "about" | "gapOf">,
+  beside?: Omit<Neighbours, "about" | "gapOf" | "flow"> & { readonly keeping?: Keeping },
 ): NoteBlocks<C, L>[] {
   const about = cards.map((): number | undefined => undefined);
   for (const line of lines) if (isConnector(cards, line) && cards[line.to]!.card.note !== true) about[line.from] = line.to;
@@ -84,7 +87,37 @@ export function noteBlocks<C extends Noted, L extends LayoutLine>(
   const together = cards.map((_, i) => roots[about[i] ?? i]);
   const gaps = labelGaps(lines, cards.length, plainGap(lines));
   const gapOf = (a: number, b: number) => gaps[a]!.get(b) ?? plainGap(lines);
-  return ways.map((placed) => blocksOf(besideEachOther(placed, { ...beside, about, gapOf }), lines, order, about, together));
+  const { keeping = "blocks", ...neighbours } = beside;
+  const flow = keeping === "stretch" ? { flow: keptAlong(order, gapOf) } : {};
+  const edges = keeping === "blocks" ? undefined : beside.edges;
+  return ways.map((placed) => blocksOf(besideEachOther(placed, { ...neighbours, about, gapOf, ...flow }), lines, order, about, together, edges));
+}
+
+/**
+ * How blocks of cards next to each other keep the lines along the flow
+ * between them, from the least asked to the most, as `compact` tries each
+ * in turn while the layout finds no room. With `"blocks"`, a block whose
+ * card is placed at the edge the flow starts or ends at is placed there as
+ * a whole, so every line into it, or out of it, is a line the hint turns
+ * round (see `EdgeHints.turns`). With `"cards"`, only a line into or out
+ * of the cards level with the placed one is, and every other line between
+ * blocks keeps the order of its own cards (see `Ordered.byCards`); and the
+ * cards those lines put past the placed card move out to its edge with it
+ * (see `EdgeHints.moveOut`). With `"stretch"`, the cards in each block
+ * stand as far apart along the flow as those lines need, too (see
+ * `flow-room.ts`).
+ */
+export type Keeping = "blocks" | "cards" | "stretch";
+
+/**
+ * The axis along the flow, and the lines `order` keeps in order and its
+ * steps, each with the gap packing keeps between its cards along the flow
+ * (see `keptGap`).
+ */
+function keptAlong(order: ReadingOrder, gapOf: (a: number, b: number) => Gap): { axis: "x" | "y"; kept: Kept[] } {
+  const axis = order.direction === "down" ? "y" : "x";
+  const kept = [...order.kept.filter((o) => o !== undefined), ...(order.steps ?? [])].map((o) => ({ first: o.first, then: o.then, gap: keptGap(o, axis, gapOf) }));
+  return { axis, kept };
 }
 
 /**
@@ -95,7 +128,12 @@ export function noteBlocks<C extends Noted, L extends LayoutLine>(
  * next to others, a line along the flow between two blocks keeps the
  * order of its own cards in them, rather than of the whole blocks (see
  * `Ordered`). The reading order's steps between cards are kept the same
- * way.
+ * way. With `edges`, a card placed at the edge the flow starts or ends
+ * at is at that edge with the cards level with it in its block, so a line
+ * into one of those, or out of one, is a line the hint turns round, and
+ * isn't kept in order; but every other line between blocks is, though
+ * its block is placed at an edge (see `Ordered.byCards`). Without, the
+ * hint turns round every line into or out of its block.
  */
 function blocksOf<C extends Noted, L extends LayoutLine>(
   cards: readonly PlacedCard<C>[],
@@ -103,6 +141,7 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
   order: ReadingOrder,
   about: readonly (number | undefined)[],
   together: readonly (number | undefined)[],
+  edges?: readonly (Edge | undefined)[],
 ): NoteBlocks<C, L> {
   // Each card's block, by the card its block is built round: its own, the card it's a note about, or the one at the end of its hints.
   const ownerOf = (i: number) => together[i] ?? i;
@@ -155,9 +194,20 @@ function blocksOf<C extends Noted, L extends LayoutLine>(
     const inset = (ordered.inset ?? 0) + a.length - a.end + b.start;
     return { ...ends, ...(inset !== 0 ? { inset } : {}), ...(ordered.gap !== undefined ? { gap: ordered.gap } : {}) };
   };
+  /** Whether card `i` is level with its block's card placed at the edge the flow ends at, `far`, or starts at, at that end. */
+  const atEdge = (i: number, far: boolean) => {
+    const edge = edges![ownerOf(i)];
+    if (edge?.axis !== (down ? "y" : "x") || edge.far !== far) return false;
+    const [own, placed] = [alongOf(i), alongOf(ownerOf(i))];
+    return far ? own.end >= placed.end - LEEWAY : own.start <= placed.start + LEEWAY;
+  };
   const kept = between.map(({ k }) => {
     const ordered = order.kept[k];
-    return ordered && ofBlocks(ordered);
+    if (!ordered) return undefined;
+    if (!nextTo || !edges) return ofBlocks(ordered);
+    if (atEdge(ordered.first, true) || atEdge(ordered.then, false)) return undefined;
+    const ends = ofBlocks(ordered);
+    return ends && { ...ends, byCards: true as const };
   });
   const steps = (order.steps ?? []).flatMap((step) => ofBlocks(step) ?? []);
   return {

@@ -74,7 +74,10 @@ export const SIDES: readonly Side[] = ["above", "below", "left", "right"];
 /**
  * How far apart two cards next to each other may be, at most: the usual
  * gap between cards is 56 px, and a label on a line between them, or other
- * cards next to them, can need more.
+ * cards next to them, can need more. They may be further apart only for
+ * cards that sit beside the gap, level with it along the axis the two are
+ * next to each other on, or for the notes about the two in it (see
+ * `widening`).
  */
 export const NEAR = 200;
 
@@ -102,7 +105,7 @@ function holds(outer: Box, inner: Box): boolean {
  * about either card go with it, so they may. Cards are measured by their
  * drawn outlines.
  */
-export function nextToBreaches(doc: Document, id: string, side: Side, of: string, near = NEAR): string[] {
+export function nextToBreaches(doc: Document, id: string, side: Side, of: string, near = NEAR, widening: ReadonlySet<string> = new Set()): string[] {
   const all = cards(doc);
   const idOf = (card: Element) => card.getAttribute("data-id")!;
   const [card, other] = [all.find((c) => idOf(c) === id), all.find((c) => idOf(c) === of)];
@@ -118,12 +121,19 @@ export function nextToBreaches(doc: Document, id: string, side: Side, of: string
   const shared = Math.min(ca.end - ca.start, cb.end - cb.start) / 2;
   const breaches: string[] = [];
   if (gap < -ROUNDING) breaches.push(`${id} isn't ${side} ${of}: they're ${(-gap).toFixed(2)} px the wrong way`);
-  if (gap > near) breaches.push(`${id} is ${gap.toFixed(2)} px from ${of}, more than ${near}`);
+  // The cards of `widening` level with the gap, and the notes about the two in it, may stand them further apart.
+  const notes = new Set(connectors(doc).flatMap((c) => (c.getAttribute("data-to") === id || c.getAttribute("data-to") === of ? [c.getAttribute("data-from")!] : [])));
+  const [gapFrom, gapTo] = far ? [sb.end, sa.start] : [sa.end, sb.start];
+  const levelWithGap = all.some((c) => {
+    if (!widening.has(idOf(c)) && !notes.has(idOf(c))) return false;
+    const along = spanOf(outlineBox(c), axis);
+    return along.start < gapTo - ROUNDING && along.end > gapFrom + ROUNDING;
+  });
+  if (gap > near && !levelWithGap) breaches.push(`${id} is ${gap.toFixed(2)} px from ${of}, more than ${near}`);
   if (to - from < shared - ROUNDING) breaches.push(`${id} shares ${(to - from).toFixed(2)} px with ${of} across, less than half the narrower, ${shared.toFixed(2)}`);
   if (breaches.length > 0) return breaches;
   const [near0, near1] = far ? [sb.end, sa.start] : [sa.end, sb.start];
   const band: Box = axis === "y" ? { x: from, y: near0, width: to - from, height: near1 - near0 } : { x: near0, y: from, width: near1 - near0, height: to - from };
-  const notes = new Set(connectors(doc).flatMap((c) => (c.getAttribute("data-to") === id || c.getAttribute("data-to") === of ? [c.getAttribute("data-from")!] : [])));
   for (const c of all) {
     if (c === card || c === other || notes.has(idOf(c))) continue;
     if (overlapping(outlineBox(c), band)) breaches.push(`${idOf(c)} lies between ${id} and ${of}`);
@@ -135,14 +145,67 @@ export function nextToBreaches(doc: Document, id: string, side: Side, of: string
   return breaches;
 }
 
-/** Every way the placed nodes of `input` aren't at their edges, or next to the cards they name, in its picture `doc`. */
-export function allPlaceBreaches(doc: Document, input: { readonly nodes: readonly { readonly id: string; readonly place?: unknown }[] }, near = NEAR): string[] {
+/**
+ * Every way the placed nodes of `input` aren't at their edges, or next to
+ * the cards they name, in its picture `doc`. Two cards next to each other
+ * may stand more than `near` apart for the cards `widening` gives them.
+ */
+export function allPlaceBreaches(doc: Document, input: Input, near = NEAR): string[] {
   return input.nodes.flatMap((node) => {
     const { place } = node;
     if (typeof place === "string") return placeBreaches(doc, node.id, place as Place);
     if (typeof place !== "object" || place === null) return [];
-    return Object.entries(place).flatMap(([side, of]) => nextToBreaches(doc, node.id, side as Side, of as string, near));
+    return Object.entries(place).flatMap(([side, of]) => nextToBreaches(doc, node.id, side as Side, of as string, near, widening(input, node.id, of as string)));
   });
+}
+
+/** What `allPlaceBreaches` reads of a diagram: its nodes, with their hints, and its edges, if any. */
+type Input = { readonly nodes: readonly { readonly id: string; readonly place?: unknown }[]; readonly edges?: readonly unknown[] };
+
+/**
+ * The cards that may stand two cards next to each other, `a` and `b`,
+ * further apart than usual, as SKILL.md promises: the cards the lines put
+ * after one of the two and before the other, through however many lines,
+ * and the other cards placed next to them, in the same block of cards
+ * next to each other.
+ */
+function widening({ nodes, edges = [] }: Input, a: string, b: string): Set<string> {
+  const next = new Map<string, string[]>();
+  const joined = new Map<string, string[]>();
+  const link = (links: Map<string, string[]>, from: string, to: string) => links.set(from, [...(links.get(from) ?? []), to]);
+  for (const edge of edges) {
+    const { from, to } = edge as { from?: unknown; to?: unknown };
+    if (typeof from === "string" && typeof to === "string") link(next, from, to);
+  }
+  // Cards placed next to each other are joined both ways, so the block is every card `a` is joined to.
+  for (const { id, place } of nodes) {
+    if (typeof place !== "object" || place === null) continue;
+    for (const of of Object.values(place)) {
+      if (typeof of !== "string") continue;
+      link(joined, id, of);
+      link(joined, of, id);
+    }
+  }
+  const after = (first: string) => reachable(first, next);
+  const between = (first: string, then: string) => [...after(first)].filter((c) => after(c).has(then));
+  const found = new Set([...between(a, b), ...between(b, a), ...reachable(a, joined)]);
+  found.delete(a);
+  found.delete(b);
+  return found;
+}
+
+/** Every key `links` leads to from `start`, through however many links, and `start` itself. */
+function reachable(start: string, links: ReadonlyMap<string, readonly string[]>): Set<string> {
+  const seen = new Set([start]);
+  const stack = [start];
+  for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+    for (const n of links.get(at) ?? []) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      stack.push(n);
+    }
+  }
+  return seen;
 }
 
 /** Draws `input` as the hard rules are checked (see `hardRulesDoc`), failing the test unless every placement hint and every hard rule holds in it: the picture. */

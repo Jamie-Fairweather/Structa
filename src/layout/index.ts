@@ -19,8 +19,8 @@
  * things in `spacing.ts`. `elk.ts` is the only module that loads ELK.
  */
 import { StructaError } from "../errors";
-import type { Direction } from "../input";
-import { compact } from "./compact";
+import type { BoxStep, Direction } from "../input";
+import { attempts, compact } from "./compact";
 import { elkStage } from "./elk-stage";
 import { hintsInBoxes, type BoxPlan } from "./hints";
 import { NO_FRAME, type Frame, type Graph, type LayoutArea, type LayoutCard, type LayoutLine, type Scene } from "./model";
@@ -39,7 +39,12 @@ export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type Lay
  * worked out once (see `hintsInBoxes`): ELK's own choice of the lines that
  * run back, when it keeps every hint, or else the hints' own. Should
  * packing find no picture, it tries again with the steps inside the boxes
- * weighed with the boxes together (see `HintLevels.steps`). The scene
+ * weighed with the boxes together (see `HintLevels.steps`); and should
+ * neither find one, it makes the next of the compact layout's attempts,
+ * the same two ways (see `attempts`), so that every picture an attempt
+ * before it draws stays as it is. The first attempt's error stands should
+ * none draw: a refusal of the hints it found no room to keep, as
+ * INVALID_INPUT, pointing at each (see `hintsNotKept`). The scene
  * comes back with its content's top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
@@ -54,22 +59,31 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   // ELK's own choice of the lines that run back stands when it keeps every hint.
   const ran = ranWithFlow(arranged, direction);
   const plan = hints.withElk(ran) ?? followed(hints.planned, ran);
-  try {
-    return compact(arranged, direction, frame, plan, profile.backBeside);
-  } catch (error) {
-    // Two boxes may each need to stretch for the same hint, through the cards beside them: then the steps weighed with the boxes together may find a picture.
-    const together = failedLayout(error) ? plan.together?.() : undefined;
-    if (!together) throw error;
+  let failed: unknown;
+  // Worked out only once a first attempt fails; `null` until then.
+  let together: readonly BoxStep[] | undefined | null = null;
+  for (const attempt of attempts(graph.cards, graph.lines)) {
     try {
-      return compact(arranged, direction, frame, { ...plan, steps: together }, profile.backBeside);
+      return compact(arranged, direction, frame, plan, profile.backBeside, attempt);
+    } catch (error) {
+      if (!failedLayout(error)) throw error;
+      failed ??= error;
+    }
+    // Two boxes may each need to stretch for the same hint, through the cards beside them: then the steps weighed with the boxes together may find a picture.
+    if (together === null) together = plan.together?.();
+    if (!together) continue;
+    try {
+      return compact(arranged, direction, frame, { ...plan, steps: together }, profile.backBeside, attempt);
     } catch (again) {
-      throw failedLayout(again) ? error : again;
+      if (!failedLayout(again)) throw again;
     }
   }
+  throw failed;
 }
 
+/** Whether an attempt failed to draw: with a hint it found no room to keep (see `hintsNotKept`), the only input the layout refuses, or a layout error. */
 function failedLayout(error: unknown): boolean {
-  return error instanceof StructaError && error.code === "LAYOUT_FAILED";
+  return error instanceof StructaError && (error.code === "INVALID_INPUT" || error.code === "LAYOUT_FAILED");
 }
 
 /**

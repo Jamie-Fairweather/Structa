@@ -48,6 +48,11 @@ export function segmentBox(a: Point, b: Point): Box {
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
 }
 
+/** The other axis. */
+export function across(axis: "x" | "y"): "x" | "y" {
+  return axis === "x" ? "y" : "x";
+}
+
 /** A placed card's box. */
 export function boxOf({ card, x, y }: PlacedCard<{ readonly width: number; readonly height: number }>): Box {
   return { x, y, width: card.width, height: card.height };

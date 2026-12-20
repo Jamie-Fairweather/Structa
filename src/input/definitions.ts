@@ -417,7 +417,7 @@ const TOWARD: Readonly<Record<Side, Place>> = { above: "top", below: "bottom", l
 const OPPOSITE: Readonly<Record<Side, Side>> = { above: "below", below: "above", left: "right", right: "left" };
 
 /** How a side reads between two cards' names: "below", or "left of". */
-function sideWords(side: Side): string {
+export function sideWords(side: Side): string {
   return side === "left" || side === "right" ? `${side} of` : side;
 }
 

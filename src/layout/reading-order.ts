@@ -7,7 +7,7 @@ import type { Box } from "../geometry";
 import type { BoxStep, Direction } from "../input";
 import { boxOf } from "./geometry";
 import { flowAxis, LEEWAY, orderedLines, stepLevel, turnedRound, type BoxPlan } from "./hints";
-import type { LayoutCard, LayoutLine, Scene } from "./model";
+import type { LayoutCard, LayoutLine, PlacedCard, Scene } from "./model";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
 export interface Ordered {
@@ -28,6 +28,16 @@ export interface Ordered {
    * apart than a line would (see `ReadingOrder.steps`). None for a line.
    */
   readonly gap?: number;
+  /**
+   * For blocks of cards next to each other: the line keeps its order
+   * wherever the blocks are placed. A card placed at an edge shares it
+   * with the cards next to it, so a placement hint turns round only the
+   * lines into the cards level with it in its block, at the edge the flow
+   * starts at, or out of them, at the edge it ends at; and the blocks leave
+   * those out themselves (see `notes.ts`), rather than every line into or
+   * out of the block. None for cards, and blocks a card's notes make.
+   */
+  readonly byCards?: true;
 }
 
 export interface ReadingOrder {
@@ -117,8 +127,47 @@ function stepsApart(steps: readonly BoxStep[], cards: readonly LayoutCard[], lin
  * left out, even where ELK ran them with the flow.
  */
 export function steadyLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): Ordered[] {
+  const looping = roundLoops(cards, lines);
+  return order.kept.filter((o, i): o is Ordered => o !== undefined && !looping[i]);
+}
+
+/**
+ * The reading order `order`, but with every line round a loop of lines
+ * along the flow free to go either way, as `steadyLines` leaves them out:
+ * which line of a loop runs back is then up to packing, not ELK. Which
+ * lines would rather meet their cards on their sides, `order.back`, stays
+ * as ELK ran them until the cards are placed (see `backAsPlaced`).
+ */
+export function loopsFree(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): ReadingOrder {
+  const looping = roundLoops(cards, lines);
+  return { ...order, kept: order.kept.map((o, i) => (looping[i] ? undefined : o)) };
+}
+
+/**
+ * `order`, for `lines` round cards placed at `placed`, with which of the
+ * lines round a loop of lines along the flow run back read from where the
+ * cards are: with the loops free (see `loopsFree`), packing may run
+ * another line of a loop back than ELK did, and that line, not ELK's,
+ * then meets its cards on their sides.
+ */
+export function backAsPlaced(order: ReadingOrder, placed: readonly PlacedCard<LayoutCard>[], lines: readonly LayoutLine[]): ReadingOrder {
+  if (!order.back) return order;
+  const cards = placed.map(({ card }) => card);
+  const looping = roundLoops(cards, lines);
+  const ordered = orderedLines(cards, lines);
+  const along = (c: number) => alongFlow(boxOf(placed[c]!), order.direction);
+  const back = order.back.map((runsBack, i) => {
+    const o = ordered[i];
+    return looping[i] && o !== undefined ? along(o.first).end > along(o.then).start + LEEWAY : runsBack;
+  });
+  return { ...order, back };
+}
+
+/** By each line's index, whether it's round a loop of lines along the flow: whether its other card leads back to its first along them. */
+export function roundLoops(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): boolean[] {
+  const ordered = orderedLines(cards, lines);
   const next = cards.map(() => [] as number[]);
-  for (const o of orderedLines(cards, lines)) if (o) next[o.first]!.push(o.then);
+  for (const o of ordered) if (o) next[o.first]!.push(o.then);
   const reaches = (from: number, to: number) => {
     const seen = new Set([from]);
     const stack = [from];
@@ -132,7 +181,7 @@ export function steadyLines(cards: readonly LayoutCard[], lines: readonly Layout
     }
     return false;
   };
-  return order.kept.filter((o) => o !== undefined).filter(({ first, then }) => !reaches(then, first));
+  return ordered.map((o) => o !== undefined && reaches(o.then, o.first));
 }
 
 /** Whether each of `lines` has its first card end before its other card starts along the flow, in `scene`. */

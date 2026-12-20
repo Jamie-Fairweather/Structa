@@ -6,22 +6,23 @@
  * and each box is drawn round its cards wherever they end up (see
  * `areas.ts`).
  */
+import type { StructaError } from "../errors";
 import type { Direction } from "../input";
 import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
 import { routeLength } from "./geometry";
 import { layoutFailed } from "./elk-stage/read";
-import { edgesOf, hintsHold, keptAtEdges, noteOwners, type BoxPlan } from "./hints";
+import { edgesOf, hintsHold, hintsNotKept, keptAtEdges, noteOwners, placeWords, shortOfEdges, type BoxPlan } from "./hints";
 import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
-import { ELK_SLACK, nextToHolds, rootsOf } from "./next-to";
-import { noteBlocks } from "./notes";
+import { ELK_SLACK, farApart, nextToBroken, nextToHolds, rootsOf } from "./next-to";
+import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
 import type { LayoutProfile } from "./profiles";
-import { inOrder, readingOrder, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
+import { backAsPlaced, inOrder, loopsFree, readingOrder, roundLoops, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
 import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
 /** The most times line drawing may ask for room for loops and labels before the arrangement is given up on. */
@@ -102,6 +103,8 @@ interface Drawer<L, A extends LayoutArea> {
    * own picture keeps them, as they're read from it.
    */
   readonly steady: readonly Ordered[];
+  /** Whether the lines round a loop may go either way (see `loopsFree`): then which of them run back is read from each arrangement (see `backAsPlaced`). */
+  readonly free: boolean;
 }
 
 /**
@@ -140,6 +143,39 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
 }
 
 /**
+ * How `compact` packs and draws a picture: how blocks of cards next to
+ * each other keep the lines along the flow between them (see `Keeping`),
+ * and with `free`, whether the lines round a loop of lines may go either
+ * way (see `loopsFree`): a loop ELK ran one way round may leave no room
+ * for cards next to each other that the other way round would. A picture
+ * any attempt but the first draws must also keep cards next to each other
+ * within NEAR of each other, unless a card that may widen their gap is
+ * level with it (see `farApart`).
+ */
+export interface Attempt {
+  readonly keeping: Keeping;
+  readonly free: boolean;
+}
+
+/** Every attempt, in the order `layout()` makes them: first as the compact layout always drew, last with the most asked. */
+const ATTEMPTS: readonly Attempt[] = [false, true].flatMap((free) => (["blocks", "cards", "stretch"] as const).map((keeping) => ({ keeping, free })));
+
+/**
+ * The attempts worth making for `cards` and `lines`, in the order to make
+ * them, each only should those before find no picture that keeps every
+ * hint, so every picture the first attempt draws stays as it is. Those
+ * that would pack and draw just as one before did are left out: `"cards"`
+ * with no card placed at an edge or next to another, `"stretch"` with none
+ * next to another, and the `free` ones with no line round a loop.
+ */
+export function attempts(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): Attempt[] {
+  const nextTo = cards.some((card) => card.nextTo !== undefined);
+  const placed = nextTo || edgesOf(cards).some((edge) => edge !== undefined);
+  const looping = roundLoops(cards, lines).some((round) => round);
+  return ATTEMPTS.filter(({ keeping, free }) => (keeping !== "cards" || placed) && (keeping !== "stretch" || nextTo) && (!free || looping));
+}
+
+/**
  * The compact picture of what ELK `arranged`, to be drawn in `frame`.
  * Packing gives a few arrangements of the cards, cheapest first, and every
  * line is drawn round the best of them (see FEW_CARDS): with area boxes,
@@ -174,6 +210,9 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * them (see `next-to.ts`), and ELK's arrangement is drawn round that way
  * too. With area boxes, packing keeps the lines and steps the hints need
  * it to, `plan` (see `hintsInBoxes`).
+ *
+ * It's drawn the way `attempt` says (see `Attempt`); `layout()` tries each
+ * of `attempts` in turn, each only after those before it fail.
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -181,10 +220,12 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   frame: Frame,
   plan: BoxPlan = { turned: arranged.lines.map(() => false), steps: [] },
   backBeside = false,
+  { keeping, free }: Attempt = ATTEMPTS[0]!,
 ): Scene<C, L, A> {
-  const order = readingOrder(arranged, direction, plan, backBeside);
   const few = arranged.cards.length <= FEW_CARDS;
   const lines = arranged.lines.map(({ line }) => line);
+  const ran = readingOrder(arranged, direction, plan, backBeside);
+  const order = free ? loopsFree(arranged.cards.map(({ card }) => card), lines, ran) : ran;
   const loops = decisionLoops(arranged.cards, lines, order);
   const boxes = arranged.areas.length > 0 ? new AreaBoxes(arranged.areas.map(({ area }) => area), arranged.cards.map(({ card }) => card)) : undefined;
   // With area boxes, routes go well out of their way not to cross, unless that makes the lines too long (see BOXES_CROSS).
@@ -224,6 +265,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
       lines,
       order,
     ),
+    free,
   };
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
   // With area boxes, ELK may leave cards next to each other far apart, beside a tall box: then its picture is given only when packing finds none (see ELK_SLACK).
@@ -238,7 +280,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   };
   // A note packs with the card it's about, as one block, in each way the blocks may be given, and so do cards next to each other (see `notes.ts`).
   const paths = arranged.cards.map(({ card }) => card.path);
-  const ways = boxes ? [] : noteBlocks(arranged.cards, drawer.lines, order, nextTo ? { hints, edges, paths } : undefined);
+  const ways = boxes ? [] : noteBlocks(arranged.cards, drawer.lines, order, nextTo ? { hints, edges, paths, keeping } : undefined);
   /**
    * The arrangements packing gives, cheapest first; without `settle`, only
    * ELK's, with its placed cards at their edges. Cards moved next to each
@@ -246,11 +288,11 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
    */
   const packed = (settle: boolean) =>
     boxes
-      ? packInAreas(arranged.cards, arranged.areas, lines, order, frame, boxes, settle)
+      ? packInAreas(arranged.cards, arranged.areas, lines, order, frame, boxes, settle, keeping)
       : ways.length > 0
         ? ways
             .flatMap((blocks) =>
-              pack(blocks.blocks, blocks.lines, blocks.order, frame, { edges: blocks.owners.map((owner) => edges[owner]), settle, spread: nextTo }).map(
+              pack(blocks.blocks, blocks.lines, blocks.order, frame, { edges: blocks.owners.map((owner) => edges[owner]), settle, spread: nextTo, reaching: keeping === "stretch", carry: keeping !== "blocks" }).map(
                 ({ cards, cost }) => ({
                   cards: blocks.place(cards),
                   cost,
@@ -258,7 +300,7 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
               ),
             )
             .sort((a, b) => a.cost - b.cost)
-        : pack(arranged.cards, drawer.lines, order, frame, { edges, settle });
+        : pack(arranged.cards, drawer.lines, order, frame, { edges, settle, carry: keeping !== "blocks" });
   const packings = packed(true);
   const least = packings[0]!.cost;
   let best: Drawing<C, L, A> | undefined;
@@ -271,12 +313,63 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
   // Last, when ELK's picture keeps every hint but for cards next to each other further apart than packing puts them: drawn round as ELK arranged it, kept as it would be were they nearer.
   const chosen = (own && (!best || better(own, best)) ? own : best) ?? (elkBreaks && elkHolds ? kept(arranged.cards, false) : undefined);
+  // A later attempt's picture keeps cards next to each other as near as the rule promises (see `farApart`).
+  const retry = keeping !== ATTEMPTS[0]!.keeping || free !== ATTEMPTS[0]!.free;
   if (!chosen) {
     // No picture that keeps every hint could be drawn: ELK's own is given only when it keeps them.
-    if (!elkHolds) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
-    return arranged;
+    if (!elkHolds) throw notKept(arranged, broken(arranged));
+    return wideApart(arranged, retry);
   }
-  return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;
+  return wideApart((arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene, retry);
+}
+
+/** The hints a picture breaks, by their cards' places in the list: at the edges, and next to other cards. */
+function broken(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): number[] {
+  const lines = scene.lines.map(({ line }) => line);
+  return [...new Set([...shortOfEdges(scene), ...nextToBroken({ ...scene, lines })])].sort((a, b) => a - b);
+}
+
+/**
+ * `scene`, unless it leaves two cards next to each other far apart with
+ * nothing level with the gap between them that may widen it, as a later
+ * attempt's picture, `retry`, or else with nothing at all (see
+ * `farApart`): then it's refused as breaking their hints, so `layout()`
+ * makes its next attempt.
+ */
+function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S, retry: boolean): S {
+  const far = farApart({ ...scene, lines: scene.lines.map(({ line }) => line) }, retry);
+  if (far.length > 0) throw notKept(scene, far);
+  return scene;
+}
+
+/**
+ * The refusal of the hints of cards `unkept`, which no picture kept, each
+ * at its card's `place`: such as those ELK's picture breaks, when nothing
+ * drawn from it keeps every hint. Each hint says to move cards only when
+ * other cards are placed next to the same card, or, for a card placed at
+ * an edge, next to it; and with several listed, that they're ways out to
+ * pick from, as removing one of them may be enough.
+ */
+function notKept(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, unkept: readonly number[]): StructaError {
+  // There's always one: ELK's picture is refused only for a hint it breaks, and a picture too wide apart for the cards `farApart` names.
+  if (unkept.length === 0) return layoutFailed([{ path: "$", message: "the layout couldn't keep every placement hint, but found none broken" }]);
+  const several = unkept.length > 1;
+  const cards = scene.cards.map(({ card }) => card);
+  return hintsNotKept(
+    unkept.map((c) => {
+      const card = cards[c]!;
+      // The card the others would be placed next to: the one this card names, or this card itself, at an edge.
+      const shared = card.nextTo?.of ?? c;
+      const crowded = cards.some((other, o) => o !== c && other.nextTo?.of === shared);
+      const remove = several ? 'remove "place" here or at one of the other cards listed' : 'remove "place" here';
+      const move = crowded ? `, or move fewer cards next to ${card.nextTo ? "the same card" : "this card"}` : "";
+      return {
+        path: `${card.path}.place`,
+        message: `the layout couldn't find room to keep this card ${placeWords(card)}, with the other placement hints and the lines along the flow in order`,
+        hint: `${remove}${move}${several ? ": one change may be enough, so make one and run it again" : ""}`,
+      };
+    }),
+  );
 }
 
 /**
@@ -328,7 +421,7 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
-  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady }: Drawer<L, A>,
+  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady, free }: Drawer<L, A>,
   cross: number,
 ): Drawing<C, L, A> | undefined {
   let placed = cards;
@@ -339,7 +432,7 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     if (hinted) placed = keptAtEdges(placed, lines, (at) => boxes?.round(at) ?? []);
     const areas = boxes?.round(placed) ?? [];
     if (boxes && !boxes.apart(areas, placed)) return undefined;
-    const drawn = drawLines(placed, lines, order, quick, areas, cross);
+    const drawn = drawLines(placed, lines, free ? backAsPlaced(order, placed, lines) : order, quick, areas, cross);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
       if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;
