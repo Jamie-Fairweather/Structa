@@ -54,6 +54,9 @@ const SPARE = 2 * STEP;
 /** How far out from the card it's next to a card may be pushed, a grid step at a time, to find room beside the others. */
 const MOST_PUSHES = 60;
 
+/** A card that moves with another, and where it sits from that card. */
+type Moving = { readonly c: number; readonly dx: number; readonly dy: number };
+
 /** What's needed of a card, or of a block packed in place of cards, to place it next to another. */
 export type Sized = { readonly width: number; readonly height: number; readonly outline?: Box };
 
@@ -173,10 +176,12 @@ export interface Neighbours {
  * with the root placed at the edge the flow starts or ends at, before the
  * root's reach there (see `flow-room.ts`): so a card may be pushed further
  * out from the card it's next to. Where no place leaves that room, the
- * card is placed as though the lines needed none. With the root placed at
- * an edge, the notes about a card that reach too far toward it are moved
- * to the card's other side. When a card fits nowhere, layout fails, naming
- * it.
+ * block is placed again with a card in the way pushed a grid step further
+ * out (see `pushedOut`), as often as MOST_PUSHES; and failing that, each
+ * card that can't leave the room is placed as though the lines needed
+ * none. With the root placed at an edge, the notes about a card that reach
+ * too far toward it are moved to the card's other side, or drawn in along
+ * it (see `drawnIn`). When a card fits nowhere, layout fails, naming it.
  */
 export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[], { hints, about, gapOf, edges, paths, flow }: Neighbours): PlacedCard<C>[] {
   const at = cards.map(({ x, y }) => ({ x, y }));
@@ -195,29 +200,98 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
     if (roots[root] !== root || children[root]!.length === 0) return;
     const edge = edges[root];
     const rootReach = edge && Math.max(...group[root]!.map((c) => reach(drawnOf(c), edge)));
+    const room = flow && { axis: flow.axis, of: new FlowRoom(cards.map(({ card }) => (flow.axis === "x" ? card.width : card.height)), flow.kept, (c) => roots[owner(c)] === root) };
+    // First every card where it leaves the room along the flow, a card in the way of one that can't pushed out a step at a time (see `pushedOut`).
+    if (room) {
+      const start = at.map((p) => ({ ...p }));
+      const further = new Map<number, number>();
+      for (let tries = 0; tries <= MOST_PUSHES; tries++) {
+        const stuck = placeBlock(root, rootReach, edge, further, room);
+        if (stuck === undefined) return;
+        const out = pushedOut(stuck.card, stuck.placed, root, room);
+        cards.forEach((__, c) => {
+          if (roots[owner(c)] === root) at[c] = { ...start[c]! };
+        });
+        if (out === undefined) break;
+        further.set(out, (further.get(out) ?? 0) + 1);
+      }
+    }
+    // Else each card where it leaves the room, where it can, and where it fits where it can't.
+    const stuck = placeBlock(root, rootReach, edge, new Map(), room, true);
+    if (stuck !== undefined) throw unplaced(stuck.card);
+  });
+  return cards.map(({ card }, c) => ({ card, x: at[c]!.x, y: at[c]!.y }));
+
+  /**
+   * Places the cards of the block grown out from `root` next to each
+   * other, each pushed out `further` grid steps more than it must be, and
+   * where it leaves the room along the flow `room` needs; with `anyRoom`,
+   * else where it doesn't. Gives the first card that fits nowhere, if any,
+   * with the cards placed before it.
+   */
+  function placeBlock(
+    root: number,
+    rootReach: number | undefined,
+    edge: Edge | undefined,
+    further: ReadonlyMap<number, number>,
+    room: { readonly axis: "x" | "y"; readonly of: FlowRoom } | undefined,
+    anyRoom = false,
+  ): { card: number; placed: readonly number[] } | undefined {
     // The cards of the block placed so far, and each two next to each other, by the card placed later.
     const placed = [...group[root]!];
     const pairs: number[] = [];
     const queue = [...children[root]!];
-    const room = flow && { axis: flow.axis, of: new FlowRoom(cards.map(({ card }) => (flow.axis === "x" ? card.width : card.height)), flow.kept, (c) => roots[owner(c)] === root) };
     for (let a = queue.shift(); a !== undefined; a = queue.shift()) {
       const { side, of: b } = hints[a]!;
-      if (!(room && place(a, b, side, placed, pairs, rootReach, edge, room)) && !place(a, b, side, placed, pairs, rootReach, edge)) {
-        const path = paths[a];
-        throw new StructaError("LAYOUT_FAILED", [
-          {
-            path: path === undefined ? "$" : `${path}.place`,
-            message: "the layout couldn't fit this card next to the card it names: the other cards placed next to the same cards take its room",
-            hint: "put it on another side, or next to another card",
-          },
-        ]);
-      }
+      const pushes = further.get(a) ?? 0;
+      const fits = (room !== undefined && place(a, b, side, placed, pairs, rootReach, edge, pushes, room)) || (anyRoom && place(a, b, side, placed, pairs, rootReach, edge, pushes));
+      if (!fits) return { card: a, placed };
       placed.push(...group[a]!);
       pairs.push(a);
       queue.push(...children[a]!);
     }
-  });
-  return cards.map(({ card }, c) => ({ card, x: at[c]!.x, y: at[c]!.y }));
+    return undefined;
+  }
+
+  /**
+   * The card to push a step further out from the card it's next to, so
+   * that card `stuck` may find the room along the flow `room` needs from a
+   * card of the block's `placed` before it: one on the way from `stuck` to
+   * the block's root, `root`, placed along the flow the way `stuck` must
+   * go, which takes `stuck` with it; else one on the way from that placed
+   * card to the root, placed along the flow the other way; else, should
+   * the cards placed crowd it, the nearest on the way from `stuck` to the
+   * root placed along the flow either way. None when there's none.
+   */
+  function pushedOut(stuck: number, placed: readonly number[], root: number, room: { readonly axis: "x" | "y"; readonly of: FlowRoom }): number | undefined {
+    // The first card on the way from card `from` to the root placed along the flow from the card it's next to, `far` or, with none, either way.
+    const onTheWay = (from: number, far?: boolean) => {
+      for (let c = from; c !== root; c = hints[c]!.of) {
+        const { axis, far: out } = SIDE_EDGES[hints[c]!.side];
+        if (axis === room.axis && (far === undefined || out === far)) return c;
+      }
+      return undefined;
+    };
+    for (const p of placed) {
+      const [after, before] = [room.of.between(p, stuck) !== undefined, room.of.between(stuck, p) !== undefined];
+      if (after === before) continue;
+      const out = onTheWay(hints[stuck]!.of, after) ?? onTheWay(owner(p), !after);
+      if (out !== undefined) return out;
+    }
+    return onTheWay(hints[stuck]!.of);
+  }
+
+  /** The error for card `a`, which fits nowhere next to the card it names. */
+  function unplaced(a: number): StructaError {
+    const path = paths[a];
+    return new StructaError("LAYOUT_FAILED", [
+      {
+        path: path === undefined ? "$" : `${path}.place`,
+        message: "the layout couldn't fit this card next to the card it names: the other cards placed next to the same cards take its room",
+        hint: "put it on another side, or next to another card",
+      },
+    ]);
+  }
 
   /**
    * Moves card `a`, with its notes, to the first place on `side` of card
@@ -235,6 +309,7 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
     pairs: readonly number[],
     rootReach: number | undefined,
     edge: Edge | undefined,
+    pushes: number,
     room?: { readonly axis: "x" | "y"; readonly of: FlowRoom },
   ): boolean {
     const { axis, far } = SIDE_EDGES[side];
@@ -254,11 +329,11 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
       .filter((s) => s >= low - LEEWAY && s <= high + LEEWAY)
       .filter((s, k, all) => all.findIndex((t) => Math.abs(t - s) < LEEWAY) === k);
     const outer = span(boxOf(b), axis);
-    const moving = group[a]!.map((c) => ({ c, dx: at[c]!.x - at[a]!.x, dy: at[c]!.y - at[a]!.y }));
-    // With the root placed at an edge, the notes about the card may reach too far toward it: then they're tried on the card's other side too.
-    const ways = [moving, ...(edge && moving.length > 1 ? [mirrored(a, moving, edge.axis)] : [])];
+    const moving: Moving[] = group[a]!.map((c) => ({ c, dx: at[c]!.x - at[a]!.x, dy: at[c]!.y - at[a]!.y }));
+    // With the root placed at an edge, the notes about the card may reach too far toward it: then they're tried on the card's other side too, and drawn in to it.
+    const ways = edge && moving.length > 1 ? [moving, mirrored(a, moving, edge), drawnIn(a, moving, edge), drawnIn(a, mirrored(a, moving, edge), edge)] : [moving];
     for (const moving of ways) {
-      for (let push = 0; push <= MOST_PUSHES; push++) {
+      for (let push = pushes; push <= MOST_PUSHES + pushes; push++) {
         const along = far ? outer.end + gap + push * STEP : outer.start - gap - cards[a]!.card[size] - push * STEP;
         for (const s of starts) {
           const x = axis === "x" ? along : s - ownStart;
@@ -287,14 +362,34 @@ export function besideEachOther<C extends Sized>(cards: readonly PlacedCard<C>[]
 
   /**
    * Card `a`'s group, `moving`, each card where it sits from `a`, with the
-   * notes about `a` moved to its other side across `axis`, mirrored there,
-   * as notes give way to a loop (see `notes.ts`).
+   * notes about `a` moved to its other side along the edge's axis,
+   * mirrored there, as notes give way to a loop (see `notes.ts`).
    */
-  function mirrored(a: number, moving: readonly { c: number; dx: number; dy: number }[], axis: "x" | "y"): { c: number; dx: number; dy: number }[] {
+  function mirrored(a: number, moving: readonly Moving[], { axis }: Edge): Moving[] {
     const size = axis === "x" ? "width" : "height";
     const key = axis === "x" ? "dx" : "dy";
     const length = cards[a]!.card[size];
     return moving.map((m) => (m.c === a ? m : { ...m, [key]: length - m[key] - cards[m.c]!.card[size] }));
+  }
+
+  /**
+   * Card `a`'s group, `moving`, each card where it sits from `a`, with the
+   * notes about `a` that lie across `edge`'s axis from it, such as above
+   * or below it for an edge at the left or right, moved along that axis
+   * until they reach no further toward the edge than `a` does: a note
+   * wider than its card would otherwise keep the card from going as near
+   * the edge as it may.
+   */
+  function drawnIn(a: number, moving: readonly Moving[], { axis, far }: Edge): Moving[] {
+    const [size, otherSize] = axis === "x" ? (["width", "height"] as const) : (["height", "width"] as const);
+    const [key, otherKey] = axis === "x" ? (["dx", "dy"] as const) : (["dy", "dx"] as const);
+    const own = cards[a]!.card;
+    return moving.map((m) => {
+      const note = cards[m.c]!.card;
+      const across = m[otherKey] + note[otherSize] <= LEEWAY || m[otherKey] >= own[otherSize] - LEEWAY;
+      if (m.c === a || !across) return m;
+      return { ...m, [key]: far ? Math.min(m[key], own[size] - note[size]) : Math.max(m[key], 0) };
+    });
   }
 
   /**

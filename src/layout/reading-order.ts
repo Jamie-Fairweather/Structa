@@ -127,8 +127,27 @@ function stepsApart(steps: readonly BoxStep[], cards: readonly LayoutCard[], lin
  * left out, even where ELK ran them with the flow.
  */
 export function steadyLines(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): Ordered[] {
+  const looping = roundLoops(cards, lines);
+  return order.kept.filter((o, i): o is Ordered => o !== undefined && !looping[i]);
+}
+
+/**
+ * The reading order `order`, but with every line round a loop of lines
+ * along the flow free to go either way, as `steadyLines` leaves them out:
+ * which line of a loop runs back is then up to packing, not ELK. Which
+ * lines would rather meet their cards on their sides, `order.back`, stays
+ * as ELK ran them.
+ */
+export function loopsFree(cards: readonly LayoutCard[], lines: readonly LayoutLine[], order: ReadingOrder): ReadingOrder {
+  const looping = roundLoops(cards, lines);
+  return { ...order, kept: order.kept.map((o, i) => (looping[i] ? undefined : o)) };
+}
+
+/** By each line's index, whether it's round a loop of lines along the flow: whether its other card leads back to its first along them. */
+function roundLoops(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): boolean[] {
+  const ordered = orderedLines(cards, lines);
   const next = cards.map(() => [] as number[]);
-  for (const o of orderedLines(cards, lines)) if (o) next[o.first]!.push(o.then);
+  for (const o of ordered) if (o) next[o.first]!.push(o.then);
   const reaches = (from: number, to: number) => {
     const seen = new Set([from]);
     const stack = [from];
@@ -142,7 +161,7 @@ export function steadyLines(cards: readonly LayoutCard[], lines: readonly Layout
     }
     return false;
   };
-  return order.kept.filter((o) => o !== undefined).filter(({ first, then }) => !reaches(then, first));
+  return ordered.map((o) => o !== undefined && reaches(o.then, o.first));
 }
 
 /** Whether each of `lines` has its first card end before its other card starts along the flow, in `scene`. */

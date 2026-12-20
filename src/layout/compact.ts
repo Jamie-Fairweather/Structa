@@ -22,7 +22,7 @@ import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
 import type { LayoutProfile } from "./profiles";
-import { inOrder, readingOrder, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
+import { inOrder, loopsFree, readingOrder, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
 import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
 /** The most times line drawing may ask for room for loops and labels before the arrangement is given up on. */
@@ -179,8 +179,12 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * Should no picture keep every hint, it's drawn again with blocks of
  * cards next to each other keeping more of the lines along the flow
  * between them, and then standing as far apart along the flow as those
- * lines need (see `Keeping`); the first layout error stands should none
- * draw. Only then, so every picture drawn the first time stays as it was.
+ * lines need (see `Keeping`). Should none of those draw, it's tried each
+ * way again with the lines round a loop free to go either way (see
+ * `loopsFree`): a loop ELK ran one way round may leave no room for cards
+ * next to each other that the other way round would. The first layout
+ * error stands should none draw. Only then, so every picture drawn the
+ * first time stays as it was.
  */
 export function compact<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -190,12 +194,14 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   backBeside = false,
 ): Scene<C, L, A> {
   let failed: StructaError | undefined;
-  for (const keeping of KEEPING) {
-    try {
-      return compactOnce(arranged, direction, frame, plan, backBeside, keeping);
-    } catch (error) {
-      if (!(error instanceof StructaError && error.code === "LAYOUT_FAILED")) throw error;
-      failed ??= error;
+  for (const free of [false, true]) {
+    for (const keeping of KEEPING) {
+      try {
+        return compactOnce(arranged, direction, frame, plan, backBeside, keeping, free);
+      } catch (error) {
+        if (!(error instanceof StructaError && error.code === "LAYOUT_FAILED")) throw error;
+        failed ??= error;
+      }
     }
   }
   throw failed!;
@@ -209,7 +215,8 @@ const KEEPING: readonly Keeping[] = ["blocks", "cards", "stretch"];
  * to each other keeping the lines between them as `keeping` says (see
  * `Keeping`); with `"stretch"`, packed so that a block may reach before
  * and past the cards that lines put between its own (see
- * `Packer.spread`).
+ * `Packer.spread`); with `free`, the lines round a loop may go either way
+ * (see `loopsFree`).
  */
 function compactOnce<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   arranged: Scene<C, L, A>,
@@ -218,10 +225,12 @@ function compactOnce<C extends LayoutCard, L extends LayoutLine, A extends Layou
   plan: BoxPlan,
   backBeside: boolean,
   keeping: Keeping,
+  free: boolean,
 ): Scene<C, L, A> {
-  const order = readingOrder(arranged, direction, plan, backBeside);
   const few = arranged.cards.length <= FEW_CARDS;
   const lines = arranged.lines.map(({ line }) => line);
+  const ran = readingOrder(arranged, direction, plan, backBeside);
+  const order = free ? loopsFree(arranged.cards.map(({ card }) => card), lines, ran) : ran;
   const loops = decisionLoops(arranged.cards, lines, order);
   const boxes = arranged.areas.length > 0 ? new AreaBoxes(arranged.areas.map(({ area }) => area), arranged.cards.map(({ card }) => card)) : undefined;
   // With area boxes, routes go well out of their way not to cross, unless that makes the lines too long (see BOXES_CROSS).

@@ -1583,9 +1583,69 @@ describe("a card next to one placed at the edge the flow starts or ends at", () 
 
     for (const input of [returns, opening]) await drawsKeepingAll(input);
   });
+
+  it("draws a card with a note wider than it above it, next to a card at the edge", async () => {
+    // Brakes, above Wheels at the left, has a note wider than it above it: the note keeps no further left than Brakes.
+    const checks = {
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "pumped", label: "Pumped", shape: "decision" },
+        { id: "wheels", label: "Wheels", shape: "step", place: "left" },
+        { id: "brakes", label: "Brakes", shape: "decision", place: { above: "wheels" } },
+        { id: "chains", label: "Chains", shape: "decision" },
+        { id: "gauge", label: "Pump both tyres to the number on their walls", shape: "note", about: "pumped" },
+        { id: "levers", label: "Pump both tyres to the number on their walls", shape: "note", about: "brakes" },
+      ],
+      edges: [labelled("pumped", "brakes", "then it"), line("brakes", "pumped")],
+    };
+
+    await drawsKeepingAll(checks);
+  });
+});
+
+describe("cards next to each other round a loop of lines", () => {
+  it("draws when ELK runs the loop the way round that leaves the cards next to each other no room, going down and going right", async () => {
+    // The desk and bookings lead to each other; the cash, next to the desk, leads to the ledger, next to bookings.
+    const shop = (direction: Direction) => {
+      const { along, beside } = sidesFor(direction);
+      return services(
+        [service("desk"), service("bookings"), service("cash", { place: { [beside]: "desk" } }), service("ledger", { place: { [along]: "bookings" } })],
+        [line("desk", "bookings"), line("bookings", "desk"), line("cash", "ledger")],
+        { direction },
+      );
+    };
+
+    for (const direction of ["down", "right"] as const) {
+      const doc = await drawsKeepingAll(shop(direction));
+      expect(before(doc, "cash", "ledger", direction)).toBe(true);
+    }
+  });
 });
 
 describe("cards next to each other with a card the lines put between them", () => {
+  it("push a card out further from the one it's next to, for the card next to it to find room", async () => {
+    // Lower is below Pump, which is right of Fits?, and the labelled line from Fits? puts Lower after it: Pump moves further right.
+    const fitting = {
+      type: "flow",
+      direction: "right",
+      nodes: [
+        { id: "fits", label: "Fits?", shape: "decision", area: "desk" },
+        { id: "pump", label: "Pump", shape: "step", place: { right: "fits" } },
+        { id: "lower", label: "Ask whether the rider wants the saddle lower", shape: "decision", area: "yard", place: { below: "pump" } },
+        { id: "ride", label: "Ride?", shape: "decision", area: "yard" },
+      ],
+      edges: [line("fits", "pump"), { from: "fits", to: "lower", label: "reads" }, line("pump", "ride")],
+      areas: [
+        { id: "desk", label: "Desk" },
+        { id: "yard", label: "Yard" },
+      ],
+    };
+
+    const doc = await drawsKeepingAll(fitting);
+    expect(before(doc, "fits", "lower", "right")).toBe(true);
+  });
+
   it("stand further apart, the card between them beside them, round a loop of lines", async () => {
     // Adjust comes after Fits? and before Ride?, below Fits?, the line from Measure back to Fits? closing the loop.
     const fitting = {
