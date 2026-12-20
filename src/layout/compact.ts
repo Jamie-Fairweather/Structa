@@ -147,7 +147,10 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * each other keep the lines along the flow between them (see `Keeping`),
  * and with `free`, whether the lines round a loop of lines may go either
  * way (see `loopsFree`): a loop ELK ran one way round may leave no room
- * for cards next to each other that the other way round would.
+ * for cards next to each other that the other way round would. A picture
+ * any attempt but the first draws must also keep cards next to each other
+ * within NEAR of each other, unless a card that may widen their gap is
+ * level with it (see `farApart`).
  */
 export interface Attempt {
   readonly keeping: Keeping;
@@ -310,12 +313,14 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
   // Last, when ELK's picture keeps every hint but for cards next to each other further apart than packing puts them: drawn round as ELK arranged it, kept as it would be were they nearer.
   const chosen = (own && (!best || better(own, best)) ? own : best) ?? (elkBreaks && elkHolds ? kept(arranged.cards, false) : undefined);
+  // A later attempt's picture keeps cards next to each other as near as the rule promises (see `farApart`).
+  const retry = keeping !== ATTEMPTS[0]!.keeping || free !== ATTEMPTS[0]!.free;
   if (!chosen) {
     // No picture that keeps every hint could be drawn: ELK's own is given only when it keeps them.
     if (!elkHolds) throw notKept(arranged, broken(arranged));
-    return wideApart(arranged);
+    return wideApart(arranged, retry);
   }
-  return wideApart((arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene);
+  return wideApart((arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene, retry);
 }
 
 /** The hints a picture breaks, by their cards' places in the list: at the edges, and next to other cards. */
@@ -326,11 +331,13 @@ function broken(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): number[] {
 
 /**
  * `scene`, unless it leaves two cards next to each other far apart with
- * nothing level with the gap between them (see `farApart`): then it's
- * refused as breaking their hints, so `layout()` makes its next attempt.
+ * nothing level with the gap between them that may widen it, as a later
+ * attempt's picture, `retry`, or else with nothing at all (see
+ * `farApart`): then it's refused as breaking their hints, so `layout()`
+ * makes its next attempt.
  */
-function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S): S {
-  const far = farApart({ ...scene, lines: scene.lines.map(({ line }) => line) });
+function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S, retry: boolean): S {
+  const far = farApart({ ...scene, lines: scene.lines.map(({ line }) => line) }, retry);
   if (far.length > 0) throw notKept(scene, far);
   return scene;
 }
@@ -338,19 +345,28 @@ function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S
 /**
  * The refusal of the hints of cards `unkept`, which no picture kept, each
  * at its card's `place`: such as those ELK's picture breaks, when nothing
- * drawn from it keeps every hint.
+ * drawn from it keeps every hint. Each hint says to move cards only when
+ * other cards are placed next to the same card, or, for a card placed at
+ * an edge, next to it; and with several listed, that they're ways out to
+ * pick from, as removing one of them may be enough.
  */
 function notKept(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, unkept: readonly number[]): StructaError {
   // There's always one: ELK's picture is refused only for a hint it breaks, and a picture too wide apart for the cards `farApart` names.
   if (unkept.length === 0) return layoutFailed([{ path: "$", message: "the layout couldn't keep every placement hint, but found none broken" }]);
-  const others = unkept.length > 1 ? " or at another card listed" : "";
+  const several = unkept.length > 1;
+  const cards = scene.cards.map(({ card }) => card);
   return hintsNotKept(
     unkept.map((c) => {
-      const { card } = scene.cards[c]!;
+      const card = cards[c]!;
+      // The card the others would be placed next to: the one this card names, or this card itself, at an edge.
+      const shared = card.nextTo?.of ?? c;
+      const crowded = cards.some((other, o) => o !== c && other.nextTo?.of === shared);
+      const remove = several ? 'remove "place" here or at one of the other cards listed' : 'remove "place" here';
+      const move = crowded ? `, or move fewer cards next to ${card.nextTo ? "the same card" : "this card"}` : "";
       return {
         path: `${card.path}.place`,
         message: `the layout couldn't find room to keep this card ${placeWords(card)}, with the other placement hints and the lines along the flow in order`,
-        hint: `remove "place" here${others}, or move fewer cards next to ${card.nextTo ? "the same card" : "this card"}`,
+        hint: `${remove}${move}${several ? ": one change may be enough, so make one and run it again" : ""}`,
       };
     }),
   );

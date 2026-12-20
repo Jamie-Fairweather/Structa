@@ -1554,15 +1554,46 @@ describe("hints the layout finds no room for, though the rules allow them", () =
       edges: [line("rides", "bank"), line("app", "bank"), line("maps", "kiosk"), labelled("docks", "kiosk", "yes"), labelled("maps", "fees", "no"), line("docks", "fees"), labelled("app", "docks", "reads from")],
     };
 
-    // Each hint ELK's own picture breaks is named; removing any one of them may be enough.
+    // Each hint ELK's own picture breaks is named, as a way out to pick from: removing one of them may be enough.
+    // No other card is placed next to the same card as any of them, so moving cards isn't offered.
     const kept = "with the other placement hints and the lines along the flow in order";
+    const hint = 'remove "place" here or at one of the other cards listed: one change may be enough, so make one and run it again';
     expect(await problems(input)).toEqual([
-      { path: "nodes[1].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to the same card' },
-      { path: "nodes[3].place", message: `the layout couldn't find room to keep this card above the card it names, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to the same card' },
-      { path: "nodes[4].place", message: `the layout couldn't find room to keep this card at the top, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to this card' },
-      { path: "nodes[6].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to the same card' },
+      { path: "nodes[1].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint },
+      { path: "nodes[3].place", message: `the layout couldn't find room to keep this card above the card it names, ${kept}`, hint },
+      { path: "nodes[4].place", message: `the layout couldn't find room to keep this card at the top, ${kept}`, hint },
+      { path: "nodes[6].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint },
     ]);
     await drawsKeepingAll(without(input, "rides"));
+  });
+
+  it("offers to move cards only when another card is placed next to the same card", async () => {
+    // As above, with the till below the maps too: the kiosk and the till are both placed next to the maps, so only their refusals offer to move fewer cards there.
+    const input: Diagram = {
+      type: "architecture",
+      direction: "right",
+      areas: [{ id: "hire", label: "Hire" }],
+      nodes: [
+        service("docks", { label: "Docks", area: "hire", kind: "external" }),
+        service("rides", { label: "Rides", area: "hire", kind: "database", place: { right: "docks" } }),
+        service("maps", { label: "Maps 2", area: "hire" }),
+        service("fees", { label: "Fees 3", area: "hire", place: { above: "rides" } }),
+        service("bank", { label: "Bank 4", area: "hire", kind: "external", place: "top" }),
+        service("app", { label: "App 5", kind: "ui" }),
+        service("kiosk", { label: "Kiosk", area: "hire", kind: "ui", place: { right: "maps" } }),
+        service("till", { label: "Till", area: "hire", place: { below: "maps" } }),
+      ],
+      edges: [line("rides", "bank"), line("app", "bank"), line("maps", "kiosk"), labelled("docks", "kiosk", "yes"), labelled("maps", "fees", "no"), line("docks", "fees"), labelled("app", "docks", "reads from")],
+    };
+
+    const hint = (move: boolean) => `remove "place" here or at one of the other cards listed${move ? ", or move fewer cards next to the same card" : ""}: one change may be enough, so make one and run it again`;
+    expect((await problems(input)).map(({ path, hint }) => ({ path, hint }))).toEqual([
+      { path: "nodes[1].place", hint: hint(false) },
+      { path: "nodes[3].place", hint: hint(false) },
+      { path: "nodes[4].place", hint: hint(false) },
+      { path: "nodes[6].place", hint: hint(true) },
+      { path: "nodes[7].place", hint: hint(true) },
+    ]);
   });
 
   it("draws again, rather than leave two cards next to each other far apart across an empty gap", async () => {
@@ -1611,6 +1642,57 @@ describe("hints the layout finds no room for, though the rules allow them", () =
     };
 
     await drawsKeepingAll(input);
+  });
+
+  it("is refused, rather than drawn by a later attempt with two cards next to each other far apart and nothing that may widen their gap level with it", async () => {
+    // A later attempt stood "c8" 272 px left of "c11", joined only by a line, with only cards that may not widen their gap level with it.
+    const card = (id: string, label: string, more: object = {}) => ({ id, label, shape: "step", ...more });
+    const ask = "Ask the customer whether they still want it";
+    const log = "Log the result in the ledger for later";
+    const input: Diagram = {
+      type: "flow",
+      direction: "right",
+      groupAreas: true,
+      areas: [0, 1, 2, 3].map((g) => ({ id: `g${g}`, label: `Group ${g}` })),
+      nodes: [
+        card("c0", `${log} 0`, { area: "g3", shape: "decision", place: { below: "c6" } }),
+        card("c1", "Ok?", { area: "g2", place: { below: "c7" } }),
+        card("c2", `${ask} 2`, { area: "g1", shape: "end" }),
+        card("c3", ask, { area: "g3", shape: "subprocess", place: "left" }),
+        card("c4", "Send the parcel by courier 4", { place: { left: "t0" } }),
+        card("c5", "Send the parcel by courier", { area: "g0" }),
+        card("c6", "Refund 6", { area: "g3", shape: "decision" }),
+        card("c7", ask, { area: "g2", shape: "subprocess" }),
+        card("c8", log, { place: { left: "c11" } }),
+        card("c9", "Card 9", { area: "g1", description: "Takes about ten minutes, longer on a busy day" }),
+        card("c10", "Pack 10", { area: "g3", shape: "io", place: { below: "c0" } }),
+        card("c11", "Ok? 11"),
+        card("c12", `${ask} 12`, { shape: "decision", place: { above: "t0" } }),
+        card("t0", "Keep it short", { shape: "note", place: "bottom" }),
+        card("t1", "Ask first", { shape: "note", about: "c4" }),
+        card("t2", "Keep it short", { shape: "note", about: "c9" }),
+      ],
+      edges: [
+        labelled("c0", "c1", "after an hour"),
+        line("c1", "c2"),
+        line("c1", "c3"),
+        line("c3", "c4"),
+        line("c1", "c5"),
+        line("c4", "c6"),
+        labelled("c6", "c7", "no"),
+        line("c5", "c8"),
+        labelled("c6", "c9", "only when the order has been paid in full"),
+        line("c8", "c10"),
+        line("c8", "c11"),
+        line("c8", "c12"),
+        line("c7", "c9"),
+        line("c4", "c11"),
+        line("c7", "c10"),
+        line("c1", "c8"),
+      ],
+    };
+
+    expect((await problems(input)).length).toBeGreaterThan(0);
   });
 });
 

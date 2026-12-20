@@ -416,7 +416,7 @@ export function placeWords({ place, nextTo }: Pick<LayoutCard, "place" | "nextTo
   return nextTo ? `${sideWords(nextTo.side)} the card it names` : `at the ${place}`;
 }
 
-/** What to do about a placement hint the layout found no room to keep. */
+/** What to do about a card that the other cards placed next to the same cards leave no room (see `besideEachOther`). */
 export const NOT_KEPT_HINT = 'remove "place" here, or move fewer cards next to the same card';
 
 /**

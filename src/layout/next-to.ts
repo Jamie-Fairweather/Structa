@@ -29,7 +29,7 @@ import { sideWords, type Side } from "../input";
 import type { StructaError } from "../errors";
 import { FlowRoom, type Kept } from "./flow-room";
 import { across } from "./geometry";
-import { hintsNotKept, reach, LEEWAY, NOT_KEPT_HINT, type Edge } from "./hints";
+import { edgesOf, hintsNotKept, noteOwners, reach, LEEWAY, NOT_KEPT_HINT, type Edge } from "./hints";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedCard, Scene } from "./model";
 import { labelGaps, plainGap, type Gap } from "./packing/gaps";
@@ -522,18 +522,36 @@ function nextToCheck({ cards, lines, areas }: Placed, slack?: number): (a: numbe
 export const FAR = 4;
 
 /**
+ * The most two cards next to each other may stand apart, gap and all, in a
+ * picture a later attempt draws (see `Attempt`), with none of the cards
+ * SKILL.md lets widen their gap level with it (see `farApart`). It's what
+ * the tests hold every picture to, a few times the usual gap between
+ * cards: room for the labels on a line between them, but not for a row of
+ * other cards.
+ */
+export const NEAR = 200;
+
+/**
  * The cards placed next to another that stand more than FAR times their
  * gap further from it than that gap, with nothing level with the gap
  * between them along the axis they're next to each other on: no other
  * card, not even a note about one of the two, and no area box but those
  * round both. Such a gap can't be for the other cards, the notes or the
- * labels the gap may widen for, so the picture breaks their hints. By
- * their place in the list.
+ * labels the gap may widen for, so the picture breaks their hints.
+ *
+ * In a picture a later attempt draws, `retry`, a card counts too when it
+ * stands more than NEAR from the card it's next to, or their gap if that's
+ * more, with none of the cards SKILL.md lets widen the gap level with it
+ * (see `wideners`): the first attempt draws as the compact layout always
+ * has, so its pictures stay as they are, but a later attempt's needn't
+ * leave cards next to each other further apart than the rule promises.
+ * By their place in the list.
  */
-export function farApart({ cards, lines, areas }: Placed): number[] {
+export function farApart({ cards, lines, areas }: Placed, retry = false): number[] {
   if (!cards.some(({ card }) => card.nextTo !== undefined)) return [];
   const plain = plainGap(lines);
   const gaps = labelGaps(lines, cards.length, plain);
+  const widens = retry ? wideners(cards.map(({ card }) => card), lines) : undefined;
   const wholeOf = (c: number): Box => ({ x: cards[c]!.x, y: cards[c]!.y, width: cards[c]!.card.width, height: cards[c]!.card.height });
   const holding = (area: Box, box: Box) => area.x <= box.x + LEEWAY && area.y <= box.y + LEEWAY && area.x + area.width >= box.x + box.width - LEEWAY && area.y + area.height >= box.y + box.height - LEEWAY;
   return cards.flatMap(({ card }, a) => {
@@ -543,10 +561,46 @@ export function farApart({ cards, lines, areas }: Placed): number[] {
     const [own, other] = [span(wholeOf(a), axis), span(wholeOf(b), axis)];
     const [from, to] = far ? [other.end, own.start] : [own.end, other.start];
     const gap = (gaps[a]!.get(b) ?? plain)[axis];
-    if (to - from - gap <= FAR * gap + LEEWAY) return [];
     const level = (box: Box) => span(box, axis).start < to - LEEWAY && span(box, axis).end > from + LEEWAY;
-    if (cards.some((_, c) => c !== a && c !== b && level(wholeOf(c)))) return [];
+    const levelCard = (widening: (c: number) => boolean) => cards.some((_, c) => c !== a && c !== b && widening(c) && level(wholeOf(c)));
+    if (widens && to - from > Math.max(NEAR, gap) + LEEWAY && !levelCard((c) => widens(a, b, c))) return [a];
+    if (to - from - gap <= FAR * gap + LEEWAY) return [];
+    if (levelCard(() => true)) return [];
     if (areas.some((area) => !(holding(area, wholeOf(a)) && holding(area, wholeOf(b))) && level(area))) return [];
     return [a];
   });
+}
+
+/**
+ * Whether card `c` may widen the gap between card `a` and the card it's
+ * next to, `b`, as SKILL.md says: a note about one of the two, another
+ * card in their block of cards next to each other, or a card the lines put
+ * after one of the two and before the other. With the block placed at an
+ * edge, any card may, as one the lines put between a card of the block and
+ * that edge does.
+ */
+function wideners(cards: readonly LayoutCard[], lines: readonly LayoutLine[]): (a: number, b: number, c: number) => boolean {
+  const owners = noteOwners(cards, lines);
+  const roots = rootsOf(cards.map(({ nextTo }) => nextTo));
+  const edges = edgesOf(cards);
+  const next = cards.map((): number[] => []);
+  for (const { from, to } of lines) if (from !== to) next[from]!.push(to);
+  // The cards the lines lead to from each card, through however many lines, worked out as asked.
+  const after: Set<number>[] = [];
+  const afterOf = (start: number): Set<number> => {
+    if (after[start]) return after[start];
+    const seen = new Set<number>();
+    const stack = [start];
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+      for (const n of next[at]!) {
+        if (seen.has(n)) continue;
+        seen.add(n);
+        stack.push(n);
+      }
+    }
+    return (after[start] = seen);
+  };
+  const between = (first: number, then: number, c: number) => afterOf(first).has(c) && afterOf(c).has(then);
+  return (a, b, c) =>
+    edges[roots[a]!] !== undefined || owners[c] === a || owners[c] === b || roots[c] === roots[a] || between(a, b, c) || between(b, a, c);
 }
