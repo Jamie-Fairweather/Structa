@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { render, StructaError } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
@@ -763,6 +764,67 @@ describe("a card's hint to sit next to another", () => {
       ]);
       // Without the churn's hint, the coop's line to the pen runs back.
       await drawsKeepingAll({ ...input, nodes: input.nodes.map((node) => (node.id === "churn" ? service("churn") : node)) });
+    });
+
+    it("is refused as the stricter rules refuse it, never failing as a bug, when the layout can't fit a hint those rules refuse", async () => {
+      const step = (id: string, more: object = {}) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), shape: "step", ...more });
+      // The shelf's box joins the table's both ways, so the validator lets a line round that loop run back, yet the layout finds no picture.
+      const cups = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [
+          { id: "shelf", label: "Shelf" },
+          { id: "table", label: "The long table by the window" },
+        ],
+        nodes: [step("kettle"), step("cups", { area: "shelf", place: { above: "saucers" } }), step("tray", { area: "table" }), step("saucers", { area: "shelf" })],
+        edges: [line("kettle", "cups"), line("kettle", "tray"), line("tray", "saucers"), line("cups", "tray")],
+      };
+      // The soil, outside the shed, sits between the seeds and the pots, each in the shed: the same, going right.
+      const seeds = {
+        type: "flow",
+        direction: "right",
+        groupAreas: true,
+        areas: [{ id: "shed", label: "Shed" }],
+        nodes: [
+          step("seeds", { area: "shed", place: "top" }),
+          step("soil"),
+          step("pots", { area: "shed", place: { right: "seeds" } }),
+          { id: "water", label: "Water daily", shape: "note", about: "pots" },
+        ],
+        edges: [line("seeds", "soil"), line("soil", "pots")],
+      };
+      // The gate, at the right of the yard, leads out of it and round to the pump, back in the yard.
+      const yard = {
+        type: "flow",
+        direction: "right",
+        groupAreas: true,
+        areas: [{ id: "yard", label: "Yard" }],
+        nodes: [step("gate", { area: "yard", place: "right" }), step("lane"), step("hut", { area: "yard", place: { left: "gate" } }), step("pump", { area: "yard" }), step("well"), step("field")],
+        edges: [line("gate", "lane"), line("hut", "pump"), line("field", "well"), line("well", "pump"), line("lane", "field")],
+      };
+
+      expect(await problems(cups)).toEqual([
+        {
+          path: "nodes[1].place",
+          message: 'can\'t put "cups" above "saucers": "tray" comes between them along the lines, through edges[3] and edges[2]',
+          hint: 'put "cups" above "tray" instead, or remove "place"',
+        },
+      ]);
+      expect(await problems(seeds)).toEqual([
+        {
+          path: "nodes[2].place",
+          message: 'can\'t put "pots" right of "seeds": "soil" comes between them along the lines, through edges[0] and edges[1]',
+          hint: 'put "pots" right of "soil" instead, or remove "place"',
+        },
+      ]);
+      expect(await problems(yard)).toEqual([
+        {
+          path: "nodes[0].place",
+          message: 'can\'t put "gate" at the right of its area "yard": "pump" is right of it along the lines, through edges[0]',
+          hint: 'remove "place": lines along the flow keep their order, so "pump" stays right of "gate"',
+        },
+      ]);
     });
 
     it("holds with a label on a line, going right, keeping ELK's own choice of the line round the box's loop that runs back", async () => {
