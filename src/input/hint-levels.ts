@@ -20,9 +20,11 @@
  * One line of every loop runs back against the flow, and which one is up
  * to the layout, so lines round a loop don't count: neither round a loop
  * of cards, nor with area boxes round a loop of blocks in one frame, as
- * when two boxes are joined both ways. ELK breaks such loops itself; where
- * hints are given with area boxes, the layout breaks them instead, turning
- * round the lines that would break a hint (see `settle`).
+ * when a box is joined both ways to another box or to a card outside it.
+ * ELK breaks such loops itself, and with area boxes its choice stands
+ * when it keeps every hint; when it doesn't, the layout breaks them
+ * instead, turning round the lines that would break a hint (see
+ * `settle`).
  *
  * Validation weighs the hints with these levels, and the layout plans from
  * them which lines to turn round and which steps to keep (see
@@ -249,22 +251,65 @@ export class HintLevels {
    * or the other way round; with the step, it stretches to put them as far
    * apart as they need. With `weigh`, each step also says how far apart
    * the steps between cards, weighed that way, put the two (see
-   * `FlowLevels.furthest`).
+   * `FlowLevels.furthest`), and a step is kept too where the cards inside
+   * rise as many levels but the cards outside reach further, as a long
+   * card outside does.
+   *
+   * Each box is weighed by itself, as though the others could stretch as
+   * far as need be. But two boxes may lie on one way round, as when lines
+   * lead from one card through two boxes to a card next to it: then
+   * neither stretches unless both are weighed `together`. Then the boxes
+   * are weighed in turn, each with the boxes not yet weighed kept from
+   * stretching back, so it stretches as far as all of them need, and the
+   * boxes after it with its steps.
    */
-  steps(weigh?: Weigh): BoxStep[] {
-    return [...this.boxes].flatMap(([area, { entries, exits }]) => {
-      if (entries.size === 0 || exits.size === 0) return [];
+  steps(weigh?: Weigh, together = false): BoxStep[] {
+    const open = [...this.boxes].filter(([, { entries, exits }]) => entries.size > 0 && exits.size > 0);
+    const levels = together ? this.levels.copy() : this.levels;
+    const done = new Set<string>();
+    return open.flatMap(([area, { entries, exits }]) => {
       const inner = this.insideOf(area);
-      return [...exits].flatMap((exit) =>
-        [...entries].flatMap((entry) => {
+      let outside = levels;
+      if (together) {
+        outside = levels.copy();
+        for (const [other, box] of open) if (other !== area && !done.has(other)) this.flat(outside, other, box);
+      }
+      const found = [...exits].flatMap((exit) =>
+        [...entries].flatMap((entry): BoxStep[] => {
           if (entry === exit || inner.furthest(entry, exit)) return [];
-          const rise = this.levels.furthest(exit, entry)?.rise ?? 0;
-          if (rise < 1 || rise <= (inner.furthest(exit, entry)?.rise ?? 0)) return [];
-          const length = weigh && this.levels.furthest(exit, entry, weigh)?.rise;
-          return [{ first: exit, then: entry, rise, ...(length !== undefined && Number.isFinite(length) ? { length } : {}) }];
+          const rise = outside.furthest(exit, entry)?.rise ?? 0;
+          if (rise < 1) return [];
+          const length = weigh && outside.furthest(exit, entry, weigh)?.rise;
+          const known = length !== undefined && Number.isFinite(length);
+          // Inside, the cards may rise as many levels, yet be nearer than the cards outside put them, as a tall card outside does.
+          const longer = known && length > (inner.furthest(exit, entry, weigh)?.rise ?? -Infinity) + 1e-6;
+          if (rise <= (inner.furthest(exit, entry)?.rise ?? 0) && !longer) return [];
+          return [{ first: exit, then: entry, rise, ...(known ? { length } : {}) }];
         }),
       );
+      if (together) {
+        for (const { first, then, rise, length } of found) levels.step(first, then, rise, { kind: "box", ...(length !== undefined ? { length } : {}) });
+        done.add(area);
+      }
+      return found;
     });
+  }
+
+  /**
+   * Weighs `area`'s box as not stretching back along the flow, in `levels`:
+   * each card lines come into it at no later than each card they leave it
+   * from, where nothing inside it puts the second first, and so long as the
+   * steps don't then go round.
+   */
+  private flat(levels: FlowLevels, area: string, { entries, exits }: Box): void {
+    const inside = this.insideOf(area);
+    for (const exit of exits) {
+      for (const entry of entries) {
+        if (entry === exit || inside.furthest(exit, entry)) continue;
+        levels.step(entry, exit, 0, { kind: "box" });
+        if (levels.goesRound()) levels.unstep(entry);
+      }
+    }
   }
 
   /** Breaks the loops as `settle` says, going through the lines in `order`, and stops at the first line stuck. */

@@ -836,6 +836,7 @@ function hintLevels(
       case "edge":
         return `${name(why.card)} is placed at the ${nodes[why.card]!.place as string}`;
       case "frame":
+      case "box":
         return undefined;
     }
   };

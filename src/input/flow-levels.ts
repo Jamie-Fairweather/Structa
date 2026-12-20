@@ -17,12 +17,18 @@
  * always found.
  */
 
-/** Why a step holds: a line, a card placed next to another, a card placed at an edge, or the frame such a card is at the edge of. */
+/**
+ * Why a step holds: a line, a card placed next to another, a card placed
+ * at an edge, the frame such a card is at the edge of, or with area boxes,
+ * how the layout stretches a box (see `HintLevels.steps`), with how far
+ * apart that puts the cards' starts, in px, when that's known.
+ */
 export type Reason =
   | { readonly kind: "line"; readonly k: number; readonly first: number; readonly then: number }
   | { readonly kind: "next to"; readonly card: number }
   | { readonly kind: "edge"; readonly card: number }
-  | { readonly kind: "frame" };
+  | { readonly kind: "frame" }
+  | { readonly kind: "box"; readonly length?: number };
 
 /** A card's hint to sit next to another: `rise` levels after it, one after, one before for -1, or level with it for 0. */
 export interface LevelHint {

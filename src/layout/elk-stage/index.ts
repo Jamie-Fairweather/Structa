@@ -152,7 +152,9 @@ interface Pass<C> {
  * One ELK layout pass. With area boxes and placement hints, ELK's own
  * choice of which line of each loop runs back stands when it keeps every
  * hint; when it doesn't, it's laid out again, given the lines the hints
- * turn round the other way round (see `hintsInBoxes`).
+ * turn round the other way round (see `hintsInBoxes`). ELK may still keep
+ * some of those in order, as it does a line out of a card in its first
+ * layer: the layout then keeps those in order too (see `layout`).
  */
 async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
@@ -166,7 +168,7 @@ async function run<C extends LayoutCard, L extends LayoutLine, A extends LayoutA
   if (!pass.hints) return scene;
   const { turned } = pass.hints.planned;
   const ran = ranWithFlow(scene, direction);
-  if (!ran.some((r, i) => r && turned[i]) || pass.hints.withElk(ran)) return scene;
+  if (!ran.some((r, i) => r && turned[i]) || pass.hints.keeps(ran)) return scene;
   return runWith(
     graph,
     profile,

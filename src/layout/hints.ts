@@ -136,6 +136,23 @@ export function turnedRound(cards: readonly LayoutCard[], lines: readonly Layout
 export interface BoxPlan {
   readonly turned: readonly boolean[];
   readonly steps: readonly BoxStep[];
+  /**
+   * The steps weighed with the boxes together (see `HintLevels.steps`),
+   * worked out when asked for, which packing tries when it finds no
+   * picture with `steps`: none when they're the same.
+   */
+  readonly together?: () => readonly BoxStep[] | undefined;
+}
+
+/** A plan turning round the lines `turned`, with the steps `levels` need, `weigh`ed in px (see `HintLevels.steps`). */
+function planOf(turned: readonly boolean[], levels: HintLevels, weigh: Weigh): BoxPlan {
+  const steps = levels.steps(weigh);
+  const together = () => {
+    const found = levels.steps(weigh, true);
+    const same = found.length === steps.length && found.every((step, i) => JSON.stringify(step) === JSON.stringify(steps[i]));
+    return same ? undefined : found;
+  };
+  return { turned, steps, together };
 }
 
 /**
@@ -168,7 +185,7 @@ export function hintsInBoxes(
   direction: Direction,
 ): BoxHints {
   const none: BoxPlan = { turned: lines.map(() => false), steps: [] };
-  const plain = { planned: none, withElk: () => none };
+  const plain = { planned: none, keeps: () => true, withElk: () => none };
   if (areas.length === 0 || !cards.some((card) => card.place !== undefined || card.nextTo !== undefined)) return plain;
   const chains = areaChains(
     areas,
@@ -189,8 +206,8 @@ export function hintsInBoxes(
   const roots = rootsOf(cards.map(({ nextTo }) => nextTo));
   const px = pxWeigh(cards, lines, direction, chains, roots);
   if (!levels.breaksLoops) {
-    const kept = { ...none, steps: levels.steps(px) };
-    return { planned: kept, withElk: () => kept };
+    const kept = planOf(none.turned, levels, px);
+    return { planned: kept, keeps: () => true, withElk: () => kept };
   }
   const settled = levels.settle();
   const turned = lines.map(() => false);
@@ -203,14 +220,29 @@ export function hintsInBoxes(
     const { k, first, then } = flow.lines[i]!;
     return atEdges[k] || (kinds[i] === "loop" && roots[first] === roots[then]);
   };
+  /** The levels with the lines round loops that ELK ran with the flow, `ran`, run so: none when that breaks a hint. */
+  const elkRuns = (ran: readonly boolean[]) => {
+    const elk = levels.copy();
+    return elk.runs(flow.lines.flatMap(({ k }, i) => (kinds[i] !== "kept" && ran[k] && !loose(i) ? [i] : []))) ? elk : undefined;
+  };
   return {
-    planned: { turned, steps: settled.settled.steps(px) },
+    planned: planOf(turned, settled.settled, px),
+    keeps: (ran) => elkRuns(ran) !== undefined,
     withElk: (ran) => {
-      const elk = levels.copy();
-      const run = flow.lines.flatMap(({ k }, i) => (kinds[i] !== "kept" && ran[k] && !loose(i) ? [i] : []));
-      return elk.runs(run) ? { ...none, steps: elk.steps(px) } : undefined;
+      const elk = elkRuns(ran);
+      return elk && planOf(none.turned, elk, px);
     },
   };
+}
+
+/**
+ * How far apart a box's step puts its cards' starts for each level it
+ * rises, where how far the cards beside the box put them is unknown (see
+ * `BoxStep`): as far as the shortest card along the flow and the plain gap.
+ */
+export function stepLevel(cards: readonly Pick<LayoutCard, "width" | "height">[], lines: readonly LayoutLine[], direction: Direction): number {
+  const axis = flowAxis(direction);
+  return Math.min(...cards.map((card) => (axis === "y" ? card.height : card.width))) + plainGap(lines)[axis];
 }
 
 /**
@@ -233,6 +265,7 @@ function pxWeigh(cards: readonly LayoutCard[], lines: readonly LayoutLine[], dir
   const plain = plainGap(lines);
   const gaps = labelGaps(lines, cards.length, plain);
   const gap = (a: number, b: number) => (gaps[a]!.get(b) ?? plain)[axis];
+  const level = stepLevel(cards, lines, direction);
   /** The two blocks cards `a` and `b` are packed in, in the frame both are in, as a key. */
   const blocks = (a: number, b: number) => {
     const [ca, cb] = [chains[a]!, chains[b]!];
@@ -263,6 +296,9 @@ function pxWeigh(cards: readonly LayoutCard[], lines: readonly LayoutLine[], dir
         return from === why.card ? 0 : -size(why.card);
       case "frame":
         return from >= cards.length ? 0 : size(from);
+      // A box stretched as the layout stretches it (see `HintLevels.steps`), or not at all.
+      case "box":
+        return why.length ?? rise * level;
     }
   };
 }
@@ -276,6 +312,8 @@ function pxWeigh(cards: readonly LayoutCard[], lines: readonly LayoutLine[], dir
  */
 export interface BoxHints {
   readonly planned: BoxPlan;
+  /** Whether ELK's own choice keeps every hint, as `withElk` weighs it, without working out its steps. */
+  keeps(ran: readonly boolean[]): boolean;
   withElk(ran: readonly boolean[]): BoxPlan | undefined;
 }
 

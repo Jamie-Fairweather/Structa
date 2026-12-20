@@ -6,9 +6,8 @@
 import type { Box } from "../geometry";
 import type { BoxStep, Direction } from "../input";
 import { boxOf } from "./geometry";
-import { flowAxis, LEEWAY, orderedLines, turnedRound, type BoxPlan } from "./hints";
+import { flowAxis, LEEWAY, orderedLines, stepLevel, turnedRound, type BoxPlan } from "./hints";
 import type { LayoutCard, LayoutLine, Scene } from "./model";
-import { plainGap } from "./packing/gaps";
 
 /** One line's two cards along the flow: the one that comes first, and the one after it. */
 export interface Ordered {
@@ -106,7 +105,7 @@ export function ranWithFlow(scene: Scene<LayoutCard, LayoutLine, unknown>, direc
 function stepsApart(steps: readonly BoxStep[], cards: readonly LayoutCard[], lines: readonly LayoutLine[], direction: Direction): Ordered[] {
   const axis = flowAxis(direction);
   const size = (c: number) => (axis === "y" ? cards[c]!.height : cards[c]!.width);
-  const level = Math.min(...cards.map((_, c) => size(c))) + plainGap(lines)[axis];
+  const level = stepLevel(cards, lines, direction);
   return steps.map(({ first, then, rise, length = rise * level }) => ({ first, then, gap: length - size(first) }));
 }
 

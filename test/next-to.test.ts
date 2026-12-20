@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { render } from "../src/index";
+import { render, StructaError } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
 import { problems, rejection } from "./helpers/errors";
 import { elkRuns } from "./helpers/elk";
@@ -910,6 +910,107 @@ describe("a card's hint to sit next to another", () => {
       };
 
       expect(await runs(garden)).toBe(await runs(unplaced(garden)));
+    });
+
+    it("holds when the cards outside a box rise as many levels as those inside it but reach further, a card outside being long, going down and going right", async () => {
+      // Inside the box, x leads through m1 and m2 to e; outside, x leads to the long step p, with q next to it and a line from q into e.
+      const LONG = "This step has a very long label that wraps over several lines so the card is long along the flow";
+      const chain = (direction: Direction): Diagram => {
+        const step = (id: string, more: object = {}) => ({ id, label: id.toUpperCase(), shape: "step", ...more });
+        return {
+          type: "flow",
+          direction,
+          groupAreas: true,
+          areas: [{ id: "a", label: "Box" }],
+          nodes: [
+            step("x", { area: "a" }),
+            step("m1", { area: "a" }),
+            step("m2", { area: "a" }),
+            step("e", { area: "a" }),
+            step("p", { label: LONG }),
+            step("q", { label: LONG, place: { [sidesFor(direction).along]: "p" } }),
+          ],
+          edges: [line("x", "m1"), line("m1", "m2"), line("m2", "e"), line("x", "p"), line("q", "e")],
+        };
+      };
+
+      for (const direction of ["down", "right"] as const) await drawsKeepingAll(chain(direction));
+    });
+
+    it("holds when two boxes joined through cards next to each other outside them both stretch beside the two", async () => {
+      // Lines lead from c6 into box b, from b into box a, and out of a to c2, which c6 sits beside: the boxes together reach from before c2 to past c6.
+      const input: Diagram = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [
+          { id: "a", label: "Area A" },
+          { id: "b", label: "Area B" },
+        ],
+        nodes: [
+          { id: "c1", label: "Card 1", shape: "step", area: "a" },
+          { id: "c2", label: "Card 2", shape: "step" },
+          { id: "c4", label: "Card 4", shape: "step", area: "b" },
+          { id: "c5", label: "Card 5", shape: "step", area: "a" },
+          { id: "c6", label: "Card 6", shape: "step", place: { right: "c2" } },
+          { id: "c7", label: "Card 7", shape: "step", area: "b" },
+        ],
+        edges: [line("c6", "c7"), line("c4", "c5"), line("c1", "c2")],
+      };
+
+      await drawsKeepingAll(input);
+    });
+
+    it("draws as it would without its hints where ELK's picture keeps them, though packing finds none, its cards next to each other a little further apart", async () => {
+      const input: Diagram = {
+        type: "flow",
+        direction: "down",
+        groupAreas: true,
+        areas: [{ id: "a0", label: "Area 0" }],
+        nodes: [
+          { id: "n0", label: "Card 0", area: "a0", shape: "decision" },
+          { id: "n1", label: "Card 1", area: "a0", shape: "decision", place: { below: "n0" } },
+          { id: "n2", label: "Card 2", area: "a0", shape: "step", place: { below: "n1" } },
+        ],
+        edges: [{ from: "n0", to: "n2", label: "reads from" }, line("n0", "n1"), { from: "n1", to: "n2", label: "reads from" }],
+      };
+
+      await drawsKeepingAll(input);
+      const svg = async (diagram: Diagram) => (await render(diagram, { embedFonts: false })).svg;
+      expect(await svg(input)).toBe(await svg(unplaced(input)));
+    });
+
+    it("never draws a line ELK ran with the flow running back, where ELK couldn't turn it round as the hints would have it, going down and going right", async () => {
+      // n2 is placed at the start of the flow, so ELK keeps the line from it to n7 in order, though the hints would turn that line round.
+      const loop = (direction: Direction): Diagram => {
+        const { along } = sidesFor(direction);
+        return {
+          type: "architecture",
+          direction,
+          groupAreas: true,
+          areas: [{ id: "a0", label: "Area 0" }],
+          nodes: [
+            service("n0", { area: "a0" }),
+            service("n2", { place: direction === "down" ? "top" : "left" }),
+            service("n3"),
+            service("n4", { place: { [along]: "n2" } }),
+            service("n5"),
+            service("n7", { area: "a0" }),
+          ],
+          edges: [line("n0", "n3"), line("n3", "n5"), line("n2", "n0"), line("n0", "n4"), line("n2", "n7"), line("n5", "n2")],
+        };
+      };
+
+      for (const direction of ["down", "right"] as const) {
+        const input = loop(direction);
+        const drawn = await hardRulesDoc(input).then(
+          (doc) => doc,
+          (error: unknown) => error,
+        );
+        // Such a card placed at an edge, next to another, may still fail to draw (#91); it never gives a picture that breaks the reading order.
+        if (drawn instanceof StructaError) expect(drawn.code).toBe("LAYOUT_FAILED");
+        else for (const rule of HARD_RULES) expect(rule.breaches(drawn as Document, input), rule.name).toEqual([]);
+      }
     });
 
     /** Diagrams found by drawing random ones, with labelled lines, decisions and long labels: each draws, keeping every hint and hard rule. */
