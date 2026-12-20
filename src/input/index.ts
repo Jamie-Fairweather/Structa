@@ -64,7 +64,7 @@ export {
 } from "./definitions";
 export { fieldPath, type Result } from "./check";
 export { schemaOf, themeSchemaOf } from "./schema";
-export { THEME_FILE } from "./definitions";
+export { sideWords, THEME_FILE } from "./definitions";
 export { areaChains, HintLevels, lineKinds, riseOf, type BoxStep, type Flow, type LevelHint, type PlacedOnFlow, type Weigh } from "./hint-levels";
 
 /** A theme file, as checked: every colour it gives as #rrggbb, and the built-in theme it extends, light when left out. */

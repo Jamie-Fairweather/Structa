@@ -24,8 +24,9 @@
  * in order break a hint; and steps are added inside the boxes, so each
  * reaches where the hints need it (see `hintsInBoxes`).
  */
+import { StructaError, type Problem } from "../errors";
 import type { Box } from "../geometry";
-import { areaChains, HintLevels, lineKinds, riseOf, type BoxStep, type Direction, type Place, type Weigh } from "../input";
+import { areaChains, HintLevels, lineKinds, riseOf, sideWords, type BoxStep, type Direction, type Place, type Weigh } from "../input";
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, PlacedArea, PlacedCard, Scene } from "./model";
 import { rootsOf } from "./next-to";
@@ -403,6 +404,31 @@ function shortfalls({ cards, lines, areas }: Placed): Map<number, number> {
  */
 export function hintsHold(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): boolean {
   return shortfalls({ ...scene, lines: scene.lines.map(({ line }) => line) }).size === 0;
+}
+
+/** The placed cards that fall short of their edges in a picture, by their place in the list (see `hintsHold`). */
+export function shortOfEdges(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): number[] {
+  return [...shortfalls({ ...scene, lines: scene.lines.map(({ line }) => line) }).keys()];
+}
+
+/** Where a card is placed, in words: "at the bottom", or "below the card it names". */
+export function placeWords({ place, nextTo }: Pick<LayoutCard, "place" | "nextTo">): string {
+  return nextTo ? `${sideWords(nextTo.side)} the card it names` : `at the ${place}`;
+}
+
+/** What to do about a placement hint the layout found no room to keep. */
+export const NOT_KEPT_HINT = 'remove "place" here, or move fewer cards next to the same card';
+
+/**
+ * The refusal of placement hints the layout found no room to keep, after
+ * every attempt (see `layout()`), each problem at a card's `place`. It's
+ * INVALID_INPUT, as the validator's refusals are, since the way out is to
+ * change the hints; LAYOUT_FAILED stays for what's a bug in Structa.
+ * Should the stricter rules refuse the input, `render()` gives that
+ * refusal instead, as it does for LAYOUT_FAILED.
+ */
+export function hintsNotKept(problems: readonly Problem[]): StructaError {
+  return new StructaError("INVALID_INPUT", problems);
 }
 
 /** The most rounds of moving placed cards out to their edges again (see `keptAtEdges`): one per level areas nest, and some over. */

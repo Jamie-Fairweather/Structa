@@ -3,7 +3,7 @@ import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it, vi } from "vitest";
 import { render, StructaError } from "../src/index";
 import { before, packed, type Direction } from "./helpers/compact";
-import { problems, rejection } from "./helpers/errors";
+import { problems } from "./helpers/errors";
 import { elkRuns } from "./helpers/elk";
 import { HARD_RULES, hardRulesDoc } from "./helpers/hard-rules";
 import { allPlaceBreaches, drawsKeepingAll, nextToBreaches, service, services, unplaced, type Diagram, type Side } from "./helpers/places";
@@ -1061,9 +1061,11 @@ describe("a card's hint to sit next to another", () => {
           (doc) => doc,
           (error: unknown) => error,
         );
-        // Such a card placed at an edge, next to another, may still fail to draw (#91); it never gives a picture that breaks the reading order.
-        if (drawn instanceof StructaError) expect(drawn.code).toBe("LAYOUT_FAILED");
-        else for (const rule of HARD_RULES) expect(rule.breaches(drawn as Document, input), rule.name).toEqual([]);
+        // Such a card placed at an edge, next to another, may still find no room (#91): then its hint is refused, never a picture that breaks the reading order.
+        if (drawn instanceof StructaError) {
+          expect(drawn.code).toBe("INVALID_INPUT");
+          for (const { path } of drawn.problems) expect(path).toMatch(/^nodes\[\d+\]\.place$/);
+        } else for (const rule of HARD_RULES) expect(rule.breaches(drawn as Document, input), rule.name).toEqual([]);
       }
     });
 
@@ -1478,7 +1480,7 @@ describe("a card's hint to sit next to another", () => {
     expect((await problems(input)).map(({ path }) => path)).toEqual(["nodes[0].place.below", "nodes[1].place", "nodes[2].place", "nodes[4].place"]);
   });
 
-  it("fails the layout, naming the card, when the cards next to the same cards leave it no room", async () => {
+  it("is refused, naming the card, when the cards next to the same cards leave it no room", async () => {
     // "bikes" right of "app" and "tills" below "rides" would both sit below and right of "dock".
     const input = services([
       service("dock"),
@@ -1488,9 +1490,127 @@ describe("a card's hint to sit next to another", () => {
       service("tills", { place: { below: "rides" } }),
     ]);
 
-    const error = await rejection(render(input));
-    expect(error.code).toBe("LAYOUT_FAILED");
-    expect(error.problems.map(({ path }) => path)).toEqual([expect.stringMatching(/^nodes\[[34]\]\.place$/)]);
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[4].place",
+        message: "the layout couldn't find room to keep this card below the card it names: the other cards placed next to the same cards take its room",
+        hint: 'remove "place" here, or move fewer cards next to the same card',
+      },
+    ]);
+  });
+});
+
+describe("hints the layout finds no room for, though the rules allow them", () => {
+  const labelled = (from: string, to: string, label: string) => ({ from, to, label });
+  /** `input` with the hint of the card `id` removed. */
+  const without = (input: Diagram, id: string): Diagram => ({ ...input, nodes: input.nodes.map(({ place, ...node }) => (node.id === id ? node : { ...node, ...(place === undefined ? {} : { place }) })) });
+
+  it("is refused at the card's place, blaming its notes, when the notes about it take its room beside a card at an edge", async () => {
+    // Going right, the oven is at the top, so the batter card beside it can't reach higher, and its two notes stacked round it would.
+    const batter = (notes: Diagram["nodes"]): Diagram => ({
+      type: "flow",
+      direction: "right",
+      groupAreas: true,
+      areas: [{ id: "bake", label: "Baking" }],
+      nodes: [
+        { id: "weigh", label: "Weigh the flour", area: "bake", shape: "step" },
+        { id: "stir", label: "Stir the batter until it's smooth 1", area: "bake", shape: "step", place: { left: "oven" } },
+        { id: "oven", label: "Heat the oven up", shape: "io", area: "bake", place: "top" },
+        ...notes,
+      ],
+      edges: [labelled("stir", "oven", "yes"), line("weigh", "oven")],
+    });
+    const bowl = { id: "bowl", label: "Use the big bowl, not the small one with the crack", shape: "note", about: "stir" };
+    const sift = { id: "sift", label: "Sift it", shape: "note", about: "stir", area: "bake" };
+    const input = batter([bowl, sift]);
+
+    expect(await problems(input)).toEqual([
+      {
+        path: "nodes[1].place",
+        message: "the layout couldn't find room to keep this card left of the card it names: the notes about it take the room",
+        hint: 'remove "place" here, or write fewer or shorter notes about this card',
+      },
+    ]);
+    // Either way out the hint gives draws.
+    await drawsKeepingAll(without(input, "stir"));
+    await drawsKeepingAll(batter([sift]));
+  });
+
+  it("is refused at the card's place, never as a bug, when no picture keeps every hint with the lines in order", async () => {
+    // The bank at the top, the fees above the rides and the rides right of the docks leave the layout no picture that keeps them all.
+    const input: Diagram = {
+      type: "architecture",
+      direction: "right",
+      areas: [{ id: "hire", label: "Hire" }],
+      nodes: [
+        service("docks", { label: "Docks", area: "hire", kind: "external" }),
+        service("rides", { label: "Rides", area: "hire", kind: "database", place: { right: "docks" } }),
+        service("maps", { label: "Maps 2", area: "hire" }),
+        service("fees", { label: "Fees 3", area: "hire", place: { above: "rides" } }),
+        service("bank", { label: "Bank 4", area: "hire", kind: "external", place: "top" }),
+        service("app", { label: "App 5", kind: "ui" }),
+        service("kiosk", { label: "Kiosk", area: "hire", kind: "ui", place: { right: "maps" } }),
+      ],
+      edges: [line("rides", "bank"), line("app", "bank"), line("maps", "kiosk"), labelled("docks", "kiosk", "yes"), labelled("maps", "fees", "no"), line("docks", "fees"), labelled("app", "docks", "reads from")],
+    };
+
+    // Each hint ELK's own picture breaks is named; removing any one of them may be enough.
+    const kept = "with the other placement hints and the lines along the flow in order";
+    expect(await problems(input)).toEqual([
+      { path: "nodes[1].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to the same card' },
+      { path: "nodes[3].place", message: `the layout couldn't find room to keep this card above the card it names, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to the same card' },
+      { path: "nodes[4].place", message: `the layout couldn't find room to keep this card at the top, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to this card' },
+      { path: "nodes[6].place", message: `the layout couldn't find room to keep this card right of the card it names, ${kept}`, hint: 'remove "place" here or at another card listed, or move fewer cards next to the same card' },
+    ]);
+    await drawsKeepingAll(without(input, "rides"));
+  });
+
+  it("draws again, rather than leave two cards next to each other far apart across an empty gap", async () => {
+    // The first attempt stood "c6" 448 px above "c7", with nothing level with the gap: a later attempt keeps them their gap apart.
+    const slow = { description: "Takes about ten minutes, longer on a busy day" };
+    const card = (id: string, label: string, more: object = {}) => ({ id, label, shape: "step", ...more });
+    const input: Diagram = {
+      type: "flow",
+      direction: "down",
+      nodes: [
+        card("c0", "Open", { shape: "start", ...slow }),
+        card("c1", "Check the tyres 1"),
+        card("c2", "Write the repair in the workshop log 2"),
+        card("c3", "Write the repair in the workshop log"),
+        card("c4", "Bike 4", slow),
+        card("c5", "Bike 5", { place: { left: "c7" } }),
+        card("c6", "Ask the rider whether they still want the repair 6", { place: { above: "c7" } }),
+        card("c7", "Ok? 7", { place: { left: "c13" } }),
+        card("c8", "Oil 8"),
+        card("c9", "Write the repair in the workshop log 9"),
+        card("c10", "Ok? 10", { shape: "io" }),
+        card("c11", "Check the tyres", { shape: "decision" }),
+        card("c12", "Ok? 12", { shape: "subprocess", place: "left" }),
+        card("c13", "Oil 13"),
+      ],
+      edges: [
+        line("c0", "c1"),
+        line("c1", "c2"),
+        line("c0", "c3"),
+        line("c3", "c4"),
+        labelled("c4", "c5", "only when the repair has been paid in full"),
+        line("c2", "c6"),
+        line("c6", "c7"),
+        line("c5", "c8"),
+        line("c7", "c9"),
+        labelled("c8", "c10", "after an hour"),
+        line("c9", "c11"),
+        line("c8", "c12"),
+        labelled("c12", "c13", "no"),
+        labelled("c10", "c11", "no"),
+        line("c8", "c3"),
+        line("c6", "c8"),
+        line("c13", "c3"),
+        labelled("c0", "c7", "reads"),
+      ],
+    };
+
+    await drawsKeepingAll(input);
   });
 });
 

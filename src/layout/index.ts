@@ -42,8 +42,9 @@ export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type Lay
  * weighed with the boxes together (see `HintLevels.steps`); and should
  * neither find one, it makes the next of the compact layout's attempts,
  * the same two ways (see `attempts`), so that every picture an attempt
- * before it draws stays as it is. The first layout error stands should
- * none draw. The scene
+ * before it draws stays as it is. The first attempt's error stands should
+ * none draw: a refusal of the hints it found no room to keep, as
+ * INVALID_INPUT, pointing at each (see `hintsNotKept`). The scene
  * comes back with its content's top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
@@ -80,8 +81,9 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   throw failed;
 }
 
+/** Whether an attempt failed to draw: with a hint it found no room to keep (see `hintsNotKept`), the only input the layout refuses, or a layout error. */
 function failedLayout(error: unknown): boolean {
-  return error instanceof StructaError && error.code === "LAYOUT_FAILED";
+  return error instanceof StructaError && (error.code === "INVALID_INPUT" || error.code === "LAYOUT_FAILED");
 }
 
 /**

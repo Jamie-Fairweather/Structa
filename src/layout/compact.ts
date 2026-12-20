@@ -6,17 +6,18 @@
  * and each box is drawn round its cards wherever they end up (see
  * `areas.ts`).
  */
+import type { StructaError } from "../errors";
 import type { Direction } from "../input";
 import { AreaBoxes } from "./areas";
 import { badLoops, decisionLoops, type DecisionLoop } from "./decision-loops";
 import { routeLength } from "./geometry";
 import { layoutFailed } from "./elk-stage/read";
-import { edgesOf, hintsHold, keptAtEdges, noteOwners, type BoxPlan } from "./hints";
+import { edgesOf, hintsHold, hintsNotKept, keptAtEdges, noteOwners, placeWords, shortOfEdges, type BoxPlan } from "./hints";
 import { drawLines } from "./line-drawing";
 import { middlesOnGrid } from "./line-drawing/outlines";
 import { STEP_COSTS } from "./line-drawing/search";
 import type { Frame, Graph, LayoutArea, LayoutCard, LayoutLine, PlacedCard, Room, Scene } from "./model";
-import { ELK_SLACK, nextToHolds, rootsOf } from "./next-to";
+import { ELK_SLACK, farApart, nextToBroken, nextToHolds, rootsOf } from "./next-to";
 import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
@@ -311,10 +312,48 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const chosen = (own && (!best || better(own, best)) ? own : best) ?? (elkBreaks && elkHolds ? kept(arranged.cards, false) : undefined);
   if (!chosen) {
     // No picture that keeps every hint could be drawn: ELK's own is given only when it keeps them.
-    if (!elkHolds) throw layoutFailed([{ path: "$", message: "the layout couldn't keep every card placed at its edge or next to another, with the lines along the flow in order" }]);
-    return arranged;
+    if (!elkHolds) throw notKept(arranged, broken(arranged));
+    return wideApart(arranged);
   }
-  return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;
+  return wideApart((arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene);
+}
+
+/** The hints a picture breaks, by their cards' places in the list: at the edges, and next to other cards. */
+function broken(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): number[] {
+  const lines = scene.lines.map(({ line }) => line);
+  return [...new Set([...shortOfEdges(scene), ...nextToBroken({ ...scene, lines })])].sort((a, b) => a - b);
+}
+
+/**
+ * `scene`, unless it leaves two cards next to each other far apart with
+ * nothing level with the gap between them (see `farApart`): then it's
+ * refused as breaking their hints, so `layout()` makes its next attempt.
+ */
+function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S): S {
+  const far = farApart({ ...scene, lines: scene.lines.map(({ line }) => line) });
+  if (far.length > 0) throw notKept(scene, far);
+  return scene;
+}
+
+/**
+ * The refusal of the hints of cards `unkept`, which no picture kept, each
+ * at its card's `place`: such as those ELK's picture breaks, when nothing
+ * drawn from it keeps every hint.
+ */
+function notKept(scene: Scene<LayoutCard, LayoutLine, LayoutArea>, unkept: readonly number[]): StructaError {
+  // There's always one: ELK's picture is refused only for a hint it breaks, and a picture too wide apart for the cards `farApart` names.
+  if (unkept.length === 0) return layoutFailed([{ path: "$", message: "the layout couldn't keep every placement hint, but found none broken" }]);
+  const others = unkept.length > 1 ? " or at another card listed" : "";
+  return hintsNotKept(
+    unkept.map((c) => {
+      const { card } = scene.cards[c]!;
+      return {
+        path: `${card.path}.place`,
+        message: `the layout couldn't find room to keep this card ${placeWords(card)}, with the other placement hints and the lines along the flow in order`,
+        hint: `remove "place" here${others}, or move fewer cards next to ${card.nextTo ? "the same card" : "this card"}`,
+      };
+    }),
+  );
 }
 
 /**
