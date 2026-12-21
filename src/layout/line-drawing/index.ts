@@ -62,12 +62,14 @@ const SEARCH_MARGIN = 40;
 /**
  * The lines drawn, with the room their busy gaps are short of (none when
  * every gap holds its lines); or room to make first, for loops or labels
- * with nowhere to go; or, when room can't help, nothing.
+ * with nowhere to go; or, when room can't help, nothing. Either of those
+ * last two notes whether, drawn without `fit`, a line's label found no
+ * spot, which with `fit` it might have (see `placeLabels`): `finer`.
  */
 export type Drawn<C, L, A = never> =
   | { readonly kind: "drawn"; readonly scene: Scene<C, L, A>; readonly busy: readonly Room[] }
-  | { readonly kind: "room"; readonly rooms: readonly Room[] }
-  | { readonly kind: "failed"; readonly why: string };
+  | { readonly kind: "room"; readonly rooms: readonly Room[]; readonly finer?: boolean }
+  | { readonly kind: "failed"; readonly why: string; readonly finer?: boolean };
 
 /**
  * Where one end of a line may go: onto the tree of the group it shares the
@@ -86,7 +88,12 @@ type EndChoice =
  * off cards (see `areas.ts`); they may cross the boxes' edges anywhere
  * else. A step across another line costs `cross` (see `search.ts`), or
  * less for a short line, so no line goes far out of its way not to cross
- * one (see `crossCost`). The scene comes back with its content's top-left
+ * one (see `crossCost`). With `fit`, as when the layout repairs a picture
+ * (see `layout()`), links from a card to itself and lines' labels are
+ * fitted round each other more carefully (see `routeTableLoop` and
+ * `placeLabels`), and when a card's links to itself find no room on its
+ * sides, every line is drawn again with them `packed` from one end of each
+ * side (see `routeLoop`). The scene comes back with its content's top-left
  * corner at (0, 0).
  */
 export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea = never>(
@@ -96,13 +103,15 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
   quick = false,
   areas: readonly PlacedArea<A>[] = [],
   cross: number = STEP_COSTS.cross,
+  fit = false,
+  packed = false,
 ): Drawn<C, L, A> {
   const boxes = cards.map(boxOf);
   const names = nameRooms(areas);
   // What lines and labels keep clear of: the cards, and the room round the areas' names.
   const obstacles = [...boxes, ...names];
   const grid = new Grid(boxes, loopsMargin(lines), names, areas);
-  const ends = new LineEnds(grid, cards, lines, order);
+  const ends = new LineEnds(grid, cards, lines, order, fit);
   const searcher = new Searcher(grid, quick);
   const trees = new Trees(grid);
   const routes: Point[][] = lines.map(() => []);
@@ -130,14 +139,18 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
     .sort((a, b) => (a.line.ports ? spanOf(a.i) : 0) - (b.line.ports ? spanOf(b.i) : 0) || a.i - b.i);
   for (const { line, i } of selfLoops) {
     if (line.ports) {
-      const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops);
+      const loop = routeTableLoop(grid, ends, line, i, cards, tableLoops, lines, fit);
       if (loop.kind === "failed") return loop;
       if (loop.kind === "room") return { kind: "room", rooms: [loop.room] };
       routes[i] = loop.route;
       continue;
     }
-    const route = routeLoop(grid, ends, line, i, order.direction);
-    if (!route) return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction)] };
+    const route = routeLoop(grid, ends, line, i, order.direction, packed);
+    if (!route) {
+      // Loops placed in the middle of their sides may leave too little room either side for the rest: then every line is drawn again with them packed from one end.
+      if (fit && !packed) return drawLines(cards, lines, order, quick, areas, cross, fit, true);
+      return { kind: "room", rooms: [loopRoom(cards[line.from]!, line, order.direction)] };
+    }
     routes[i] = route;
   }
   const middle = (card: number) => ({ x: cards[card]!.x + cards[card]!.card.width / 2, y: cards[card]!.y + cards[card]!.card.height / 2 });
@@ -216,7 +229,7 @@ export function drawLines<C extends LayoutCard, L extends LayoutLine, A extends 
   onTheirRows(routes, ends.tablePoints);
   // A picture whose loops run round the side, a flowchart, keeps its lines' labels apart.
   const apart = order.back !== undefined;
-  const labels = placeLabels(obstacles, lines, routes, (i, end: End) => ends.showsCount(i, end), apart);
+  const labels = placeLabels(obstacles, lines, routes, (i, end: End) => ends.showsCount(i, end), apart, fit);
   if (labels.kind !== "placed") return labels;
   const routed: RoutedLine<L>[] = lines.map((line, i) => ({ line, points: routes[i]!, ...labels.at[i] }));
   const pills = lines.map((line, i) => {

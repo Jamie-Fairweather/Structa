@@ -19,7 +19,7 @@ import {
   type TableNode,
 } from "../input";
 import type { LayoutLine, PortSpan } from "../layout";
-import { baseline, measure, wrap, type FaceId } from "../text";
+import { baseline, measure, textHeight, wrap, type FaceId } from "../text";
 import type { Sizes } from "../theme";
 import { described, frameCards, strikeThrough, type Card, type CardBody, type LineEnds, type Span, type TextLine } from "./frame";
 
@@ -153,6 +153,8 @@ export interface LineLabel {
 export interface EndLabel extends LineLabel {
   /** How far along the line from the card it must start, to be past the mark at its end: 0 at an end with none. */
   readonly clear: number;
+  /** How far in from its box's sides, `x`, and its top and bottom, `y`, its text is drawn: its padding, and a little more. */
+  readonly inset: { readonly x: number; readonly y: number };
 }
 
 /** The diagram's title and description, relative to the header's top-left corner. */
@@ -466,7 +468,8 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
 /** A count beside one end of a line: one line of text centred in its padded box, struck through when the line is removed. */
 function endLabel(count: string, removed: boolean, mark: EndMark | undefined, sizes: Sizes): EndLabel {
   const e = sizes.endLabel;
-  const width = Math.ceil(measure(count, END_LABEL_FACE, e.fontSize) + 2 * e.paddingX);
+  const textWidth = measure(count, END_LABEL_FACE, e.fontSize);
+  const width = Math.ceil(textWidth + 2 * e.paddingX);
   const line: TextLine = {
     text: count,
     x: width / 2,
@@ -481,6 +484,8 @@ function endLabel(count: string, removed: boolean, mark: EndMark | undefined, si
     height: e.lineHeight + 2 * e.paddingY,
     texts: [removed ? { ...line, strike: strikeThrough(line, sizes) } : line],
     clear: mark === undefined ? 0 : LINE_ENDS[mark].size(sizes).length + e.markGap,
+    // Its text is centred across its box, and its ascender-to-descender box centred in its line (see `baseline`).
+    inset: { x: (width - textWidth) / 2, y: e.paddingY + (e.lineHeight - textHeight(END_LABEL_FACE, e.fontSize)) / 2 },
   };
 }
 

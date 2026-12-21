@@ -10,7 +10,7 @@
  * Packing keeps the hints by packing each card next to others as one block
  * with them, as it packs a card with its notes (see `notes.ts`): the cards
  * are first moved next to each other here (see `besideEachOther`), a gap
- * apart, the usual one or as wide as a label on a line between them needs,
+ * apart, the usual one or as wide as the labels on a line between them need,
  * and then never move apart. Making room moves each block as one too (see
  * `packing/room.ts`), and the compact layout keeps no picture that breaks a
  * hint (see `compact.ts`).
@@ -24,7 +24,7 @@
  * it fits, pushed further out if it must be; when none fits, the hint is
  * refused.
  */
-import type { Box } from "../geometry";
+import type { Box, Size } from "../geometry";
 import { sideWords, type Side } from "../input";
 import type { StructaError } from "../errors";
 import { FlowRoom, type Kept } from "./flow-room";
@@ -33,6 +33,7 @@ import { edgesOf, hintsNotKept, noteOwners, reach, LEEWAY, NOT_KEPT_HINT, type E
 import { STEP } from "./line-drawing/grid";
 import type { LayoutArea, LayoutCard, LayoutLine, NextTo, PlacedCard, Scene } from "./model";
 import { labelGaps, plainGap, type Gap } from "./packing/gaps";
+import { LABEL_MARGIN } from "./spacing";
 
 /** Each side, as the edge it faces toward: the axis it's across, and whether it's at that axis's far end. */
 export const SIDE_EDGES: Readonly<Record<Side, Edge>> = {
@@ -511,64 +512,81 @@ function nextToCheck({ cards, lines, areas }: Placed, slack?: number): (a: numbe
 }
 
 /**
- * How many times their gap (see `packing/gaps.ts`) two cards next to each
- * other may stand further apart than it, with nothing level with the gap
- * between them, before a picture counts as breaking their hint (see
- * `farApart`). Nothing should leave such a gap empty, but a picture packed
- * for other cards may leave a little more: this catches only gaps many
- * times too wide, such as a card standing a whole row of cards away from
- * the card it's next to.
- */
-const FAR = 4;
-
-/**
- * The most two cards next to each other may stand apart, gap and all, in a
- * picture a later attempt draws (see `Attempt`), with none of the cards
- * SKILL.md lets widen their gap level with it (see `farApart`). It's what
+ * The most two cards next to each other may stand apart, gap and all, with
+ * none of the cards SKILL.md lets widen their gap level with it (see
+ * `farApart`), unless the labels on the lines between them need more. It's what
  * the tests hold every picture to, a few times the usual gap between
- * cards: room for the labels on a line between them, but not for a row of
- * other cards.
+ * cards: room for the marks and counts at a line's ends and a short label
+ * between, but not for a row of other cards.
  */
 export const NEAR = 200;
 
 /**
- * The cards placed next to another that stand more than FAR times their
- * gap further from it than that gap, with nothing level with the gap
- * between them along the axis they're next to each other on: no other
- * card, not even a note about one of the two, and no area box but those
- * round both. Such a gap can't be for the other cards, the notes or the
- * labels the gap may widen for, so the picture breaks their hints.
- *
- * In a picture a later attempt draws, `retry`, a card counts too when it
- * stands more than NEAR from the card it's next to, or their gap if that's
- * more, with none of the cards SKILL.md lets widen the gap level with it
- * (see `wideners`): the first attempt draws as the compact layout always
- * has, so its pictures stay as they are, but a later attempt's needn't
- * leave cards next to each other further apart than the rule promises.
- * By their place in the list.
+ * The cards placed next to another that stand more than NEAR from it, or
+ * than their gap (see `packing/gaps.ts`) when the label or counts on a
+ * line between them make that more, and the room the labels of the other
+ * lines between them take up (see `stackedLabels`), with none of the cards
+ * SKILL.md lets widen the gap level with it (see `wideners`): the picture
+ * breaks their hints. By their place in the list.
  */
-export function farApart({ cards, lines, areas }: Placed, retry = false): number[] {
+export function farApart({ cards, lines }: Placed): number[] {
   if (!cards.some(({ card }) => card.nextTo !== undefined)) return [];
   const plain = plainGap(lines);
   const gaps = labelGaps(lines, cards.length, plain);
-  const widens = retry ? wideners(cards.map(({ card }) => card), lines) : undefined;
+  const stacked = stackedLabels(lines, cards.length);
+  const widens = wideners(
+    cards.map(({ card }) => card),
+    lines,
+  );
   const wholeOf = (c: number): Box => ({ x: cards[c]!.x, y: cards[c]!.y, width: cards[c]!.card.width, height: cards[c]!.card.height });
-  const holding = (area: Box, box: Box) => area.x <= box.x + LEEWAY && area.y <= box.y + LEEWAY && area.x + area.width >= box.x + box.width - LEEWAY && area.y + area.height >= box.y + box.height - LEEWAY;
+  const outlineOf = (c: number): Box => {
+    const { x, y, card } = cards[c]!;
+    return card.outline ? { x: x + card.outline.x, y: y + card.outline.y, width: card.outline.width, height: card.outline.height } : wholeOf(c);
+  };
   return cards.flatMap(({ card }, a) => {
     if (!card.nextTo) return [];
     const { side, of: b } = card.nextTo;
     const { axis, far } = SIDE_EDGES[side];
-    const [own, other] = [span(wholeOf(a), axis), span(wholeOf(b), axis)];
+    // Measured between their outlines, as drawn: a status badge on a border sits inside the card's box, past its outline.
+    const [own, other] = [span(outlineOf(a), axis), span(outlineOf(b), axis)];
     const [from, to] = far ? [other.end, own.start] : [own.end, other.start];
     const gap = (gaps[a]!.get(b) ?? plain)[axis];
+    if (to - from <= Math.max(NEAR, gap) + (stacked[a]!.get(b)?.[axis] ?? 0) + LEEWAY) return [];
     const level = (box: Box) => span(box, axis).start < to - LEEWAY && span(box, axis).end > from + LEEWAY;
-    const levelCard = (widening: (c: number) => boolean) => cards.some((_, c) => c !== a && c !== b && widening(c) && level(wholeOf(c)));
-    if (widens && to - from > Math.max(NEAR, gap) + LEEWAY && !levelCard((c) => widens(a, b, c))) return [a];
-    if (to - from - gap <= FAR * gap + LEEWAY) return [];
-    if (levelCard(() => true)) return [];
-    if (areas.some((area) => !(holding(area, wholeOf(a)) && holding(area, wholeOf(b))) && level(area))) return [];
-    return [a];
+    return cards.some((_, c) => c !== a && c !== b && widens(a, b, c) && level(outlineOf(c))) ? [] : [a];
   });
+}
+
+/**
+ * For each card, the cards it's joined to by more than one line with a
+ * label, by index, with how much further apart, `x` and `y`, the labels
+ * of all but the longest of those lines that way may stand them: each
+ * label's length that way and a little room either side. Lines between
+ * the same two cards often run together, as a tree, so their labels
+ * stand one after another along the trunk, where the gap holds one
+ * label (see `labelGaps`).
+ */
+function stackedLabels(lines: readonly LayoutLine[], cardCount: number): Map<number, Gap>[] {
+  const between = Array.from({ length: cardCount }, () => new Map<number, Size[]>());
+  for (const { from, to, label } of lines) {
+    if (from === to || !label) continue;
+    const [a, b] = from < to ? [from, to] : [to, from];
+    between[a]!.set(b, [...(between[a]!.get(b) ?? []), label]);
+  }
+  const stacked = Array.from({ length: cardCount }, () => new Map<number, Gap>());
+  between.forEach((others, a) =>
+    others.forEach((labels, b) => {
+      if (labels.length < 2) return;
+      const beyond = (axis: "x" | "y") => {
+        const lengths = labels.map((label) => (axis === "x" ? label.width : label.height) + 2 * LABEL_MARGIN);
+        return lengths.reduce((sum, length) => sum + length, 0) - Math.max(...lengths);
+      };
+      const room = { x: beyond("x"), y: beyond("y") };
+      stacked[a]!.set(b, room);
+      stacked[b]!.set(a, room);
+    }),
+  );
+  return stacked;
 }
 
 /**

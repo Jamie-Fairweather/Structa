@@ -128,8 +128,9 @@ export class LineEnds {
     private readonly cards: readonly PlacedCard<LayoutCard>[],
     private readonly lines: readonly LayoutLine[],
     private readonly order: ReadingOrder,
+    fit = false,
   ) {
-    this.tablePoints = tablePoints(cards, lines, grid);
+    this.tablePoints = tablePoints(cards, lines, grid, fit);
     this.fixTableEnds();
     this.shareEnds();
   }

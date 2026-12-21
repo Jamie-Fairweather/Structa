@@ -10,6 +10,13 @@
  * later, such as which lines ELK ran with the flow (see `rememberElkLayout`
  * and the reading-order hard rule). It imports nothing from Structa itself,
  * so the mock can load it first.
+ *
+ * The last layout isn't always the picture's own: when the layout's second
+ * go lays the diagram out again with ELK and its picture still breaks a
+ * hard rule, `layout()` gives the first go's picture, drawn from ELK's
+ * first layout. Then the reading-order rule reads that picture against
+ * ELK's second layout, but only for a picture that already breaks another
+ * hard rule (see `elkRuns`).
  */
 import type { ELK, ElkNode } from "elkjs/lib/elk-api";
 

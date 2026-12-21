@@ -252,7 +252,9 @@ describe("node structa.mjs example <type>", () => {
     }
   });
 
-  it("prints each type's example from the examples folder, and every printed example renders", async () => {
+  // It starts `node structa.mjs` twice for each type, eight times in all, each start loading the whole tool: on a slow CI runner, busy with the other test
+  // files, that alone has taken over 4 s, with no layout change.
+  it("prints each type's example from the examples folder, and every printed example renders", { timeout: 20_000 }, async () => {
     expect(types().length).toBeGreaterThan(0);
     for (const type of types()) {
       const example = skill.run(["example", type]);

@@ -226,12 +226,32 @@ async function runWith<C extends LayoutCard, L extends LayoutLine, A extends Lay
     result = await elk.layout(graphWith(layers), { layoutOptions });
   } catch (error) {
     // ELK 0.12.1 can fail on some graphs with many cards in its first or last layer. Packing puts placed cards at their edges anyway.
-    if (layers.size === 0) throw layoutFailed([{ path: "$", message: `the layout engine failed: ${(error as Error)?.message ?? error}` }]);
+    if (layers.size === 0) throw engineFailed(error);
     try {
       result = await elk.layout(graphWith(new Map()), { layoutOptions });
     } catch (again) {
-      throw layoutFailed([{ path: "$", message: `the layout engine failed: ${(again as Error)?.message ?? again}` }]);
+      throw engineFailed(again);
     }
   }
   return readScene(result, graph, ends, direction);
+}
+
+/** The errors made for ELK's own failures (see `engineFailed`). */
+const ENGINE_FAILURES = new WeakSet<object>();
+
+/** The LAYOUT_FAILED error for ELK failing, as `elk.layout` threw `error`: marked as ELK's own (see `elkFailed`). */
+function engineFailed(error: unknown): Error {
+  const failed = layoutFailed([{ path: "$", message: `the layout engine failed: ${(error as Error)?.message ?? error}` }]);
+  ENGINE_FAILURES.add(failed);
+  return failed;
+}
+
+/**
+ * Whether an error is ELK's own failure to lay a graph out, as its
+ * compaction after layout may fail with links from a card to itself,
+ * rather than a result `readScene` found mangled, which is a bug in
+ * Structa.
+ */
+export function elkFailed(error: unknown): boolean {
+  return typeof error === "object" && error !== null && ENGINE_FAILURES.has(error);
 }

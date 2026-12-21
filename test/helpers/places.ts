@@ -7,7 +7,7 @@
 import type { Document, Element } from "@xmldom/xmldom";
 import { expect } from "vitest";
 import { HARD_RULES, hardRulesDoc } from "./hard-rules";
-import { areaBoxes, cards, connectors, outlineBox, type Box } from "./svg";
+import { areaBoxes, byClassIn, cards, connectors, drawnTextBoxes, fontFaceRules, lines, outlineBox, pills, type Box } from "./svg";
 
 export type Place = "top" | "bottom" | "left" | "right";
 export const PLACES: readonly Place[] = ["top", "bottom", "left", "right"];
@@ -76,8 +76,9 @@ export const SIDES: readonly Side[] = ["above", "below", "left", "right"];
  * gap between cards is 56 px, and a label on a line between them, or other
  * cards next to them, can need more. They may be further apart only for
  * cards that sit beside the gap, level with it along the axis the two are
- * next to each other on, or for the notes about the two in it (see
- * `widening`).
+ * next to each other on, for the notes about the two in it (see
+ * `widening`), or as far as the labels and counts on the lines between
+ * them need (see `labelRoom` and `stackedRoom`), as SKILL.md allows.
  */
 export const NEAR = 200;
 
@@ -155,12 +156,113 @@ export function allPlaceBreaches(doc: Document, input: Input, near = NEAR): stri
     const { place } = node;
     if (typeof place === "string") return placeBreaches(doc, node.id, place as Place);
     if (typeof place !== "object" || place === null) return [];
-    return Object.entries(place).flatMap(([side, of]) => nextToBreaches(doc, node.id, side as Side, of as string, near, widening(input, node.id, of as string)));
+    return Object.entries(place).flatMap(([side, of]) => {
+      const axis = side === "above" || side === "below" ? "y" : "x";
+      const room = Math.max(near, labelRoom(doc, input, node.id, of as string, axis)) + stackedRoom(doc, node.id, of as string, axis);
+      return nextToBreaches(doc, node.id, side as Side, of as string, room, widening(input, node.id, of as string));
+    });
   });
 }
 
-/** What `allPlaceBreaches` reads of a diagram: its nodes, with their hints, and its edges, if any. */
-type Input = { readonly nodes: readonly { readonly id: string; readonly place?: unknown }[]; readonly edges?: readonly unknown[] };
+/** What `allPlaceBreaches` reads of a diagram: its type, its nodes, with their hints, and its edges, if any. */
+type Input = { readonly type?: string; readonly nodes: readonly { readonly id: string; readonly place?: unknown }[]; readonly edges?: readonly unknown[] };
+
+/**
+ * How far apart two cards next to each other, `a` and `b`, may stand for
+ * the labels on a line between them, as SKILL.md allows, along `axis`, as
+ * the layout keeps it (see `labelGaps` in the layout's `packing/gaps.ts`).
+ * For the line's label: its length that way, a little room either side,
+ * and what each end of the line takes up before the label may start: its
+ * straight run out of its card, or as far as its count reaches past the
+ * mark there; or between tables, both ends' runs past their crow's feet
+ * and a lane. For a count, with a label or without: how far it reaches past
+ * the mark at its end, and as far again at the line's other end, the few
+ * px further it may slide to find a clear spot, and a little room either
+ * side. A count's size is its drawn text's, with the fonts the picture
+ * embeds (see `hardRulesDoc`), and without them reckoned from its text, a
+ * little wide. None without a line between them with a label or a count.
+ */
+function labelRoom(doc: Document, input: Input, a: string, b: string, axis: "x" | "y"): number {
+  const labels = new Map(pills(doc).map((pill) => [pill.line, pill.box]));
+  const drawn = countTexts(doc);
+  return Math.max(
+    0,
+    ...lines(doc).flatMap((line) => {
+      const ends = [line.getAttribute("data-from"), line.getAttribute("data-to")];
+      if (!ends.includes(a) || !ends.includes(b)) return [];
+      const pill = labels.get(line.getAttribute("data-id"));
+      if (input.type === "er") return pill ? [(axis === "x" ? pill.width : pill.height) + TABLE_ENDS + 2 * LABEL_MARGIN] : [];
+      // Each count's length along the axis, its padding and all.
+      const counts = new Map(
+        byClassIn(line, "end-label").map((count): [string | null, number] => {
+          if (axis === "y") return [count.getAttribute("data-end"), COUNT_LINE + 2 * COUNT_PADDING.y];
+          const texts = Array.from(count.getElementsByTagName("text"));
+          const width = Math.max(...texts.map((text) => drawn?.get(text)?.width ?? (text.textContent ?? "").length * COUNT_CHAR));
+          // The layout sizes a count's text in whole px.
+          return [count.getAttribute("data-end"), Math.ceil(width) + 2 * COUNT_PADDING.x];
+        }),
+      );
+      const end = (which: string) => {
+        const count = counts.get(which);
+        return count === undefined ? END_RUN : Math.max(END_RUN, PAST_MARK + count);
+      };
+      const room = [...counts.values()].map((count) => 2 * PAST_MARK + COUNT_SLIDE + count + 2 * LABEL_MARGIN);
+      if (pill) room.push((axis === "x" ? pill.width : pill.height) + end("from") + end("to") + 2 * LABEL_MARGIN);
+      return room;
+    }),
+  );
+}
+
+/**
+ * How much further apart than `labelRoom` allows two cards next to each
+ * other, `a` and `b`, may stand along `axis` for the labels of the other
+ * lines between them, as the layout allows it (see `stackedLabels` in the
+ * layout's `next-to.ts`): lines between the same two cards often run
+ * together, so their labels stand one after another along the trunk. Each
+ * label but the longest that way adds its length and a little room either
+ * side.
+ */
+function stackedRoom(doc: Document, a: string, b: string, axis: "x" | "y"): number {
+  const labels = new Map(pills(doc).map((pill) => [pill.line, pill.box]));
+  const lengths = lines(doc).flatMap((line) => {
+    const [from, to] = [line.getAttribute("data-from"), line.getAttribute("data-to")];
+    const pill = labels.get(line.getAttribute("data-id"));
+    if (!pill || from === to || !((from === a && to === b) || (from === b && to === a))) return [];
+    return [(axis === "x" ? pill.width : pill.height) + 2 * LABEL_MARGIN];
+  });
+  return lengths.reduce((sum, length) => sum + length, 0) - Math.max(0, ...lengths);
+}
+
+/** The box each text of `doc` is drawn in, with the fonts it embeds: none for a picture drawn without them. */
+function countTexts(doc: Document): Map<Element, Box> | undefined {
+  if (!drawnBoxes.has(doc)) drawnBoxes.set(doc, fontFaceRules(doc).length > 0 ? drawnTextBoxes(doc) : undefined);
+  return drawnBoxes.get(doc);
+}
+
+/** What `countTexts` found for each picture, as it's asked once for each hint. */
+const drawnBoxes = new WeakMap<Document, Map<Element, Box> | undefined>();
+
+/** How far a line's end runs straight out of its card before a label may start, and how far a label keeps from it (see the layout's `spacing.ts`). */
+const END_RUN = 24;
+const LABEL_MARGIN = 4;
+
+/** The most both ends of a line between tables take up before its label: each runs past the biggest crow's foot, 25 px, and 8 px more, with a 16 px lane between (see the layout's `tables.ts`). */
+const TABLE_ENDS = 2 * (25 + 8) + 16;
+
+/** How far past its card a count reaches before its text, at the most: past the biggest mark at a class line's end, a diamond 18 px long, 3 px more, and 2 px off it. */
+const PAST_MARK = 18 + 3 + 2;
+
+/**
+ * A count's text: a little wider than any character it may hold in its
+ * 11 px font, such as a W, for a picture drawn without its fonts; its
+ * line's height; and the padding round it (see the theme's `endLabel`).
+ */
+const COUNT_CHAR = 12;
+const COUNT_LINE = 14;
+const COUNT_PADDING = { x: 2, y: 1 };
+
+/** How much further along its line than its first spot a count may go, to find a clear one (see the layout's `spacing.ts`). */
+const COUNT_SLIDE = 8;
 
 /**
  * The cards that may stand two cards next to each other, `a` and `b`,

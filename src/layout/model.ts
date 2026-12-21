@@ -59,6 +59,9 @@ export interface LayoutCard {
    * nothing between them (see `next-to.ts`).
    */
   readonly nextTo?: NextTo;
+  /** The status badge and the area's tag on its top border, if it has them, from the box's top-left corner: no line may touch them (see `rules.ts`). */
+  readonly badge?: Box;
+  readonly tag?: Box;
 }
 
 /** Where a card is placed next to another: on `side` of card `of`, by its place in the list. */
@@ -96,6 +99,8 @@ export interface LayoutArea {
  */
 export interface EndLabelSize extends Size {
   readonly clear: number;
+  /** How far in from its box's sides, `x`, and its top and bottom, `y`, its text is drawn: none when not known. */
+  readonly inset?: { readonly x: number; readonly y: number };
 }
 
 /**

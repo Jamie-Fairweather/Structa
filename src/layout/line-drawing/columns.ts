@@ -75,7 +75,12 @@ interface TableEnd {
  * `cards` are, routed on `grid`: one for each end, or one shared by ends
  * at one column's row of one status. None for a diagram without such lines.
  */
-export function tablePoints(cards: readonly PlacedCard<{ readonly width: number; readonly height: number }>[], lines: readonly LayoutLine[], grid: Grid): TablePoint[] {
+export function tablePoints(
+  cards: readonly PlacedCard<{ readonly width: number; readonly height: number }>[],
+  lines: readonly LayoutLine[],
+  grid: Grid,
+  fit = false,
+): TablePoint[] {
   const ends = lines.flatMap((line, i): TableEnd[] => {
     if (!line.ports) return [];
     const sides = line.from === line.to ? { from: "right" as const, to: "right" as const } : sidesBetween(boxOf(cards[line.from]!), boxOf(cards[line.to]!));
@@ -96,10 +101,14 @@ export function tablePoints(cards: readonly PlacedCard<{ readonly width: number;
   for (const group of spans.values()) {
     const { card, side, span } = group[0]!;
     // Of ends heading off alike, such as loops along the side, the one going further sits further from
-    // where it's going, so it runs round the others rather than across them.
+    // where it's going, so it runs round the others rather than across them. Of loops going as far, the
+    // one drawn later runs outside (see `drawLines`), so, when loops are fitted (see `routeTableLoop`), it sits
+    // further from where it's going too.
+    const isLoop = (end: TableEnd) => lines[end.line]!.from === lines[end.line]!.to;
+    const outside = (a: { end: TableEnd; heading: number }, b: { end: TableEnd }) => (fit && a.heading > 0 && isLoop(a.end) && isLoop(b.end) ? b.end.line - a.end.line : 0);
     const headed = group
       .map((end) => ({ end, heading: heading(end, ends, cards, lines), rise: otherY(end, ends, cards) - cards[card]!.y - middleOf(span) }))
-      .sort((a, b) => a.heading - b.heading || b.rise - a.rise || a.end.line - b.end.line || (a.end.end === "from" ? -1 : 1));
+      .sort((a, b) => a.heading - b.heading || b.rise - a.rise || outside(a, b) || a.end.line - b.end.line || (a.end.end === "from" ? -1 : 1));
     // At a column's row, the ends of each status share one point, but a loop's ends keep their own.
     const shares = span.top === span.bottom;
     const members: TableEnd[][] = [];

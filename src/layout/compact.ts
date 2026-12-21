@@ -21,6 +21,7 @@ import { noteBlocks, type Keeping } from "./notes";
 import { makeRoom, pack } from "./packing";
 import { packInAreas } from "./packing/areas";
 import { backAsPlaced, inOrder, loopsFree, readingOrder, roundLoops, steadyLines, type Ordered, type ReadingOrder } from "./reading-order";
+import { keepsRules } from "./rules";
 import { crampedCost, crossings, sceneCost, SIZE } from "./scene-cost";
 
 /** The most times line drawing may ask for room for loops and labels before the arrangement is given up on. */
@@ -103,6 +104,37 @@ interface Drawer<L, A extends LayoutArea> {
   readonly steady: readonly Ordered[];
   /** Whether the lines round a loop may go either way (see `loopsFree`): then which of them run back is read from each arrangement (see `backAsPlaced`). */
   readonly free: boolean;
+  /**
+   * Whether this is the layout's second go, at a picture the first drew
+   * breaking a hard rule, or couldn't draw (see `layout()`): then room made
+   * for a loop's label may open between cards next to each other (see
+   * `makeRoom`), links from a card to itself and lines' labels are fitted
+   * round each other more carefully (see `drawLines`), and any drawing may
+   * be kept should ELK's own picture break a hard rule too, or leave cards
+   * next to each other too far apart (see `wideApart`). Each of those is
+   * noted where the first go meets it (see `Watch`), and so must any new
+   * difference repairing makes, or the second go is skipped where it
+   * would draw differently.
+   */
+  readonly repair: boolean;
+  /** What the layout's first go notes, when this is it: whether repairing could have drawn anything differently (see `Watch`). */
+  readonly watch?: Watch;
+}
+
+/**
+ * What the layout's first go notes as it draws (see `layout()`): whether
+ * repairing (see `Drawer.repair`) could have drawn anything differently,
+ * at any step of any attempt: a link from a card to itself, which is drawn
+ * differently wherever it is; a line's label that found no spot, which a
+ * finer search might find (see `placeLabels`); room made that would open
+ * inside a block of cards next to each other (see `makeRoom`); or a drawing
+ * not kept for its size alone when ELK's own picture breaks a hard rule or
+ * leaves cards next to each other too far apart, as repairing keeps any.
+ * Until one does, the second go, drawing from ELK's same arrangement, would
+ * draw just what the first did, or refuse just as it did.
+ */
+export interface Watch {
+  differs: boolean;
 }
 
 /**
@@ -145,10 +177,10 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * each other keep the lines along the flow between them (see `Keeping`),
  * and with `free`, whether the lines round a loop of lines may go either
  * way (see `loopsFree`): a loop ELK ran one way round may leave no room
- * for cards next to each other that the other way round would. A picture
- * any attempt but the first draws must also keep cards next to each other
- * within NEAR of each other, unless a card that may widen their gap is
- * level with it (see `farApart`).
+ * for cards next to each other that the other way round would. Every
+ * attempt's picture keeps cards next to each other within NEAR of each
+ * other, or the gap the labels on a line between them need, unless a card
+ * that may widen their gap is level with it (see `farApart`).
  */
 export interface Attempt {
   readonly keeping: Keeping;
@@ -219,6 +251,8 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   plan: BoxPlan = { turned: arranged.lines.map(() => false), steps: [] },
   backBeside = false,
   { keeping, free }: Attempt = ATTEMPTS[0]!,
+  repair = false,
+  watch?: Watch,
 ): Scene<C, L, A> {
   const few = arranged.cards.length <= FEW_CARDS;
   const lines = arranged.lines.map(({ line }) => line);
@@ -264,15 +298,26 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
       order,
     ),
     free,
+    repair,
+    ...(watch ? { watch } : {}),
   };
+  if (watch && lines.some(({ from, to }) => from === to)) watch.differs = true;
   // ELK's picture can't be given when it breaks a hint, so then every drawing that keeps them may be kept, bigger than ELK's or not.
   // With area boxes, ELK may leave cards next to each other far apart, beside a tall box: then its picture is given only when packing finds none (see ELK_SLACK).
   const elkHolds = !hinted || allHintsHold(arranged);
   const elkBreaks = !elkHolds || (hinted && boxes !== undefined && !allHintsHold(arranged, ELK_SLACK));
-  const kept = (cards: readonly PlacedCard<C>[], anySize = elkBreaks) => {
+  // When repairing, ELK's picture may break a hard rule itself, such as with labels stacked on one spot, or leave cards next to each other too far apart to be
+  // given (see `wideApart`): then, too, any drawing may be kept. Worked out only when needed.
+  let elkRules: boolean | undefined;
+  const elkBroken = () => (elkRules ??= !keepsRules(arranged) || (nextTo && tooFar(arranged).length > 0));
+  const kept = (cards: readonly PlacedCard<C>[], anySize?: boolean) => {
+    const any = anySize ?? (elkBreaks || (repair && elkBroken()));
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);
-      if (drawing && (anySize || notWorse(drawing.scene, arranged) || loopsPayFor(drawing, drawer))) return drawing;
+      if (!drawing) continue;
+      if (any || notWorse(drawing.scene, arranged) || loopsPayFor(drawing, drawer)) return drawing;
+      // Repairing, it would have been kept.
+      if (watch && anySize === undefined && !watch.differs && elkBroken()) watch.differs = true;
     }
     return undefined;
   };
@@ -311,14 +356,12 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   const own = !best || best.bad > 0 ? kept(elkBreaks ? packed(false)[0]!.cards : arranged.cards) : undefined;
   // Last, when ELK's picture keeps every hint but for cards next to each other further apart than packing puts them: drawn round as ELK arranged it, kept as it would be were they nearer.
   const chosen = (own && (!best || better(own, best)) ? own : best) ?? (elkBreaks && elkHolds ? kept(arranged.cards, false) : undefined);
-  // A later attempt's picture keeps cards next to each other as near as the rule promises (see `farApart`).
-  const retry = keeping !== ATTEMPTS[0]!.keeping || free !== ATTEMPTS[0]!.free;
   if (!chosen) {
     // No picture that keeps every hint could be drawn: ELK's own is given only when it keeps them.
     if (!elkHolds) throw notKept(arranged, broken(arranged));
-    return wideApart(arranged, retry);
+    return wideApart(arranged);
   }
-  return wideApart((arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene, retry);
+  return (arranged.cards.length > MANY_CARDS ? chosen : relieved(chosen, drawer)).scene;
 }
 
 /** The hints a picture breaks, by their cards' places in the list: at the edges, and next to other cards. */
@@ -327,15 +370,19 @@ function broken(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): number[] {
   return [...new Set([...shortOfEdges(scene), ...nextToBroken({ ...scene, lines })])].sort((a, b) => a - b);
 }
 
+/** The cards a picture leaves too far from the cards they're next to (see `farApart`), by their place in the list. */
+function tooFar(scene: Scene<LayoutCard, LayoutLine, LayoutArea>): number[] {
+  return farApart({ ...scene, lines: scene.lines.map(({ line }) => line) });
+}
+
 /**
- * `scene`, unless it leaves two cards next to each other far apart with
- * nothing level with the gap between them that may widen it, as a later
- * attempt's picture, `retry`, or else with nothing at all (see
- * `farApart`): then it's refused as breaking their hints, so `layout()`
- * makes its next attempt.
+ * ELK's picture, `scene`, unless it leaves two cards next to each other
+ * too far apart (see `farApart`): then it's refused as breaking their
+ * hints, so `layout()` makes its next attempt. No drawing is kept that
+ * does (see `drawWithRoom`).
  */
-function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S, retry: boolean): S {
-  const far = farApart({ ...scene, lines: scene.lines.map(({ line }) => line) }, retry);
+function wideApart<S extends Scene<LayoutCard, LayoutLine, LayoutArea>>(scene: S): S {
+  const far = tooFar(scene);
   if (far.length > 0) throw notKept(scene, far);
   return scene;
 }
@@ -414,12 +461,13 @@ function growthCost(drawing: Drawing<unknown, unknown, unknown>): number {
  * `cross`, with room made across the picture wherever a loop or a label
  * has nowhere to go, as often as it takes up to MOST_ROUNDS: none when they
  * can't all be drawn, when the area boxes round the cards would overlap, or
- * when the picture would break a placement hint, or the order of a line
- * ELK ran with the flow (see `steady`).
+ * when the picture would break a placement hint, leave cards next to each
+ * other too far apart (see `farApart`), or turn round a line ELK ran with
+ * the flow (see `steady`).
  */
 function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   cards: readonly PlacedCard<C>[],
-  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady, free }: Drawer<L, A>,
+  { lines, boxes, order, frame, quick, loops, elk, hinted, far, together, steady, free, repair, watch }: Drawer<L, A>,
   cross: number,
 ): Drawing<C, L, A> | undefined {
   let placed = cards;
@@ -430,16 +478,25 @@ function drawWithRoom<C extends LayoutCard, L extends LayoutLine, A extends Layo
     if (hinted) placed = keptAtEdges(placed, lines, (at) => boxes?.round(at) ?? []);
     const areas = boxes?.round(placed) ?? [];
     if (boxes && !boxes.apart(areas, placed)) return undefined;
-    const drawn = drawLines(placed, lines, free ? backAsPlaced(order, placed, lines) : order, quick, areas, cross);
+    const drawn = drawLines(placed, lines, free ? backAsPlaced(order, placed, lines) : order, quick, areas, cross, repair);
     if (drawn.kind === "drawn") {
       const { scene, busy } = drawn;
-      if ((hinted && !allHintsHold(scene)) || !inOrder(scene, steady, order.direction)) return undefined;
+      if ((hinted && (!allHintsHold(scene) || tooFar(scene).length > 0)) || !inOrder(scene, steady, order.direction)) return undefined;
       return { scene, placed, busy, cost: sceneCost(scene, frame) + crampedCost(busy), bad: badLoops(scene, loops, order), small: notWorse(scene, elk), cross };
     }
+    // Repairing, a label that found no spot is looked for more finely, and room may open inside a block of cards next to each other.
+    if (watch && drawn.finer) watch.differs = true;
     if (drawn.kind === "failed") return undefined;
-    placed = makeRoom(placed, drawn.rooms, far, together);
+    const roomed = makeRoom(placed, drawn.rooms, far, together, repair);
+    if (watch && !watch.differs && !samePlaces(roomed, makeRoom(placed, drawn.rooms, far, together, true))) watch.differs = true;
+    placed = roomed;
   }
   return undefined;
+}
+
+/** Whether every card stands in the same place in two arrangements. */
+function samePlaces(a: readonly PlacedCard<unknown>[], b: readonly PlacedCard<unknown>[]): boolean {
+  return a.every(({ x, y }, c) => x === b[c]!.x && y === b[c]!.y);
 }
 
 /** Whether a picture is no bigger than ELK's, and its lines no longer in all. */
