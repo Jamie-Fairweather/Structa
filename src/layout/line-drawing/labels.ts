@@ -18,11 +18,16 @@ export interface LabelsAt {
   readonly toLabel?: Point;
 }
 
-/** Every label placed; or the room to make for labels with nowhere to go; or, when room can't help, nothing. */
+/**
+ * Every label placed; or the room to make for labels with nowhere to go; or,
+ * when room can't help, nothing. Either of those last two notes whether, it
+ * being found without `fit`, a line's label found no spot, so that with
+ * `fit` it might have found one (see `bestPill`): `finer`.
+ */
 export type Labelled =
   | { readonly kind: "placed"; readonly at: readonly LabelsAt[] }
-  | { readonly kind: "room"; readonly rooms: readonly Room[] }
-  | { readonly kind: "failed"; readonly why: string };
+  | { readonly kind: "room"; readonly rooms: readonly Room[]; readonly finer?: boolean }
+  | { readonly kind: "failed"; readonly why: string; readonly finer?: boolean };
 
 /** How much worse a spot is for each other line it covers. */
 const COVERS_LINE = 30;
@@ -58,6 +63,7 @@ export function placeLabels(
   const space = new Space(cards, lines, routes, apart, fit);
   const at: { label?: Point; fromLabel?: Point; toLabel?: Point }[] = lines.map(() => ({}));
   const rooms: Room[] = [];
+  let finer = false;
   for (const [i, line] of lines.entries()) {
     for (const end of ["from", "to"] as const) {
       const size = line[`${end}Label`];
@@ -81,11 +87,12 @@ export function placeLabels(
       at[i]!.label = { x: box.x, y: box.y };
       continue;
     }
+    finer ||= !fit;
     const room = line.from === line.to ? roomForLoop(routes[i]!, line.label) : roomFor(routes[i]!, line.label, cards);
-    if (!room) return { kind: "failed", why: `no room for ${line.path}.label` };
+    if (!room) return { kind: "failed", why: `no room for ${line.path}.label`, ...(finer ? { finer } : {}) };
     rooms.push(room);
   }
-  return rooms.length > 0 ? { kind: "room", rooms } : { kind: "placed", at };
+  return rooms.length > 0 ? { kind: "room", rooms, ...(finer ? { finer } : {}) } : { kind: "placed", at };
 }
 
 /** What labels must keep clear of, or off: cards, marks, labels already placed, and every line's runs. */

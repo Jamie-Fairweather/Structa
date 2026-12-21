@@ -62,12 +62,14 @@ const SEARCH_MARGIN = 40;
 /**
  * The lines drawn, with the room their busy gaps are short of (none when
  * every gap holds its lines); or room to make first, for loops or labels
- * with nowhere to go; or, when room can't help, nothing.
+ * with nowhere to go; or, when room can't help, nothing. Either of those
+ * last two notes whether, drawn without `fit`, a line's label found no
+ * spot, which with `fit` it might have (see `placeLabels`): `finer`.
  */
 export type Drawn<C, L, A = never> =
   | { readonly kind: "drawn"; readonly scene: Scene<C, L, A>; readonly busy: readonly Room[] }
-  | { readonly kind: "room"; readonly rooms: readonly Room[] }
-  | { readonly kind: "failed"; readonly why: string };
+  | { readonly kind: "room"; readonly rooms: readonly Room[]; readonly finer?: boolean }
+  | { readonly kind: "failed"; readonly why: string; readonly finer?: boolean };
 
 /**
  * Where one end of a line may go: onto the tree of the group it shares the
