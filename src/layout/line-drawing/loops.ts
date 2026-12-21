@@ -47,8 +47,12 @@ const LOOP_SIDES: Readonly<Record<"down" | "right", readonly Side[]>> = {
  * such place. It then takes the slots between its ends too, so no line
  * ends inside it and has to cross it. A table's link to itself loops
  * between its own two points instead: see `routeTableLoop`.
+ *
+ * When `packed`, it takes the place nearest the side's start instead, so
+ * the loops on a side pack from one end, rather than one in the middle
+ * leaving too little room either side of it for the next (see `drawLines`).
  */
-export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: number, direction: "down" | "right"): Point[] | undefined {
+export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: number, direction: "down" | "right", packed = false): Point[] | undefined {
   const card = line.from;
   for (const side of LOOP_SIDES[direction]) {
     const { out, span } = loopSize(line, side === "top" || side === "bottom");
@@ -59,7 +63,7 @@ export function routeLoop(grid: Grid, ends: LineEnds, line: LayoutLine, i: numbe
         const b = slots.find((s) => s >= a + span);
         return b === undefined ? [] : [[a, b] as const];
       })
-      .sort(([a1, b1], [a2, b2]) => Math.abs((a1 + b1) / 2 - middle) - Math.abs((a2 + b2) / 2 - middle) || a1 - a2);
+      .sort(([a1, b1], [a2, b2]) => (packed ? 0 : Math.abs((a1 + b1) / 2 - middle) - Math.abs((a2 + b2) / 2 - middle)) || a1 - a2);
     for (const [a, b] of pairs) {
       const from = ends.portAt(card, side, a);
       const to = ends.portAt(card, side, b);
@@ -115,11 +119,12 @@ export type TableLoopRoute =
  * table; when it meets only loops, room can't help.
  *
  * With `fit`, as when the layout repairs a picture (see `layout()`), loops
- * are fitted round each other more carefully: a label too tall to sit
- * between its own crow's feet runs past every crow's foot near it (see
- * `pastFeet`), and outside any other loop's label level with it; a loop
- * may run along the runs of loops sharing one of its points; and when
- * every way meets a line, it may cross one after all.
+ * are fitted round each other more carefully: a label with no room
+ * between the crow's feet along its run, its own or other lines', runs past
+ * every crow's foot near it (see `pastFeet`), and outside any other loop's
+ * label level with it, so loops whose rows nest keep their labels apart
+ * too; a loop may run along the runs of loops sharing one of its points;
+ * and when every way meets a line, it may cross one after all.
  */
 export function routeTableLoop(
   grid: Grid,
@@ -185,26 +190,32 @@ export function routeTableLoop(
 
 /**
  * How far out a table's link to itself, `line`, must run along its side
- * for its label to sit on that run clear of the crow's feet there, when its
- * ends, from `top` to `bottom` down the side `from` is on, are too close
- * for the label to fit between its own two crow's feet: past the longest
- * crow's foot of any line ending on that side near enough to the loop for
- * the label to meet it. None without a label, or when it fits between them.
+ * for its label to sit on that run clear of the crow's feet there, when the
+ * label can't sit anywhere on it between its ends, from `top` to `bottom`
+ * down the side `from` is on, clear of the crow's feet there, its own two
+ * and those of other lines ending between them: past the longest crow's
+ * foot of any line ending on that side near enough to the loop for the
+ * label to meet it. None without a label, or when it fits between them.
  */
 function pastFeet(line: LayoutLine, from: Port, top: number, bottom: number, ends: LineEnds, lines: readonly LayoutLine[]): number {
   const { label } = line;
   if (!label) return 0;
-  const own = [line.endMarks?.from, line.endMarks?.to];
-  const between = label.height + 2 * LABEL_MARGIN + own.reduce((sum, mark) => sum + (mark ? mark.width / 2 + LABEL_MARGIN : 0), 0);
-  if (bottom - top >= between) return 0;
   const reach = label.height / 2 + 2 * LABEL_MARGIN;
-  const near = ends.tablePoints
+  // Every crow's foot on the side near enough to the loop for its label to meet it, its own two among them: where it reaches up and down the side, and how far out.
+  const feet = ends.tablePoints
     .filter((point) => point.card === from.card && point.side === from.side)
-    .flatMap(({ y, members }) => members.flatMap(({ line: j, end }) => {
-      const mark = lines[j]!.endMarks?.[end];
-      return mark && y + mark.width / 2 >= top - reach && y - mark.width / 2 <= bottom + reach ? [mark.length] : [];
-    }));
-  return Math.max(...own.map((mark) => mark?.length ?? 0), ...near) + LABEL_MARGIN + label.width / 2 + 1;
+    .flatMap(({ y, members }) =>
+      members.flatMap(({ line: j, end }) => {
+        const mark = lines[j]!.endMarks?.[end];
+        return mark && y + mark.width / 2 >= top - reach && y - mark.width / 2 <= bottom + reach ? [{ top: y - mark.width / 2, bottom: y + mark.width / 2, length: mark.length }] : [];
+      }),
+    );
+  // The label fits between the feet when its middle can sit on the run, somewhere from `top` to `bottom`, twice LABEL_MARGIN clear of each.
+  const half = label.height / 2 + 2 * LABEL_MARGIN;
+  const clearAt = (y: number) => feet.every((foot) => y + half <= foot.top || y - half >= foot.bottom);
+  const tries = [top, bottom, ...feet.flatMap((foot) => [foot.top - half, foot.bottom + half])].filter((y) => y >= top && y <= bottom);
+  if (tries.some(clearAt)) return 0;
+  return Math.max(0, ...feet.map((foot) => foot.length)) + LABEL_MARGIN + label.width / 2 + 1;
 }
 
 /**

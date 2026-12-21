@@ -181,7 +181,7 @@ The rule Structa keeps, in every picture it draws, here for a card `below` anoth
 
 - Its top edge is below the other card's bottom edge, and the two overlap across by at least half the narrower card's width.
 - Nothing lies between them: no other card, except the notes about the two, and no area box, except the boxes holding both.
-- The gap between them is the usual gap between cards, wider only to make room for a label on a line between them, for the notes about the two, for other cards placed next to them, or for cards the lines put after one of the two and before the other along the flow, or between one of them and the edge their block is placed at. Those other cards sit beside the gap, never in it.
+- The gap between them is the usual gap between cards, wider only to make room for a label or counts on a line between them, for the notes about the two, for other cards placed next to them, or for cards the lines put after one of the two and before the other along the flow, or between one of them and the edge their block is placed at. Those other cards sit beside the gap, never in it.
 
 Each side of a card holds one card, so two cards can't both be `below` one card: put the second below the first. Structa refuses hints that contradict each other, such as two on one side of a card, or hints that go round in a loop, such as a card left of a second, the second left of a third, and the third left of the first. A card next to one placed at an edge, or next to a card next to it, can't go further toward that edge. A note about a shape sits beside that shape, so it can't be placed, nor have a card placed next to it. With `"groupAreas": true`, the two cards must be in the same area.
 

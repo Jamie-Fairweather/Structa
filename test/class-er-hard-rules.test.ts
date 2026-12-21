@@ -1,5 +1,6 @@
-import { describe, it, vi } from "vitest";
-import { drawsKeepingAll, type Diagram } from "./helpers/places";
+import { describe, expect, it, vi } from "vitest";
+import { drawsKeepingAll, NEAR, type Diagram } from "./helpers/places";
+import { cards, outlineBox } from "./helpers/svg";
 
 // ELK is watched at its loader, so the reading order can be checked against the lines ELK ran with the flow.
 vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
@@ -47,9 +48,45 @@ describe("a table's links to itself, going right", () => {
       ],
     });
   });
+
+  it("keeps their labels apart when one runs round the rows of others", async () => {
+    await drawsKeepingAll({
+      type: "er",
+      direction: "right",
+      nodes: [
+        { id: "crate", label: "crate", columns: [column("id", "uuid", { pk: true }), column("lid", "text"), column("base", "int"), column("stack", "text", { fk: true })] },
+        { id: "pallet", label: "pallet", columns: [column("id", "uuid", { pk: true }), column("crate", "uuid", { fk: true }), column("load", "int", { fk: true }), column("row", "uuid")] },
+      ],
+      edges: [
+        { from: "pallet", to: "pallet", fromColumn: "row", toColumn: "id", fromCardinality: "zero-or-one", toCardinality: "one", label: "rests on" },
+        { from: "crate", to: "crate", fromColumn: "base", toColumn: "id", fromCardinality: "zero-or-many", toCardinality: "one", label: "sits under" },
+        { from: "pallet", to: "crate", fromColumn: "crate", toColumn: "id", fromCardinality: "zero-or-one", toCardinality: "one", label: "carries" },
+        { from: "pallet", to: "pallet", fromColumn: "load", toColumn: "id", fromCardinality: "one-or-many", toCardinality: "many", label: "is" },
+        { from: "pallet", to: "pallet", fromColumn: "id", toColumn: "crate", fromCardinality: "zero-or-one", toCardinality: "many" },
+        { from: "crate", to: "pallet", fromColumn: "base", toColumn: "load", fromCardinality: "zero-or-many", toCardinality: "one" },
+        { from: "crate", to: "crate", fromColumn: "lid", toColumn: "id", fromCardinality: "many", toCardinality: "zero-or-one", label: "is packed inside the very same" },
+        { from: "crate", to: "pallet", fromColumn: "base", toColumn: "id", fromCardinality: "one-or-many", toCardinality: "one", label: "rests on" },
+      ],
+    });
+  });
 });
 
 describe("a class's link to itself", () => {
+  it("keeps the counts of five such links apart", async () => {
+    await drawsKeepingAll({
+      type: "class",
+      direction: "down",
+      nodes: [{ id: "loom", label: "Loom", properties: [], methods: [] }],
+      edges: [
+        { from: "loom", to: "loom", kind: "composition", fromLabel: "1", toLabel: "1" },
+        { from: "loom", to: "loom", kind: "association", label: "shares a heddle with", fromLabel: "1..*", toLabel: "1" },
+        { from: "loom", to: "loom", kind: "dependency", label: "winds" },
+        { from: "loom", to: "loom", kind: "aggregation", fromLabel: "many", toLabel: "0..1" },
+        { from: "loom", to: "loom", kind: "composition", label: "copies", fromLabel: "1", toLabel: "1" },
+      ],
+    });
+  });
+
   it("keeps its counts off the class beside it", async () => {
     await drawsKeepingAll({
       type: "class",
@@ -145,6 +182,44 @@ describe("two cards placed next to each other", () => {
       ],
       edges: [{ from: "shelf", to: "book", kind: "aggregation", label: "stores", fromLabel: "1", toLabel: "0..*" }],
     });
+  });
+
+  it("are drawn, not refused, with a label and counts on the line between them", async () => {
+    await drawsKeepingAll({
+      type: "class",
+      direction: "right",
+      nodes: [
+        { id: "kiln", label: "Kiln", properties: [row("heat: int")], methods: [] },
+        { id: "pot", label: "Pot", properties: [row("glaze: string")], methods: [], place: { right: "kiln" } },
+      ],
+      edges: [{ from: "kiln", to: "pot", kind: "composition", label: "fires them all in", fromLabel: "1", toLabel: "0..*" }],
+    });
+  });
+
+  it("stand far enough apart for wide counts on the line between them", async () => {
+    await drawsKeepingAll({
+      type: "class",
+      direction: "right",
+      nodes: [
+        { id: "kiln", label: "Kiln", properties: [], methods: [] },
+        { id: "pot", label: "Pot", properties: [], methods: [], place: { right: "kiln" } },
+      ],
+      edges: [{ from: "kiln", to: "pot", kind: "composition", fromLabel: "WWWWWWWWWWWWWWWWWWWW", toLabel: "MMMMMMMMMMMMMMMMMMMM" }],
+    });
+  });
+
+  it("may stand more than NEAR apart for a long label on the line between them", async () => {
+    const doc = await drawsKeepingAll({
+      type: "class",
+      direction: "right",
+      nodes: [
+        { id: "kiln", label: "Kiln", properties: [], methods: [] },
+        { id: "pot", label: "Pot", properties: [], methods: [], place: { right: "kiln" } },
+      ],
+      edges: [{ from: "kiln", to: "pot", kind: "association", label: "fires every pot on the shelf once it has dried out overnight" }],
+    });
+    const [kiln, pot] = ["kiln", "pot"].map((id) => outlineBox(cards(doc).find((card) => card.getAttribute("data-id") === id)!));
+    expect(pot!.x - (kiln!.x + kiln!.width)).toBeGreaterThan(NEAR);
   });
 
   it("stay near each other when nothing between them may widen their gap", async () => {

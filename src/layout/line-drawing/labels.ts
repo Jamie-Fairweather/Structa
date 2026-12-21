@@ -27,6 +27,12 @@ export type Labelled =
 /** How much worse a spot is for each other line it covers. */
 const COVERS_LINE = 30;
 
+/** How far apart spots along its route a line's label is tried, when none a few px apart is clear (see `bestPill`). */
+const FINE_STEP = 0.5;
+
+/** How much less than LABEL_MARGIN a label tried FINE_STEP apart keeps clear by, so that it may stand just LABEL_MARGIN off: boxes that touch overlap. */
+const TOUCHING = 0.01;
+
 /** How much further than its first spot, along its run, a count is tried, so it stays beside its end. */
 const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;
 
@@ -37,7 +43,9 @@ const COUNT_SLIDES = [0, COUNT_SLIDE / 2, COUNT_SLIDE] as const;
  * room: a count, room along its end's first run; a line's label, room
  * where its route could hold it, or for a loop, room past the loop. When
  * `apart`, as in a flowchart, lines' labels keep PILL_GAP apart, and two
- * that can't ask for room between them.
+ * that can't ask for room between them. With `fit`, as when the layout
+ * repairs a picture (see `layout()`), a line's label is looked for more
+ * finely before it asks for room (see `bestPill`).
  */
 export function placeLabels(
   cards: readonly Box[],
@@ -45,8 +53,9 @@ export function placeLabels(
   routes: readonly (readonly Point[])[],
   showsCount: (i: number, end: End) => boolean,
   apart = false,
+  fit = false,
 ): Labelled {
-  const space = new Space(cards, lines, routes, apart);
+  const space = new Space(cards, lines, routes, apart, fit);
   const at: { label?: Point; fromLabel?: Point; toLabel?: Point }[] = lines.map(() => ({}));
   const rooms: Room[] = [];
   for (const [i, line] of lines.entries()) {
@@ -97,6 +106,8 @@ class Space {
     private readonly routes: readonly (readonly Point[])[],
     /** Whether lines' labels keep PILL_GAP apart where they can. */
     private readonly apart: boolean,
+    /** Whether a line's label is looked for more finely, when it finds no spot at first (see `bestPill`). */
+    private readonly fit: boolean,
   ) {
     cards.forEach((box, k) => this.cardIndex.add(k, box));
     lines.forEach((line, i) => {
@@ -184,13 +195,27 @@ class Space {
    * The best spot for line `i`'s label, or none clear: centred on its route,
    * LABEL_MARGIN clear of every card, PILL_GAP from other lines' labels
    * when it should be and can, and as near the route's middle, and
-   * covering as few other lines, as it can.
+   * covering as few other lines, as it can. Spots are tried a few px apart,
+   * and, with `fit`, when none of those is clear, FINE_STEP apart, the
+   * label then allowed to stand just LABEL_MARGIN from what it keeps clear
+   * of: packing leaves a label between two cards just the room it needs,
+   * its margins and all (see `labelGaps`), which spots a few px apart may
+   * miss.
    */
   bestPill(i: number, size: Size): Box | undefined {
     const route = this.routes[i]!;
     const lengths = route.slice(1).map((p, k) => Math.abs(p.x - route[k]!.x) + Math.abs(p.y - route[k]!.y));
     const total = lengths.reduce((sum, l) => sum + l, 0);
-    const step = Math.max(4, total / 200);
+    const found = this.pillAlong(i, size, route, lengths, total, Math.max(4, total / 200), LABEL_MARGIN);
+    return found ?? (this.fit ? this.pillAlong(i, size, route, lengths, total, FINE_STEP, LABEL_MARGIN - TOUCHING) : undefined);
+  }
+
+  /**
+   * The best spot for line `i`'s label, as `bestPill` finds it, trying
+   * spots `step` apart along its route, and each run's middle, and keeping
+   * it `margin` clear of cards, marks and labels.
+   */
+  private pillAlong(i: number, size: Size, route: readonly Point[], lengths: readonly number[], total: number, step: number, margin: number): Box | undefined {
     let best: { box: Box; score: number; apart: boolean } | undefined;
     let before = 0;
     lengths.forEach((length, k) => {
@@ -201,7 +226,7 @@ class Space {
         const f = length === 0 ? 0 : t / length;
         const centre = { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f };
         const box = { x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height };
-        if (!this.clear(grown(box, LABEL_MARGIN))) continue;
+        if (!this.clear(grown(box, margin))) continue;
         const score = Math.abs(before + t - total / 2) / 16 + COVERS_LINE * this.covers(box, i).others;
         const apart = this.crowding(box).length === 0;
         if (!best || (apart && !best.apart) || (apart === best.apart && score < best.score)) best = { box, score, apart };

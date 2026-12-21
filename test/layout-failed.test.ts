@@ -15,7 +15,12 @@ const engine = vi.hoisted(() => ({
   layeredFailure: undefined as Error | undefined,
   /** How many layouts have thrown `layeredFailure`. */
   layeredThrows: 0,
+  /** Thrown only for a layout that compacts the picture once it's done, as ELK may with links from a card to itself. */
+  compactionFailure: undefined as Error | undefined,
 }));
+
+/** ELK's option for compacting its layout once it's done. */
+const POST_COMPACTION = "elk.layered.compaction.postCompaction.strategy";
 
 /** Whether any card in an ELK graph, at any depth, is asked to go in its first or last layer. */
 function layered(node: ElkNode): boolean {
@@ -31,6 +36,7 @@ vi.mock("../src/layout/elk", async (importOriginal) => {
         ...elk,
         layout: async (graph, args) => {
           if (engine.failure) throw engine.failure;
+          if (engine.compactionFailure && (args?.layoutOptions?.[POST_COMPACTION] ?? "NONE") !== "NONE") throw engine.compactionFailure;
           if (engine.layeredFailure && layered(graph)) {
             engine.layeredThrows++;
             throw engine.layeredFailure;
@@ -49,6 +55,7 @@ afterEach(() => {
   engine.failure = undefined;
   engine.layeredFailure = undefined;
   engine.layeredThrows = 0;
+  engine.compactionFailure = undefined;
 });
 
 const compost = {
@@ -258,6 +265,36 @@ describe("render() when the layout engine misbehaves", () => {
 
       expect(error.code).toBe("LAYOUT_FAILED");
       expect(error.problems).toEqual([{ path: "$", message: "the layout engine failed: out of cheese", hint }]);
+    });
+  });
+
+  describe("with links from a class to itself and a card placed next to another", () => {
+    // The keeper's many labelled links to itself leave no room to keep it left of the hive.
+    const apiary = {
+      type: "class",
+      direction: "down",
+      nodes: [
+        { id: "hive", label: "Beehive", properties: [{ text: "frames: int" }], methods: [] },
+        { id: "keeper", label: "Beekeeper", properties: [{ text: "frames: int" }, { text: "veils: int" }], methods: [{ text: "smoke(): Hive" }], place: { left: "hive" } },
+      ],
+      edges: [
+        { from: "hive", to: "hive", kind: "dependency", label: "is", fromLabel: "1", toLabel: "*" },
+        { from: "keeper", to: "keeper", kind: "association", label: "trains the apprentice of", fromLabel: "0..*", toLabel: "1" },
+        { from: "hive", to: "hive", kind: "dependency", label: "swarms into" },
+        { from: "keeper", to: "keeper", kind: "aggregation", label: "mentors", fromLabel: "0..*", toLabel: "0..1" },
+        { from: "keeper", to: "hive", kind: "composition", label: "tends", fromLabel: "many", toLabel: "1" },
+        { from: "keeper", to: "keeper", kind: "aggregation", label: "relieves", fromLabel: "many", toLabel: "0..1" },
+        { from: "keeper", to: "keeper", kind: "association", label: "mentors", fromLabel: "1", toLabel: "1" },
+      ],
+    };
+
+    it("refuses the hint it can't keep, not ELK's failure, when ELK fails compacting and the layout without that can't keep the hint", async () => {
+      engine.compactionFailure = new Error("Invalid hitboxes for scanline constraint calculation.");
+
+      const error = await rejection(render(apiary));
+
+      expect(error.code).toBe("INVALID_INPUT");
+      expect(error.problems.map(({ path }) => path)).toEqual(["nodes[1].place"]);
     });
   });
 });

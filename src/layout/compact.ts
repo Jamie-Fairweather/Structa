@@ -106,11 +106,12 @@ interface Drawer<L, A extends LayoutArea> {
   readonly free: boolean;
   /**
    * Whether this is the layout's second go, at a picture the first drew
-   * breaking a hard rule (see `layout()`): then room made for a loop's label
-   * may open between cards next to each other (see `makeRoom`), a table's
-   * links to itself are fitted round each other's labels (see
-   * `routeTableLoop`), and any drawing may be kept should ELK's own picture
-   * break a hard rule too.
+   * breaking a hard rule, or couldn't draw (see `layout()`): then room made
+   * for a loop's label may open between cards next to each other (see
+   * `makeRoom`), links from a card to itself and lines' labels are fitted
+   * round each other more carefully (see `drawLines`), and any drawing may
+   * be kept should ELK's own picture break a hard rule too, or leave cards
+   * next to each other too far apart (see `wideApart`).
    */
   readonly repair: boolean;
 }
@@ -157,8 +158,8 @@ function better(a: Drawing<unknown, unknown, unknown>, b: Drawing<unknown, unkno
  * way (see `loopsFree`): a loop ELK ran one way round may leave no room
  * for cards next to each other that the other way round would. Every
  * attempt's picture keeps cards next to each other within NEAR of each
- * other, or the gap a label between them needs, unless a card that may
- * widen their gap is level with it (see `farApart`).
+ * other, or the gap the labels on a line between them need, unless a card
+ * that may widen their gap is level with it (see `farApart`).
  */
 export interface Attempt {
   readonly keeping: Keeping;
@@ -281,8 +282,9 @@ export function compact<C extends LayoutCard, L extends LayoutLine, A extends La
   // With area boxes, ELK may leave cards next to each other far apart, beside a tall box: then its picture is given only when packing finds none (see ELK_SLACK).
   const elkHolds = !hinted || allHintsHold(arranged);
   const elkBreaks = !elkHolds || (hinted && boxes !== undefined && !allHintsHold(arranged, ELK_SLACK));
-  // When repairing, ELK's picture may break a hard rule itself, such as with labels stacked on one spot: then, too, any drawing may be kept.
-  const elkBroken = repair && !keepsRules(arranged);
+  // When repairing, ELK's picture may break a hard rule itself, such as with labels stacked on one spot, or leave cards next to each other too far apart to be
+  // given (see `wideApart`): then, too, any drawing may be kept.
+  const elkBroken = repair && (!keepsRules(arranged) || (nextTo && tooFar(arranged).length > 0));
   const kept = (cards: readonly PlacedCard<C>[], anySize = elkBreaks || elkBroken) => {
     for (const cross of crosses) {
       const drawing = drawWithRoom(cards, drawer, cross);

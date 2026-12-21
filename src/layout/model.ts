@@ -96,6 +96,8 @@ export interface LayoutArea {
  */
 export interface EndLabelSize extends Size {
   readonly clear: number;
+  /** How far in from its box's sides, `x`, and its top and bottom, `y`, its text is drawn: none when not known. */
+  readonly inset?: { readonly x: number; readonly y: number };
 }
 
 /**

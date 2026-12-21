@@ -7,7 +7,7 @@
 import type { Document, Element } from "@xmldom/xmldom";
 import { expect } from "vitest";
 import { HARD_RULES, hardRulesDoc } from "./hard-rules";
-import { areaBoxes, byClassIn, cards, connectors, lines, outlineBox, pills, type Box } from "./svg";
+import { areaBoxes, byClassIn, cards, connectors, drawnTextBoxes, fontFaceRules, lines, outlineBox, pills, type Box } from "./svg";
 
 export type Place = "top" | "bottom" | "left" | "right";
 export const PLACES: readonly Place[] = ["top", "bottom", "left", "right"];
@@ -77,8 +77,8 @@ export const SIDES: readonly Side[] = ["above", "below", "left", "right"];
  * cards next to them, can need more. They may be further apart only for
  * cards that sit beside the gap, level with it along the axis the two are
  * next to each other on, for the notes about the two in it (see
- * `widening`), or as far as a labelled line between them needs, with the
- * counts at its ends (see `labelRoom`), as SKILL.md allows.
+ * `widening`), or as far as the label and counts on a line between them
+ * need (see `labelRoom`), as SKILL.md allows.
  */
 export const NEAR = 200;
 
@@ -169,35 +169,58 @@ type Input = { readonly type?: string; readonly nodes: readonly { readonly id: s
 
 /**
  * How far apart two cards next to each other, `a` and `b`, may stand for
- * the label on a line between them, as SKILL.md allows, along `axis`: the
- * label's length that way, a little room either side, and what each end of
- * the line takes up before the label may start, as the layout keeps it
- * (see `labelGaps` in the layout's `packing/gaps.ts`): its straight run
- * out of its card, or as far as its count reaches past the mark there; or
- * between tables, both ends' runs past their crow's feet and a lane. A
- * count's size is reckoned from its text, a little wide, so the picture
- * needn't embed its fonts. None without a labelled line between them.
+ * the labels on a line between them, as SKILL.md allows, along `axis`, as
+ * the layout keeps it (see `labelGaps` in the layout's `packing/gaps.ts`).
+ * For the line's label: its length that way, a little room either side,
+ * and what each end of the line takes up before the label may start: its
+ * straight run out of its card, or as far as its count reaches past the
+ * mark there; or between tables, both ends' runs past their crow's feet
+ * and a lane. For a count, with a label or without: how far it reaches past
+ * the mark at its end, and as far again at the line's other end, the few
+ * px further it may slide to find a clear spot, and a little room either
+ * side. A count's size is its drawn text's, with the fonts the picture
+ * embeds (see `hardRulesDoc`), and without them reckoned from its text, a
+ * little wide. None without a line between them with a label or a count.
  */
 function labelRoom(doc: Document, input: Input, a: string, b: string, axis: "x" | "y"): number {
   const labels = new Map(pills(doc).map((pill) => [pill.line, pill.box]));
+  const drawn = countTexts(doc);
   return Math.max(
     0,
     ...lines(doc).flatMap((line) => {
       const ends = [line.getAttribute("data-from"), line.getAttribute("data-to")];
+      if (!ends.includes(a) || !ends.includes(b)) return [];
       const pill = labels.get(line.getAttribute("data-id"));
-      if (!pill || !ends.includes(a) || !ends.includes(b)) return [];
-      const along = axis === "x" ? pill.width : pill.height;
-      if (input.type === "er") return [along + TABLE_ENDS + 2 * LABEL_MARGIN];
-      const counts = new Map(byClassIn(line, "end-label").map((count) => [count.getAttribute("data-end"), count.textContent?.trim() ?? ""]));
+      if (input.type === "er") return pill ? [(axis === "x" ? pill.width : pill.height) + TABLE_ENDS + 2 * LABEL_MARGIN] : [];
+      // Each count's length along the axis, its padding and all.
+      const counts = new Map(
+        byClassIn(line, "end-label").map((count): [string | null, number] => {
+          if (axis === "y") return [count.getAttribute("data-end"), COUNT_LINE + 2 * COUNT_PADDING.y];
+          const texts = Array.from(count.getElementsByTagName("text"));
+          const width = Math.max(...texts.map((text) => drawn?.get(text)?.width ?? (text.textContent ?? "").length * COUNT_CHAR));
+          // The layout sizes a count's text in whole px.
+          return [count.getAttribute("data-end"), Math.ceil(width) + 2 * COUNT_PADDING.x];
+        }),
+      );
       const end = (which: string) => {
         const count = counts.get(which);
-        if (count === undefined) return END_RUN;
-        return Math.max(END_RUN, PAST_MARK + (axis === "x" ? count.length * COUNT_CHAR + 2 * COUNT_PADDING.x : COUNT_LINE + 2 * COUNT_PADDING.y));
+        return count === undefined ? END_RUN : Math.max(END_RUN, PAST_MARK + count);
       };
-      return [along + end("from") + end("to") + 2 * LABEL_MARGIN];
+      const room = [...counts.values()].map((count) => 2 * PAST_MARK + COUNT_SLIDE + count + 2 * LABEL_MARGIN);
+      if (pill) room.push((axis === "x" ? pill.width : pill.height) + end("from") + end("to") + 2 * LABEL_MARGIN);
+      return room;
     }),
   );
 }
+
+/** The box each text of `doc` is drawn in, with the fonts it embeds: none for a picture drawn without them. */
+function countTexts(doc: Document): Map<Element, Box> | undefined {
+  if (!drawnBoxes.has(doc)) drawnBoxes.set(doc, fontFaceRules(doc).length > 0 ? drawnTextBoxes(doc) : undefined);
+  return drawnBoxes.get(doc);
+}
+
+/** What `countTexts` found for each picture, as it's asked once for each hint. */
+const drawnBoxes = new WeakMap<Document, Map<Element, Box> | undefined>();
 
 /** How far a line's end runs straight out of its card before a label may start, and how far a label keeps from it (see the layout's `spacing.ts`). */
 const END_RUN = 24;
@@ -209,10 +232,17 @@ const TABLE_ENDS = 2 * (25 + 8) + 16;
 /** How far past its card a count reaches before its text, at the most: past the biggest mark at a class line's end, a diamond 18 px long, 3 px more, and 2 px off it. */
 const PAST_MARK = 18 + 3 + 2;
 
-/** A count's text: a little wider than any character it may hold, its line's height, and the padding round it (see the theme's `endLabel`). */
-const COUNT_CHAR = 7;
+/**
+ * A count's text: a little wider than any character it may hold in its
+ * 11 px font, such as a W, for a picture drawn without its fonts; its
+ * line's height; and the padding round it (see the theme's `endLabel`).
+ */
+const COUNT_CHAR = 12;
 const COUNT_LINE = 14;
 const COUNT_PADDING = { x: 2, y: 1 };
+
+/** How much further along its line than its first spot a count may go, to find a clear one (see the layout's `spacing.ts`). */
+const COUNT_SLIDE = 8;
 
 /**
  * The cards that may stand two cards next to each other, `a` and `b`,

@@ -40,14 +40,18 @@ export { ARCHITECTURE_PROFILE, CLASS_PROFILE, ER_PROFILE, FLOW_PROFILE, type Lay
  * packing and line drawing, which judge the picture's shape with `frame`,
  * what the picture draws round the layout (see `drawn`).
  *
- * Should that picture break a hard rule (see `keepsRules`), or ELK fail,
- * the layout has a second go, repairing (see `Drawer.repair` in
- * `compact.ts`): when ELK's cards overlap, or it failed, as its compaction
- * after layout may with links from a card to itself, ELK lays the diagram
- * out again without it. The second go's picture is given only when it
- * keeps the hard rules, so every picture that keeps them on the first go
- * stays as it is. Else the first go's picture stands, or its error. The
- * scene comes back with its content's top-left corner at (0, 0).
+ * Should that picture break a hard rule (see `keepsRules`), ELK fail, or
+ * the first go refuse a placement hint it found no room to keep, the
+ * layout has a second go, repairing (see `Drawer.repair` in `compact.ts`):
+ * when ELK's cards overlap, or it failed, as its compaction after layout
+ * may with links from a card to itself, ELK lays the diagram out again
+ * without it. The second go's picture is given only when it keeps the hard
+ * rules, so every picture that keeps them on the first go stays as it is.
+ * Else the first go's picture stands, or its error: a refusal stands
+ * should the second go fail too, and when ELK failed on the first go, the
+ * second go's refusal of a hint is given rather than ELK's failure, which
+ * would read as a bug in Structa. The scene comes back with its content's
+ * top-left corner at (0, 0).
  */
 export async function layout<C extends LayoutCard, L extends LayoutLine, A extends LayoutArea>(
   graph: Graph<C, L, A>,
@@ -56,7 +60,8 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
   frame: Frame = NO_FRAME,
 ): Promise<Scene<C, L, A>> {
   const hints = hintsInBoxes(graph.cards, graph.lines, graph.areas, direction);
-  const compacting = (profile.options[POST_COMPACTION] ?? "NONE") !== "NONE";
+  // With areas, the ELK stage turns its compaction off itself (see GROUPED), so laying out again without it would change nothing.
+  const compacting = graph.areas.length === 0 && (profile.options[POST_COMPACTION] ?? "NONE") !== "NONE";
   let arranged: Scene<C, L, A> | undefined;
   let failed: unknown;
   try {
@@ -75,6 +80,7 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
       failed = error;
     }
   }
+  let refused: unknown;
   try {
     const plain = { ...profile, options: { ...profile.options, [POST_COMPACTION]: "NONE" } };
     const again = arranged && (!compacting || cardsApart(arranged)) ? arranged : await elkStage(graph, plain, direction, hints);
@@ -82,9 +88,17 @@ export async function layout<C extends LayoutCard, L extends LayoutLine, A exten
     if (keepsRules(repaired)) return repaired;
   } catch (error) {
     if (!failedLayout(error)) throw error;
+    refused = error;
   }
   if (first) return first;
+  // ELK's crash on the first go is no bug of the input's, but a hint the second go couldn't keep is: then that refusal is given.
+  if (isRefusal(refused) && !isRefusal(failed)) throw refused;
   throw failed;
+}
+
+/** Whether an error is the layout's refusal of a hint it found no room to keep (see `hintsNotKept`). */
+function isRefusal(error: unknown): boolean {
+  return error instanceof StructaError && error.code === "INVALID_INPUT";
 }
 
 /** ELK's option for compacting its layout once it's done, which may leave cards on top of each other. */

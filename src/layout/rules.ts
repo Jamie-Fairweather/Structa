@@ -18,6 +18,11 @@ function into(a: Box, b: Box): boolean {
   return a.x + ROUNDING < b.x + b.width && b.x + ROUNDING < a.x + a.width && a.y + ROUNDING < b.y + b.height && b.y + ROUNDING < a.y + a.height;
 }
 
+/** Whether two boxes overlap at all, both ways: touching edges don't count. */
+function touching(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
 /** Whether no two cards of a scene overlap. */
 export function cardsApart(scene: Scene<LayoutCard, unknown, unknown>): boolean {
   const cards = scene.cards.map(boxOf);
@@ -28,13 +33,18 @@ export function cardsApart(scene: Scene<LayoutCard, unknown, unknown>): boolean 
 export function keepsRules(scene: Scene<LayoutCard, LayoutLine, unknown>): boolean {
   if (!cardsApart(scene)) return false;
   const cards = scene.cards.map(boxOf);
+  // A count is measured by its text, inside its padding, as it's drawn, and overlaps by any amount: its padded box may touch another's where their texts don't.
   const labels = scene.lines.flatMap((routed) =>
     LABELS.flatMap(([name]) => {
       const [at, size] = [routed[name], routed.line[name]];
-      return at && size ? [{ x: at.x, y: at.y, width: size.width, height: size.height }] : [];
+      if (!at || !size) return [];
+      const inset = "inset" in size ? size.inset : undefined;
+      if (!inset) return [{ box: { x: at.x, y: at.y, width: size.width, height: size.height }, count: false }];
+      return [{ box: { x: at.x + inset.x, y: at.y + inset.y, width: size.width - 2 * inset.x, height: size.height - 2 * inset.y }, count: true }];
     }),
   );
-  if (labels.some((label, i) => cards.some((card) => into(label, card)) || labels.some((other, j) => j > i && into(label, other)))) return false;
+  const meet = (a: (typeof labels)[number], b: Box, count = false) => (a.count || count ? touching(a.box, b) : into(a.box, b));
+  if (labels.some((label, i) => cards.some((card) => meet(label, card)) || labels.some((other, j) => j > i && meet(label, other.box, other.count)))) return false;
   const bodies = scene.cards.map(bodyOf);
   return scene.lines.every(({ line, points }) =>
     points.every((p, k) => {

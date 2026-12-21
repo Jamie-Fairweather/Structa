@@ -10,7 +10,7 @@
  * Packing keeps the hints by packing each card next to others as one block
  * with them, as it packs a card with its notes (see `notes.ts`): the cards
  * are first moved next to each other here (see `besideEachOther`), a gap
- * apart, the usual one or as wide as a label on a line between them needs,
+ * apart, the usual one or as wide as the labels on a line between them need,
  * and then never move apart. Making room moves each block as one too (see
  * `packing/room.ts`), and the compact layout keeps no picture that breaks a
  * hint (see `compact.ts`).
@@ -513,7 +513,7 @@ function nextToCheck({ cards, lines, areas }: Placed, slack?: number): (a: numbe
 /**
  * The most two cards next to each other may stand apart, gap and all, with
  * none of the cards SKILL.md lets widen their gap level with it (see
- * `farApart`), unless a label on a line between them needs more. It's what
+ * `farApart`), unless the labels on a line between them need more. It's what
  * the tests hold every picture to, a few times the usual gap between
  * cards: room for the marks and counts at a line's ends and a short label
  * between, but not for a row of other cards.
@@ -522,10 +522,10 @@ export const NEAR = 200;
 
 /**
  * The cards placed next to another that stand more than NEAR from it, or
- * than their gap (see `packing/gaps.ts`) when a label on a line between
- * them makes that more, with none of the cards SKILL.md lets widen the gap
- * level with it (see `wideners`): the picture breaks their hints. By their
- * place in the list.
+ * than their gap (see `packing/gaps.ts`) when the label or counts on a
+ * line between them make that more, with none of the cards SKILL.md lets
+ * widen the gap level with it (see `wideners`): the picture breaks their
+ * hints. By their place in the list.
  */
 export function farApart({ cards, lines }: Placed): number[] {
   if (!cards.some(({ card }) => card.nextTo !== undefined)) return [];
