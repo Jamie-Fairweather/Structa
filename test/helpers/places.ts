@@ -77,8 +77,8 @@ export const SIDES: readonly Side[] = ["above", "below", "left", "right"];
  * cards next to them, can need more. They may be further apart only for
  * cards that sit beside the gap, level with it along the axis the two are
  * next to each other on, for the notes about the two in it (see
- * `widening`), or as far as the label and counts on a line between them
- * need (see `labelRoom`), as SKILL.md allows.
+ * `widening`), or as far as the labels and counts on the lines between
+ * them need (see `labelRoom` and `stackedRoom`), as SKILL.md allows.
  */
 export const NEAR = 200;
 
@@ -158,7 +158,7 @@ export function allPlaceBreaches(doc: Document, input: Input, near = NEAR): stri
     if (typeof place !== "object" || place === null) return [];
     return Object.entries(place).flatMap(([side, of]) => {
       const axis = side === "above" || side === "below" ? "y" : "x";
-      const room = Math.max(near, labelRoom(doc, input, node.id, of as string, axis));
+      const room = Math.max(near, labelRoom(doc, input, node.id, of as string, axis)) + stackedRoom(doc, node.id, of as string, axis);
       return nextToBreaches(doc, node.id, side as Side, of as string, room, widening(input, node.id, of as string));
     });
   });
@@ -211,6 +211,26 @@ function labelRoom(doc: Document, input: Input, a: string, b: string, axis: "x" 
       return room;
     }),
   );
+}
+
+/**
+ * How much further apart than `labelRoom` allows two cards next to each
+ * other, `a` and `b`, may stand along `axis` for the labels of the other
+ * lines between them, as the layout allows it (see `stackedLabels` in the
+ * layout's `next-to.ts`): lines between the same two cards often run
+ * together, so their labels stand one after another along the trunk. Each
+ * label but the longest that way adds its length and a little room either
+ * side.
+ */
+function stackedRoom(doc: Document, a: string, b: string, axis: "x" | "y"): number {
+  const labels = new Map(pills(doc).map((pill) => [pill.line, pill.box]));
+  const lengths = lines(doc).flatMap((line) => {
+    const [from, to] = [line.getAttribute("data-from"), line.getAttribute("data-to")];
+    const pill = labels.get(line.getAttribute("data-id"));
+    if (!pill || from === to || !((from === a && to === b) || (from === b && to === a))) return [];
+    return [(axis === "x" ? pill.width : pill.height) + 2 * LABEL_MARGIN];
+  });
+  return lengths.reduce((sum, length) => sum + length, 0) - Math.max(0, ...lengths);
 }
 
 /** The box each text of `doc` is drawn in, with the fonts it embeds: none for a picture drawn without them. */

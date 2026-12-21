@@ -86,7 +86,7 @@ An error that means a bug in Structa rather than a problem with the input: `LAYO
 A promise every picture keeps: cards never overlap; no line runs through a card it doesn't join; no label overlaps a card or another label; no line runs through an area's name; no line ends on a tag or badge; every card sits inside its own area box and area boxes never overlap; and every line along the flow that closes no loop keeps the reading order.
 
 **ELK stage**:
-The first layout stage: the Eclipse Layout Kernel lays the diagram out, deciding which cards sit near which and in what order. Its picture is also the last fallback.
+The first layout stage: the Eclipse Layout Kernel lays the diagram out, deciding which cards sit near which and in what order. Its picture is also the last fallback, unless it breaks a hard rule: then the layout has a second go.
 
 **Packing**:
 The second layout stage: moving cards closer together, near the cards they're joined to, keeping the reading order and the placement hints.
@@ -97,7 +97,11 @@ The third layout stage: routing every line again round where packing put the car
 _Avoid_: routing (on its own), edge routing
 
 **Compact layout**:
-Packing and line drawing together, on top of the ELK stage. Its picture is kept only when it is no worse than ELK's.
+Packing and line drawing together, on top of the ELK stage. Its picture is kept only when it is no worse than ELK's, but on a second go it may be bigger.
+
+**Second go**:
+The layout run again in repair mode, when the first picture breaks a hard rule the layout can check, ELK fails, or a refused hint might be kept with repairs: ELK again without its compaction, loops and labels fitted round each other more carefully, and a picture bigger than ELK's allowed. Its picture is given only when it keeps those rules; otherwise the first go's result stands.
+_Avoid_: retry (the layout's later attempts at keeping the placement hints), fallback
 
 **Busy gap**:
 A gap between cards with more lines through it than fit comfortably, which line drawing may ask packing to widen.

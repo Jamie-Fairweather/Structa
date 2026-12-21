@@ -17,6 +17,8 @@ const engine = vi.hoisted(() => ({
   layeredThrows: 0,
   /** Thrown only for a layout that compacts the picture once it's done, as ELK may with links from a card to itself. */
   compactionFailure: undefined as Error | undefined,
+  /** Done only to the result of a layout that compacts the picture once it's done. */
+  compactedDamage: undefined as ((graph: ElkNode) => void) | undefined,
 }));
 
 /** ELK's option for compacting its layout once it's done. */
@@ -43,6 +45,7 @@ vi.mock("../src/layout/elk", async (importOriginal) => {
           }
           const result = await elk.layout(graph, args);
           engine.damage?.(result);
+          if ((args?.layoutOptions?.[POST_COMPACTION] ?? "NONE") !== "NONE") engine.compactedDamage?.(result);
           return result;
         },
       } as ELK;
@@ -56,6 +59,7 @@ afterEach(() => {
   engine.layeredFailure = undefined;
   engine.layeredThrows = 0;
   engine.compactionFailure = undefined;
+  engine.compactedDamage = undefined;
 });
 
 const compost = {
@@ -205,6 +209,16 @@ describe("render() when the layout engine misbehaves", () => {
 
       expect(error.code).toBe("LAYOUT_FAILED");
       expect(error.problems).toEqual([{ path: "edges[1]", message: 'the layout engine returned an unexpected label "s1"', hint }]);
+    });
+
+    it("fails with LAYOUT_FAILED, rather than laying out again, when ELK's compacted result is mangled", async () => {
+      // Only ELK failing gets a second go without its compaction: a mangled result is a bug to report, even where the second go would draw.
+      engine.compactedDamage = (g) => g.children!.splice(1, 1);
+
+      const error = await rejection(render(bin("aggregation")));
+
+      expect(error.code).toBe("LAYOUT_FAILED");
+      expect(error.problems).toEqual([{ path: "nodes[1]", message: "the layout engine dropped this card", hint }]);
     });
   });
 

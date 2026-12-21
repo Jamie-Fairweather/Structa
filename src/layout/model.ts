@@ -59,6 +59,9 @@ export interface LayoutCard {
    * nothing between them (see `next-to.ts`).
    */
   readonly nextTo?: NextTo;
+  /** The status badge and the area's tag on its top border, if it has them, from the box's top-left corner: no line may touch them (see `rules.ts`). */
+  readonly badge?: Box;
+  readonly tag?: Box;
 }
 
 /** Where a card is placed next to another: on `side` of card `of`, by its place in the list. */

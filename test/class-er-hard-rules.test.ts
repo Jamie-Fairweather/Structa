@@ -208,6 +208,27 @@ describe("two cards placed next to each other", () => {
     });
   });
 
+  it("are drawn, not refused, with the labels of several lines between them one after another", async () => {
+    const inherits = (more: object = {}) => ({ from: "order", to: "doc", kind: "inherits", fromLabel: "0..1", toLabel: "*", ...more });
+    const doc = await drawsKeepingAll({
+      type: "class",
+      direction: "down",
+      nodes: [
+        { id: "order", label: "Order", properties: [row("total: int", "private")], methods: [] },
+        {
+          id: "doc",
+          label: "Document",
+          properties: [],
+          methods: [row("print(): void"), row("sign(): void", "private"), row("send(a: int, b: string): void", "private")],
+          place: { above: "order" },
+        },
+      ],
+      edges: [inherits(), inherits({ label: "made by" }), inherits({ label: "keeps" })],
+    });
+    const [order, document] = ["order", "doc"].map((id) => outlineBox(cards(doc).find((card) => card.getAttribute("data-id") === id)!));
+    expect(order!.y - (document!.y + document!.height)).toBeGreaterThan(NEAR);
+  });
+
   it("may stand more than NEAR apart for a long label on the line between them", async () => {
     const doc = await drawsKeepingAll({
       type: "class",
