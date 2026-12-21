@@ -251,33 +251,33 @@
 </g>
 <g class="line" data-id="edges[1]" data-kind="relationship" data-from="loans" data-to="members" data-status="unchanged">
 <title>loans (zero-or-many) – members (one): borrowed by</title>
-<path d="M816 302.5 L1268 302.5 Q1276 302.5 1276 294.5 L1276 207 Q1276 199 1284 199 L1312 199" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M816 302.5 L1280 302.5 Q1288 302.5 1288 294.5 L1288 213 Q1288 205 1296 205 L1312 205" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
 <path d="M816 295.5 L828 302.5 L816 309.5" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <circle cx="837" cy="302.5" r="4" fill="#0d1117" stroke="#6e7681" stroke-width="1.5"/>
 </g>
 <g class="end" data-end="to" data-cardinality="one">
-<path d="M1306 206 L1306 192 M1301 206 L1301 192" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1306 210 L1306 200 M1301 210 L1301 200" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 </g>
 <g class="line" data-id="edges[2]" data-kind="relationship" data-from="notice-log" data-to="members" data-status="removed">
 <title>notice_log (zero-or-many) – members (one)</title>
 <g class="faded" opacity="0.5">
-<path d="M1240 199 L1312 199" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1240 193 L1312 193" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end" data-end="from" data-cardinality="zero-or-many">
-<path d="M1240 192 L1252 199 L1240 206" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
-<circle cx="1261" cy="199" r="4" fill="#0d1117" stroke="#f85149" stroke-width="1.5"/>
+<path d="M1240 186 L1252 193 L1240 200" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="1261" cy="193" r="4" fill="#0d1117" stroke="#f85149" stroke-width="1.5"/>
 </g>
 <g class="end" data-end="to" data-cardinality="one">
-<path d="M1306 206 L1306 192 M1301 206 L1301 192" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1306 198 L1306 188 M1301 198 L1301 188" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 </g>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[1]">
 <title>loans (zero-or-many) – members (one): borrowed by</title>
-<rect x="1015.5" y="292" width="89" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="1060" y="306.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">borrowed by</text>
+<rect x="1067.5" y="292.5" width="89" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="1112" y="306.87" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">borrowed by</text>
 </g>
 </g>
 <g class="legend">

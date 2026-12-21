@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="713" height="1426" viewBox="0 0 713 1426">
+<svg xmlns="http://www.w3.org/2000/svg" width="746" height="1340" viewBox="0 0 746 1340">
 <defs>
 <pattern id="structa-grid-dark" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#6e7681" fill-opacity="0.4"/></pattern>
 <filter id="structa-shadow-dark" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#010409" flood-opacity="0.5"/></filter>
 </defs>
-<rect width="713" height="1426" fill="#0d1117"/>
-<rect width="713" height="1426" fill="url(#structa-grid-dark)"/>
+<rect width="746" height="1340" fill="#0d1117"/>
+<rect width="746" height="1340" fill="url(#structa-grid-dark)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#e6edf3">Music school: a first violin lesson</text>
 </g>
@@ -14,215 +14,215 @@
 </g>
 <g class="area" data-area="pupil">
 <title>Pupil</title>
-<rect class="area-box" x="418.83" y="120" width="262" height="184" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="451.31" y="120" width="262" height="188" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="area" data-area="school">
 <title>Music school</title>
-<rect class="area-box" x="32" y="368" width="642.83" height="986" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="32" y="366" width="645" height="902" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="area" data-area="desk" data-parent="school">
 <title>Front desk</title>
-<rect class="area-box" x="440.83" y="408" width="218" height="184" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="440.83" y="398" width="218" height="192" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="area" data-area="room" data-parent="school">
 <title>Lesson room</title>
-<rect class="area-box" x="48" y="656" width="597" height="582" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="48" y="646" width="613" height="510" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="card" data-id="keen" data-kind="start" data-area="pupil">
 <title>Wants to learn the violin</title>
-<rect class="outline" x="447.83" y="152" width="204" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="549.83" y="179.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Wants to learn the violin</text>
+<rect class="outline" x="488.31" y="152" width="204" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="590.31" y="179.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Wants to learn the violin</text>
 </g>
 <g class="card" data-id="form" data-kind="io" data-area="pupil">
 <title>Send in the enrolment form</title>
-<path class="outline" d="M448.83 244 L664.83 244 L650.83 288 L434.83 288 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
-<text x="549.83" y="271.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Send in the enrolment form</text>
+<path class="outline" d="M481.31 248 L697.31 248 L683.31 292 L467.31 292 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
+<text x="582.31" y="275.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Send in the enrolment form</text>
 </g>
 <g class="card" data-id="measure" data-kind="step" data-area="desk">
 <title>Measure for a violin</title>
-<rect class="outline" x="466.83" y="440" width="166" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="549.83" y="467.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Measure for a violin</text>
+<rect class="outline" x="466.83" y="430" width="166" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="549.83" y="457.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Measure for a violin</text>
 </g>
 <g class="card" data-id="lend" data-kind="step" data-area="desk">
 <title>Lend one to take home</title>
-<rect class="outline" x="456.83" y="532" width="186" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="549.83" y="559.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Lend one to take home</text>
+<rect class="outline" x="456.83" y="530" width="186" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="549.83" y="557.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Lend one to take home</text>
 </g>
 <g class="card" data-id="tuned" data-kind="decision" data-area="room">
 <title>In tune?</title>
-<path class="outline" d="M549.83 688 L612.83 720 L549.83 752 L486.83 720 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
-<text x="549.83" y="725.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">In tune?</text>
+<path class="outline" d="M494.31 678 L557.31 710 L494.31 742 L431.31 710 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
+<text x="494.31" y="715.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">In tune?</text>
 </g>
 <g class="card" data-id="tune" data-kind="step" data-area="room">
 <title>Tune the strings</title>
-<rect class="outline" x="486" y="868" width="143" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="557.5" y="895.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Tune the strings</text>
+<rect class="outline" x="502" y="818" width="143" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="573.5" y="845.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Tune the strings</text>
 </g>
 <g class="card" data-id="scale" data-kind="subprocess" data-area="room">
 <title>Learn the first scale</title>
-<rect class="outline" x="264" y="868" width="182" height="44" rx="4" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<path class="marks" d="M274 868 L274 912 M436 868 L436 912" fill="none" stroke="#30363d" stroke-width="1"/>
-<text x="355" y="895.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Learn the first scale</text>
+<rect class="outline" x="264" y="818" width="182" height="44" rx="4" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<path class="marks" d="M274 818 L274 862 M436 818 L436 862" fill="none" stroke="#30363d" stroke-width="1"/>
+<text x="355" y="845.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Learn the first scale</text>
 </g>
 <g class="card" data-id="sounds" data-kind="decision" data-area="room">
 <title>Scale sounds right?</title>
-<path class="outline" d="M355 960 L456.5 1011 L355 1062 L253.5 1011 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
-<text x="355" y="1006.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Scale sounds</text>
-<text x="355" y="1026.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">right?</text>
+<path class="outline" d="M342.31 915 L443.81 966 L342.31 1017 L240.81 966 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
+<text x="342.31" y="961.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Scale sounds</text>
+<text x="342.31" y="981.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">right?</text>
 </g>
 <g class="card" data-id="piece" data-kind="step" data-area="room">
 <title>Play a short piece</title>
-<rect class="outline" x="78.33" y="1178" width="152" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="154.33" y="1205.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Play a short piece</text>
+<rect class="outline" x="153.5" y="1096" width="152" height="44" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="229.5" y="1123.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Play a short piece</text>
 </g>
 <g class="card" data-id="notes" data-kind="io" data-area="room">
 <title>Write down what to practise</title>
-<path class="outline" d="M284.33 1178 L507.33 1178 L493.33 1222 L270.33 1222 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
-<text x="388.83" y="1205.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Write down what to practise</text>
+<path class="outline" d="M373.81 1096 L596.81 1096 L582.81 1140 L359.81 1140 Z" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
+<text x="478.31" y="1123.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Write down what to practise</text>
 </g>
 <g class="card" data-id="home" data-kind="end" data-area="school">
 <title>Play it at home</title>
-<rect class="outline" x="84.33" y="1294" width="140" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="154.33" y="1321.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Play it at home</text>
+<rect class="outline" x="48.31" y="1208" width="140" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="118.31" y="1235.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Play it at home</text>
 </g>
 <g class="card" data-id="later" data-kind="end" data-area="school">
 <title>Practise the scale all week</title>
-<rect class="outline" x="279.33" y="1294" width="219" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<text x="388.83" y="1321.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Practise the scale all week</text>
+<rect class="outline" x="240.81" y="1208" width="219" height="44" rx="22" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<text x="350.31" y="1235.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Practise the scale all week</text>
 </g>
 <g class="card" data-id="tip" data-kind="note" data-area="room">
 <title>Start on the open strings</title>
-<path class="outline" d="M64 871 L240 871 L240 899 L230 909 L64 909 Z" fill="#0d1117" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
-<path class="marks" d="M230 909 L230 899 L240 899" fill="none" stroke="#30363d" stroke-width="1"/>
-<text x="152" y="894.73" font-family="Structa Inter, Inter, sans-serif" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">Start on the open strings</text>
+<path class="outline" d="M64 821 L240 821 L240 849 L230 859 L64 859 Z" fill="#0d1117" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)" stroke-linejoin="round"/>
+<path class="marks" d="M230 859 L230 849 L240 849" fill="none" stroke="#30363d" stroke-width="1"/>
+<text x="152" y="844.73" font-family="Structa Inter, Inter, sans-serif" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="middle">Start on the open strings</text>
 </g>
 <g class="connector" data-kind="note" data-from="tip" data-to="scale">
 <title>Start on the open strings (about Learn the first scale)</title>
-<path d="M240 890 L264 890" fill="none" stroke="#6e7681" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M240 838 L264 838" fill="none" stroke="#6e7681" stroke-width="1" stroke-dasharray="2 3"/>
 </g>
 <g class="line" data-id="edges[0]" data-kind="flow" data-from="keen" data-to="form">
 <title>Wants to learn the violin → Send in the enrolment form</title>
-<path d="M549.83 196 L549.83 235" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M549.83 244 L545.33 235 L554.33 235 Z" fill="#6e7681"/>
+<path d="M582.31 196 L582.31 239" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M582.31 248 L577.81 239 L586.81 239 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="flow" data-from="form" data-to="measure">
 <title>Send in the enrolment form → Measure for a violin</title>
-<path d="M549.83 288 L549.83 431" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M549.83 440 L545.33 431 L554.33 431 Z" fill="#6e7681"/>
+<path d="M582.31 292 L582.31 421" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M582.31 430 L577.81 421 L586.81 421 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="flow" data-from="measure" data-to="lend">
 <title>Measure for a violin → Lend one to take home</title>
-<path d="M549.83 484 L549.83 523" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M549.83 532 L545.33 523 L554.33 523 Z" fill="#6e7681"/>
+<path d="M550.31 474 L550.31 521" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M550.31 530 L545.81 521 L554.81 521 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="flow" data-from="lend" data-to="tuned">
 <title>Lend one to take home → In tune?</title>
-<path d="M549.83 576 L549.83 679" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M549.83 688 L545.33 679 L554.33 679 Z" fill="#6e7681"/>
+<path d="M494.31 574 L494.31 669" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M494.31 678 L489.81 669 L498.81 669 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="flow" data-from="tuned" data-to="scale">
 <title>In tune? → Learn the first scale: yes</title>
-<path d="M518.33 736 L518.33 768 Q518.33 776 510.33 776 L363 776 Q355 776 355 784 L355 859" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M355 868 L350.5 859 L359.5 859 Z" fill="#6e7681"/>
+<path d="M431.31 710 L414.31 710 Q406.31 710 406.31 718 L406.31 809" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M406.31 818 L401.81 809 L410.81 809 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="flow" data-from="tuned" data-to="tune">
 <title>In tune? → Tune the strings: no</title>
-<path d="M581.33 736 L581.33 859" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M581.33 868 L576.83 859 L585.83 859 Z" fill="#6e7681"/>
+<path d="M518.31 729.81 L518.31 809" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M518.31 818 L513.81 809 L522.81 809 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="flow" data-from="tune" data-to="tuned">
 <title>Tune the strings → In tune?</title>
-<path d="M533.67 868 L533.67 847.58 Q533.67 844 537.25 844 L537.25 844 Q540.83 844 540.83 840.42 L540.83 780.5 Q540.83 776 545.33 776 L545.33 776 Q549.83 776 549.83 771.5 L549.83 761" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M549.83 752 L554.33 761 L545.33 761 Z" fill="#6e7681"/>
+<path d="M582.31 818 L582.31 718 Q582.31 710 574.31 710 L566.31 710" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M557.31 710 L566.31 705.5 L566.31 714.5 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[7]" data-kind="flow" data-from="scale" data-to="sounds">
 <title>Learn the first scale → Scale sounds right?</title>
-<path d="M355 912 L355 951" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M355 960 L350.5 951 L359.5 951 Z" fill="#6e7681"/>
+<path d="M342.31 862 L342.31 906" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M342.31 915 L337.81 906 L346.81 906 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[8]" data-kind="flow" data-from="sounds" data-to="piece">
 <title>Scale sounds right? → Play a short piece: yes</title>
-<path d="M321.17 1045 L321.17 1078 Q321.17 1086 313.17 1086 L162.33 1086 Q154.33 1086 154.33 1094 L154.33 1169" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M154.33 1178 L149.83 1169 L158.83 1169 Z" fill="#6e7681"/>
+<path d="M240.81 966 L222.31 966 Q214.31 966 214.31 974 L214.31 1087" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M214.31 1096 L209.81 1087 L218.81 1087 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[9]" data-kind="flow" data-from="sounds" data-to="notes">
 <title>Scale sounds right? → Write down what to practise: no</title>
-<path d="M388.83 1045 L388.83 1169" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M388.83 1178 L384.33 1169 L393.33 1169 Z" fill="#6e7681"/>
+<path d="M443.81 966 L462.31 966 Q470.31 966 470.31 974 L470.31 1087" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M470.31 1096 L465.81 1087 L474.81 1087 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[10]" data-kind="flow" data-from="piece" data-to="home">
 <title>Play a short piece → Play it at home</title>
-<path d="M154.33 1222 L154.33 1285" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M154.33 1294 L149.83 1285 L158.83 1285 Z" fill="#6e7681"/>
+<path d="M214.31 1140 L214.31 1222 Q214.31 1230 206.31 1230 L197.31 1230" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M188.31 1230 L197.31 1225.5 L197.31 1234.5 Z" fill="#6e7681"/>
 </g>
 <g class="line" data-id="edges[11]" data-kind="flow" data-from="notes" data-to="later">
 <title>Write down what to practise → Practise the scale all week</title>
-<path d="M388.83 1222 L388.83 1285" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M388.83 1294 L384.33 1285 L393.33 1285 Z" fill="#6e7681"/>
+<path d="M398.31 1140 L398.31 1199" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M398.31 1208 L393.81 1199 L402.81 1199 Z" fill="#6e7681"/>
 </g>
 <g class="area-names">
 <g class="area-name" data-area="pupil">
-<rect x="431.83" y="128" width="34.86" height="16" fill="#161a20"/>
-<text x="434.83" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Pupil</text>
+<rect x="464.31" y="128" width="34.86" height="16" fill="#161a20"/>
+<text x="467.31" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Pupil</text>
 </g>
 <g class="area-name" data-area="school">
-<rect x="45" y="376" width="82.85" height="16" fill="#161a20"/>
-<text x="48" y="388.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Music school</text>
+<rect x="45" y="374" width="82.85" height="16" fill="#161a20"/>
+<text x="48" y="386.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Music school</text>
 </g>
 <g class="area-name" data-area="desk">
-<rect x="453.83" y="416" width="67.73" height="16" fill="#1e2329"/>
-<text x="456.83" y="428.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Front desk</text>
+<rect x="453.83" y="406" width="67.73" height="16" fill="#1e2329"/>
+<text x="456.83" y="418.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Front desk</text>
 </g>
 <g class="area-name" data-area="room">
-<rect x="61" y="664" width="80.92" height="16" fill="#1e2329"/>
-<text x="64" y="676.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Lesson room</text>
+<rect x="61" y="654" width="80.92" height="16" fill="#1e2329"/>
+<text x="64" y="666.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Lesson room</text>
 </g>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[4]">
 <title>In tune? → Learn the first scale: yes</title>
-<rect x="336.5" y="800" width="37" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="355" y="814.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">yes</text>
+<rect x="387.81" y="740" width="37" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="406.31" y="754.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">yes</text>
 </g>
 <g class="line-label" data-line="edges[5]">
 <title>In tune? → Tune the strings: no</title>
-<rect x="565.83" y="800" width="31" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="581.33" y="814.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">no</text>
+<rect x="502.81" y="770" width="31" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="518.31" y="784.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">no</text>
 </g>
 <g class="line-label" data-line="edges[8]">
 <title>Scale sounds right? → Play a short piece: yes</title>
-<rect x="135.83" y="1110" width="37" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="154.33" y="1124.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">yes</text>
+<rect x="195.81" y="1008" width="37" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="214.31" y="1022.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">yes</text>
 </g>
 <g class="line-label" data-line="edges[9]">
 <title>Scale sounds right? → Write down what to practise: no</title>
-<rect x="373.33" y="1110" width="31" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="388.83" y="1124.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">no</text>
+<rect x="454.81" y="1008" width="31" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="470.31" y="1022.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">no</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-area="pupil">
 <g class="tag" data-area="pupil">
-<rect x="32" y="1378" width="37" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="50.5" y="1389.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Pupil</text>
+<rect x="32" y="1292" width="37" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="50.5" y="1303.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Pupil</text>
 </g>
 </g>
 <g class="legend-item" data-area="school">
 <g class="tag" data-area="school">
-<rect x="89" y="1378" width="77" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="127.5" y="1389.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Music school</text>
+<rect x="89" y="1292" width="77" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="127.5" y="1303.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Music school</text>
 </g>
 </g>
 <g class="legend-item" data-area="desk">
 <g class="tag" data-area="desk">
-<rect x="186" y="1378" width="64" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="218" y="1389.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Front desk</text>
+<rect x="186" y="1292" width="64" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="218" y="1303.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Front desk</text>
 </g>
 </g>
 <g class="legend-item" data-area="room">
 <g class="tag" data-area="room">
-<rect x="270" y="1378" width="75" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="307.5" y="1389.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Lesson room</text>
+<rect x="270" y="1292" width="75" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="307.5" y="1303.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Lesson room</text>
 </g>
 </g>
 </g>

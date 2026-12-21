@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1052" height="2122" viewBox="0 0 1052 2122">
+<svg xmlns="http://www.w3.org/2000/svg" width="1465" height="909" viewBox="0 0 1465 909">
 <defs>
 <pattern id="structa-grid-dark" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#6e7681" fill-opacity="0.4"/></pattern>
 <filter id="structa-shadow-dark" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#010409" flood-opacity="0.5"/></filter>
 </defs>
-<rect width="1052" height="2122" fill="#0d1117"/>
-<rect width="1052" height="2122" fill="url(#structa-grid-dark)"/>
+<rect width="1465" height="909" fill="#0d1117"/>
+<rect width="1465" height="909" fill="url(#structa-grid-dark)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#e6edf3">Village bakery: ordering ahead online</text>
 </g>
@@ -14,385 +14,385 @@
 </g>
 <g class="area" data-area="shop">
 <title>Shop website</title>
-<rect class="area-box" x="72" y="120" width="557" height="717" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="528" y="120" width="392" height="542" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="area" data-area="bakehouse">
 <title>Bakehouse</title>
-<rect class="area-box" x="308" y="917" width="712" height="893" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="32" y="120" width="424" height="717" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="area" data-area="ovens" data-parent="bakehouse">
 <title>Ovens</title>
-<rect class="area-box" x="324" y="949" width="536" height="399" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="48" y="152" width="392" height="326" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="area" data-area="counter">
 <title>Shop counter</title>
-<rect class="area-box" x="32" y="1882" width="392" height="168" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
+<rect class="area-box" x="1041" y="316" width="392" height="150" rx="12" fill="#8b949e" fill-opacity="0.07" stroke="#30363d" stroke-width="1"/>
 </g>
 <g class="card" data-id="customer" data-kind="class" data-status="changed" data-area="shop">
 <title>Customer</title>
-<rect class="outline" x="88" y="160" width="360" height="120" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="88.75" y1="204" x2="447.25" y2="204" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="88.75" y1="216" x2="447.25" y2="216" stroke="#30363d" stroke-width="1"/>
-<text x="268" y="187.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Customer</text>
+<rect class="outline" x="544" y="160" width="360" height="120" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="544.75" y1="204" x2="903.25" y2="204" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="544.75" y1="216" x2="903.25" y2="216" stroke="#30363d" stroke-width="1"/>
+<text x="724" y="187.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Customer</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ orders(): WebOrder[]</title>
-<rect x="94" y="223" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="550" y="223" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="102" y="239.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="558" y="239.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="116.4" y="239.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">orders(): WebOrder[]</text>
+<text x="572.4" y="239.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">orders(): WebOrder[]</text>
 <g class="badge">
-<rect x="397" y="227" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="397" y="227" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="415.5" y="238.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="853" y="227" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="853" y="227" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="871.5" y="238.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="unchanged">
 <title>+ standingOrder(): Basket</title>
-<rect x="94" y="249" width="348" height="24" rx="4" fill="#6e7681" fill-opacity="0.12"/>
+<rect x="550" y="249" width="348" height="24" rx="4" fill="#6e7681" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="102" y="265.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="558" y="265.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="116.4" y="265.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">standingOrder(): Basket</text>
+<text x="572.4" y="265.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">standingOrder(): Basket</text>
 <g class="badge">
-<rect x="356" y="253" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="356" y="253" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="395" y="264.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="812" y="253" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="812" y="253" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="851" y="264.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="badge">
-<rect x="373" y="152" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="373" y="152" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="404.5" y="163.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="829" y="152" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="829" y="152" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="860.5" y="163.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="order" data-kind="class" data-status="new" data-area="shop">
 <title>WebOrder</title>
-<rect class="outline" x="88" y="484" width="360" height="108" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="88.75" y1="528" x2="447.25" y2="528" stroke="#30363d" stroke-width="1"/>
-<text x="268" y="511.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">WebOrder</text>
+<rect class="outline" x="544" y="370" width="360" height="108" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="544.75" y1="414" x2="903.25" y2="414" stroke="#30363d" stroke-width="1"/>
+<text x="724" y="397.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">WebOrder</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="new">
 <title>+ collectOn: Date</title>
-<rect x="94" y="535" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="550" y="421" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="102" y="551.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="558" y="437.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="116.4" y="551.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">collectOn: Date</text>
+<text x="572.4" y="437.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">collectOn: Date</text>
 <g class="badge">
-<rect x="397" y="539" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="397" y="539" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="415.5" y="550.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="853" y="425" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="853" y="425" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="871.5" y="436.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property" data-status="new">
 <title>+ collected: bool</title>
-<rect x="94" y="561" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="550" y="447" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="102" y="577.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="558" y="463.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="116.4" y="577.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">collected: bool</text>
+<text x="572.4" y="463.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">collected: bool</text>
 <g class="badge">
-<rect x="397" y="565" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="397" y="565" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="415.5" y="576.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="853" y="451" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="853" y="451" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="871.5" y="462.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="399" y="476" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="399" y="476" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="417.5" y="487.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="855" y="362" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="855" y="362" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="873.5" y="373.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="line" data-kind="class" data-status="new" data-area="shop">
 <title>OrderLine</title>
-<rect class="outline" x="253" y="721" width="360" height="82" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="253.75" y1="765" x2="612.25" y2="765" stroke="#30363d" stroke-width="1"/>
-<text x="433" y="748.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">OrderLine</text>
+<rect class="outline" x="544" y="564" width="360" height="82" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="544.75" y1="608" x2="903.25" y2="608" stroke="#30363d" stroke-width="1"/>
+<text x="724" y="591.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">OrderLine</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="new">
 <title>+ quantity: int</title>
-<rect x="259" y="772" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="550" y="615" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="267" y="788.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="558" y="631.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="281.4" y="788.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">quantity: int</text>
+<text x="572.4" y="631.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">quantity: int</text>
 <g class="badge">
-<rect x="562" y="776" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="562" y="776" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="580.5" y="787.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="853" y="619" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="853" y="619" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="871.5" y="630.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="564" y="713" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="564" y="713" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="582.5" y="724.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="855" y="556" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="855" y="556" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="873.5" y="567.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="loaf" data-kind="class" data-area="bakehouse">
 <title>«abstract» Loaf</title>
-<rect class="outline" x="644" y="1542" width="360" height="98" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="644.5" y1="1602" x2="1003.5" y2="1602" stroke="#30363d" stroke-width="1"/>
-<text x="824" y="1566.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«abstract»</text>
-<text x="824" y="1585.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" font-style="italic" fill="#e6edf3" text-anchor="middle">Loaf</text>
+<rect class="outline" x="80" y="577" width="360" height="98" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="80.5" y1="637" x2="439.5" y2="637" stroke="#30363d" stroke-width="1"/>
+<text x="260" y="601.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">«abstract»</text>
+<text x="260" y="620.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" font-style="italic" fill="#e6edf3" text-anchor="middle">Loaf</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ weight: Grams</title>
 <g class="symbol">
-<text x="658" y="1625.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="94" y="660.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="672.4" y="1625.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">weight: Grams</text>
+<text x="108.4" y="660.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">weight: Grams</text>
 </g>
 </g>
 <g class="card" data-id="sourdough" data-kind="class" data-area="bakehouse">
 <title>Sourdough</title>
-<rect class="outline" x="644" y="1712" width="360" height="82" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="644.5" y1="1756" x2="1003.5" y2="1756" stroke="#30363d" stroke-width="1"/>
-<text x="824" y="1739.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Sourdough</text>
+<rect class="outline" x="80" y="739" width="360" height="82" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="80.5" y1="783" x2="439.5" y2="783" stroke="#30363d" stroke-width="1"/>
+<text x="260" y="766.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Sourdough</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ proofHours: int</title>
 <g class="symbol">
-<text x="658" y="1779.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="94" y="806.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="672.4" y="1779.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">proofHours: int</text>
+<text x="108.4" y="806.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">proofHours: int</text>
 </g>
 </g>
 <g class="card" data-id="batch" data-kind="class" data-status="changed" data-area="ovens">
 <title>BakeBatch</title>
-<rect class="outline" x="484" y="989" width="360" height="120" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="484.75" y1="1033" x2="843.25" y2="1033" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="484.75" y1="1045" x2="843.25" y2="1045" stroke="#30363d" stroke-width="1"/>
-<text x="664" y="1016.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">BakeBatch</text>
+<rect class="outline" x="64" y="342" width="360" height="120" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="64.75" y1="386" x2="423.25" y2="386" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="64.75" y1="398" x2="423.25" y2="398" stroke="#30363d" stroke-width="1"/>
+<text x="244" y="369.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">BakeBatch</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ plan(orders: WebOrder[]): void</title>
-<rect x="490" y="1052" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="70" y="405" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="498" y="1068.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="78" y="421.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="512.4" y="1068.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">plan(orders: WebOrder[]): void</text>
+<text x="92.4" y="421.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">plan(orders: WebOrder[]): void</text>
 <g class="badge">
-<rect x="793" y="1056" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="793" y="1056" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="811.5" y="1067.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="373" y="409" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="373" y="409" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="391.5" y="420.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="removed">
 <title>+ plan(day: Weekday): void</title>
 <g class="faded" opacity="0.5">
-<rect x="490" y="1078" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
+<rect x="70" y="431" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="498" y="1094.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="78" y="447.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="512.4" y="1094.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">plan(day: Weekday): void</text>
-<line class="strike" x1="512.4" y1="1090.72" x2="685.2" y2="1090.72" stroke="#e6edf3" stroke-width="1.25"/>
-</g>
-<g class="badge">
-<rect x="767" y="1082" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="767" y="1082" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="798.5" y="1093.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
-</g>
+<text x="92.4" y="447.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">plan(day: Weekday): void</text>
+<line class="strike" x1="92.4" y1="443.72" x2="265.2" y2="443.72" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="769" y="981" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="769" y="981" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="800.5" y="992.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="347" y="435" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="347" y="435" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="378.5" y="446.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+</g>
+</g>
+<g class="badge">
+<rect x="349" y="334" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="349" y="334" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="380.5" y="345.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="oven" data-kind="class" data-area="ovens">
 <title>Oven</title>
-<rect class="outline" x="340" y="1250" width="360" height="82" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="340.5" y1="1294" x2="699.5" y2="1294" stroke="#30363d" stroke-width="1"/>
-<text x="520" y="1277.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Oven</text>
+<rect class="outline" x="64" y="192" width="360" height="82" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="64.5" y1="236" x2="423.5" y2="236" stroke="#30363d" stroke-width="1"/>
+<text x="244" y="219.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Oven</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ trays: int</title>
 <g class="symbol">
-<text x="354" y="1317.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="78" y="259.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="368.4" y="1317.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">trays: int</text>
+<text x="92.4" y="259.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">trays: int</text>
 </g>
 </g>
 <g class="card" data-id="shelf" data-kind="class" data-status="new" data-area="counter">
 <title>PickupShelf</title>
-<rect class="outline" x="48" y="1940" width="360" height="94" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="48.75" y1="1984" x2="407.25" y2="1984" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="48.75" y1="1996" x2="407.25" y2="1996" stroke="#30363d" stroke-width="1"/>
-<text x="228" y="1967.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">PickupShelf</text>
+<rect class="outline" x="1057" y="356" width="360" height="94" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="1057.75" y1="400" x2="1416.25" y2="400" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="1057.75" y1="412" x2="1416.25" y2="412" stroke="#30363d" stroke-width="1"/>
+<text x="1237" y="383.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">PickupShelf</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ ordersFor(day: Date): WebOrder[]</title>
-<rect x="54" y="2003" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="1063" y="419" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="62" y="2019.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="1071" y="435.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="76.4" y="2019.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">ordersFor(day: Date): WebOrder[]</text>
+<text x="1085.4" y="435.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">ordersFor(day: Date): WebOrder[]</text>
 <g class="badge">
-<rect x="357" y="2007" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="357" y="2007" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="375.5" y="2018.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="1366" y="423" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="1366" y="423" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="1384.5" y="434.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="359" y="1932" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="359" y="1932" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="377.5" y="1943.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="1368" y="348" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="1368" y="348" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="1386.5" y="359.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="customer" data-to="order" data-status="new">
 <title>Customer (1) → WebOrder (0..*): places</title>
-<path d="M268 280 L268 484" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M263.5 475 L268 484 L272.5 475" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M724 280 L724 370" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M719.5 361 L724 370 L728.5 361" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="275.5" y="294" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
+<text x="716.5" y="294" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="282.5" y="458" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
+<text x="738.5" y="344" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[1]" data-kind="composition" data-from="order" data-to="line" data-status="new">
 <title>WebOrder (1) owns OrderLine (1..*)</title>
-<path d="M308 610 L308 647 Q308 655 316 655 L425 655 Q433 655 433 663 L433 721" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M308 592 L313 601 L308 610 L303 601 Z" fill="#3fb950" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M724 496 L724 564" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M724 478 L729 487 L724 496 L719 487 Z" fill="#3fb950" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="315.5" y="627" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
+<text x="716.5" y="513" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="446.5" y="707" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1..*</text>
+<text x="737.5" y="550" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[2]" data-kind="association" data-from="line" data-to="loaf" data-status="new">
 <title>OrderLine (0..*) → Loaf (1)</title>
-<path d="M433 803 L433 861 Q433 869 441 869 L876 869 Q884 869 884 877 L884 1542" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M879.5 1533 L884 1542 L888.5 1533" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M544 620 L440 620" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M449 615.5 L440 620 L449 624.5" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="447.5" y="817" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
+<text x="530.5" y="613" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="891.5" y="1516" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
+<text x="458.5" y="635" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
 </g>
 </g>
 <g class="line" data-id="edges[3]" data-kind="association" data-from="order" data-to="shelf" data-status="new">
 <title>WebOrder (0..*) – PickupShelf (0..1): waits on</title>
-<path d="M228 592 L228 1940" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M904 412 L1057 412" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="242.5" y="606" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
+<text x="917.5" y="427" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="242" y="1926" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..1</text>
+<text x="1044" y="405" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..1</text>
 </g>
 </g>
 <g class="line" data-id="edges[4]" data-kind="inherits" data-from="sourdough" data-to="loaf">
 <title>Sourdough inherits from Loaf</title>
-<path d="M824 1712 L824 1654" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M824 1640 L831 1654 L817 1654 Z" fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M260 739 L260 689" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M260 675 L267 689 L253 689 Z" fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="aggregation" data-from="batch" data-to="loaf">
 <title>BakeBatch (0..1) has Loaf (1..*): bakes</title>
-<path d="M724 1127 L724 1456 Q724 1464 732 1464 L756 1464 Q764 1464 764 1472 L764 1542" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M724 1109 L729 1118 L724 1127 L719 1118 Z" fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M260 480 L260 577" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M260 462 L265 471 L260 480 L255 471 Z" fill="#161b22" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="738" y="1144" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..1</text>
+<text x="246" y="497" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="777.5" y="1528" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1..*</text>
+<text x="273.5" y="563" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[6]" data-kind="association" data-from="batch" data-to="oven">
 <title>BakeBatch (0..*) → Oven (1)</title>
-<path d="M604 1109 L604 1164 Q604 1172 596 1172 L528 1172 Q520 1172 520 1180 L520 1250" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M515.5 1241 L520 1250 L524.5 1241" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M244 342 L244 274" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M248.5 283 L244 274 L239.5 283" fill="none" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="618.5" y="1123" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
+<text x="258.5" y="328" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">0..*</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="527.5" y="1224" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
+<text x="236.5" y="300" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#e6edf3" text-anchor="middle">1</text>
 </g>
 </g>
 <g class="area-names">
 <g class="area-name" data-area="shop">
-<rect x="85" y="128" width="84.69" height="16" fill="#161a20"/>
-<text x="88" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Shop website</text>
+<rect x="541" y="128" width="84.69" height="16" fill="#161a20"/>
+<text x="544" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Shop website</text>
 </g>
 <g class="area-name" data-area="bakehouse">
-<rect x="321" y="925" width="70.42" height="16" fill="#161a20"/>
-<text x="324" y="937.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Bakehouse</text>
+<rect x="45" y="128" width="70.42" height="16" fill="#161a20"/>
+<text x="48" y="140.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Bakehouse</text>
 </g>
 <g class="area-name" data-area="ovens">
-<rect x="337" y="957" width="43.29" height="16" fill="#1e2329"/>
-<text x="340" y="969.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Ovens</text>
+<rect x="61" y="160" width="43.29" height="16" fill="#1e2329"/>
+<text x="64" y="172.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Ovens</text>
 </g>
 <g class="area-name" data-area="counter">
-<rect x="45" y="1890" width="84.05" height="16" fill="#161a20"/>
-<text x="48" y="1902.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Shop counter</text>
+<rect x="1054" y="324" width="84.05" height="16" fill="#161a20"/>
+<text x="1057" y="336.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="600" fill="#8b949e">Shop counter</text>
 </g>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Customer (1) → WebOrder (0..*): places</title>
-<rect x="241" y="362" width="54" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="268" y="376.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">places</text>
+<rect x="697" y="306" width="54" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="724" y="320.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">places</text>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>WebOrder (0..*) – PickupShelf (0..1): waits on</title>
-<rect x="196" y="917" width="64" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="228" y="931.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">waits on</text>
+<rect x="948.5" y="402" width="64" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="980.5" y="416.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">waits on</text>
 </g>
 <g class="line-label" data-line="edges[5]">
 <title>BakeBatch (0..1) has Loaf (1..*): bakes</title>
-<rect x="698" y="1420" width="51" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
-<text x="723.5" y="1434.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">bakes</text>
+<rect x="234.5" y="505.5" width="51" height="20" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1"/>
+<text x="260" y="519.87" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">bakes</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="2082" x2="52" y2="2082" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="869" x2="52" y2="869" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="2074" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="58" y="2074" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="76.5" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="58" y="861" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="58" y="861" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="76.5" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="legend-item" data-status="changed">
-<line class="swatch" x1="115" y1="2082" x2="135" y2="2082" stroke="#d29922" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="115" y1="869" x2="135" y2="869" stroke="#d29922" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="141" y="2074" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="141" y="2074" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="172.5" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="141" y="861" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="141" y="861" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="172.5" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-status="removed">
-<line class="swatch" x1="224" y1="2082" x2="244" y2="2082" stroke="#f85149" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="224" y1="869" x2="244" y2="869" stroke="#f85149" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="250" y="2074" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="250" y="2074" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="281.5" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="250" y="861" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="250" y="861" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="281.5" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="legend-item" data-status="unchanged">
-<line class="swatch" x1="333" y1="2082" x2="353" y2="2082" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="333" y1="869" x2="353" y2="869" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="359" y="2074" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="359" y="2074" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="398" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="359" y="861" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="359" y="861" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="398" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-area="shop">
 <g class="tag" data-area="shop">
-<rect x="457" y="2074" width="78" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="496" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Shop website</text>
+<rect x="457" y="861" width="78" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="496" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Shop website</text>
 </g>
 </g>
 <g class="legend-item" data-area="bakehouse">
 <g class="tag" data-area="bakehouse">
-<rect x="555" y="2074" width="66" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="588" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Bakehouse</text>
+<rect x="555" y="861" width="66" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="588" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Bakehouse</text>
 </g>
 </g>
 <g class="legend-item" data-area="ovens">
 <g class="tag" data-area="ovens">
-<rect x="641" y="2074" width="44" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="663" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Ovens</text>
+<rect x="641" y="861" width="44" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="663" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Ovens</text>
 </g>
 </g>
 <g class="legend-item" data-area="counter">
 <g class="tag" data-area="counter">
-<rect x="705" y="2074" width="78" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
-<text x="744" y="2085.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Shop counter</text>
+<rect x="705" y="861" width="78" height="16" rx="4" fill="#21262d" stroke="#3d444d" stroke-width="1"/>
+<text x="744" y="872.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="600" fill="#8b949e" text-anchor="middle">Shop counter</text>
 </g>
 </g>
 </g>

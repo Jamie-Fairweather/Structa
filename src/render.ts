@@ -1,7 +1,7 @@
 import { parseDiagram, type DiagramType } from "./diagrams";
 import { StructaError, type Problem } from "./errors";
-import { fieldPath, parseTheme, type DiagramEdge, type DiagramModel, type DiagramNode } from "./input";
-import { layout } from "./layout";
+import { fieldPath, parseTheme, SIDES, type DiagramEdge, type DiagramModel, type DiagramNode, type Place } from "./input";
+import { layout, type NextTo } from "./layout";
 import { paint, type Drawing } from "./painter";
 import { DEFAULT_SCALE, rasterise, SCALES, type Scale } from "./raster";
 import { buildAreaBoxes, buildCards, buildConnector, buildHeader, buildLegend, linePorts } from "./shapes";
@@ -38,7 +38,11 @@ export async function render<F extends Format = "svg">(
   const { formats, theme: chosen, embedFonts, scale } = readOptions(options);
   const parsed = parseDiagram(input);
   if (!parsed.ok) throw new StructaError("INVALID_INPUT", parsed.problems);
-  const { drawing, theme } = await parsed.use((diagram, type) => draw(diagram, type, chosen));
+  const { drawing, theme } = await parsed.use((diagram, type) => draw(diagram, type, chosen)).catch((error: unknown) => {
+    // Hints the stricter rules refuse may not fit: should the layout fail on them, or refuse a hint it found no room for (its only INVALID_INPUT), that refusal is the answer.
+    const refused = error instanceof StructaError && (error.code === "LAYOUT_FAILED" || error.code === "INVALID_INPUT") ? parsed.strictProblems() : [];
+    throw refused.length > 0 ? new StructaError("INVALID_INPUT", refused) : error;
+  });
 
   const result: Partial<Outputs> = {};
   if (formats.includes("svg")) result.svg = paint(drawing, theme, { embedFonts });
@@ -80,6 +84,7 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
     ...card,
     path: `nodes[${i}]`,
     note: card.kind === "note",
+    ...placeOf(nodes[i]!.place, index),
   }));
   // Lines whose ends attach at fixed points, as a relationship's do at its tables' columns and headers, get their ports.
   const lines = unplaced.map((line) => {
@@ -91,8 +96,11 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
   const areas = diagram.groupAreas
     ? buildAreaBoxes(diagram.areas, theme.sizes).map((box) => ({ ...box, path: `areas[${areaIndex.get(box.id)}]` }))
     : [];
-  const scene = await layout({ cards, lines: [...connectors, ...lines], areas }, type.profile, diagram.direction);
   const header = buildHeader(diagram.title, diagram.description, theme.sizes);
+  // The picture's padding all round and its title above the scene, so the layout can judge the whole picture's shape.
+  const { canvasPadding: pad, sectionGap } = theme.sizes;
+  const frame = { width: 2 * pad, height: 2 * pad + (header ? header.height + sectionGap : 0), least: header?.width ?? 0 };
+  const scene = await layout({ cards, lines: [...connectors, ...lines], areas }, type.profile, diagram.direction, frame);
   // Every card's status, its rows' (taken from the card included) and every line's.
   const statuses = [...cards.flatMap((card) => [card.status, ...card.rows.map((row) => row.status)]), ...lines.map((line) => line.status)];
   // The areas named in the drawing: each box names its area, and each tag only its card's own.
@@ -102,6 +110,19 @@ async function draw<N extends DiagramNode, E extends DiagramEdge>(
   const legendWidth = Math.max(scene.width, theme.sizes.header.maxWidth);
   const legend = diagram.legend ? buildLegend(statuses, named, legendWidth, theme.sizes) : undefined;
   return { drawing: { scene, header, legend }, theme };
+}
+
+/**
+ * A node's place, as layout takes it: the edge it's placed at, or the card
+ * it's placed next to, by that card's place in the list of nodes, `index`
+ * giving each id's. Validation made sure an object names exactly one side,
+ * and a node that's there.
+ */
+function placeOf(place: DiagramNode["place"], index: ReadonlyMap<string, number>): { place?: Place; nextTo?: NextTo } {
+  if (place === undefined) return {};
+  if (typeof place === "string") return { place };
+  const side = SIDES.find((s) => place[s] !== undefined)!;
+  return { nextTo: { side, of: index.get(place[side]!)! } };
 }
 
 interface CheckedOptions {

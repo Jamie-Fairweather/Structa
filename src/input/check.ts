@@ -113,6 +113,11 @@ export function check<D extends ObjectDef>(def: D, input: unknown): Result<Check
             : `${show(value)} is not a valid ${field?.name ?? "value"}`;
         return report(path, message, `use ${orList(def.values)}`);
       }
+      case "either": {
+        if (isObject(value)) return walkObject(def.object, value, path);
+        if (typeof value === "string" && def.word.values.includes(value)) return value;
+        return report(path, `${show(value)} is not a valid ${field?.name ?? "value"}`, `use ${orList(def.word.values)}, ${def.hint}`);
+      }
       case "boolean":
         if (typeof value === "boolean") return value;
         return report(path, `${show(value)} is not true or false`, "write true or false, without quotes");
@@ -176,6 +181,12 @@ export function check<D extends ObjectDef>(def: D, input: unknown): Result<Check
         const target = field.def.kind === "list" ? targetOf(field.def) : undefined;
         if (target) listed.add(target);
       }
+    }
+    if (def.exactlyOne) {
+      const names = def.fields.map((f) => f.name);
+      const present = names.filter((name) => given(name) !== undefined);
+      if (present.length === 0) report(path, `must have one of ${orList(names)}`, `give just one, such as {${JSON.stringify(names[0])}: ${placeholder(def.fields[0]!.def)}}`);
+      else if (present.length > 1) report(path, `has ${andList(present)}, but can have only one of them`, "keep just one");
     }
     for (const rule of def.rules ?? []) {
       for (const problem of rule(result, value, path)) report(problem.path, problem.message, problem.hint);
@@ -290,6 +301,17 @@ function missingHint(field: Field): string {
 function orList(values: readonly string[]): string {
   const quoted = values.map((v) => JSON.stringify(v));
   return quoted.length <= 1 ? quoted.join("") : `${quoted.slice(0, -1).join(", ")} or ${quoted.at(-1)}`;
+}
+
+/** `"a"`, `"a" and "b"`, `"a", "b" and "c"`. */
+function andList(values: readonly string[]): string {
+  const quoted = values.map((v) => JSON.stringify(v));
+  return quoted.length <= 1 ? quoted.join("") : `${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}`;
+}
+
+/** What a field's value looks like in a hint: `"<id>"` for a reference, `...` for anything else. */
+function placeholder(def: Def): string {
+  return def.kind === "ref" ? '"<id>"' : "...";
 }
 
 /** A short, readable form of any input value for a message. */

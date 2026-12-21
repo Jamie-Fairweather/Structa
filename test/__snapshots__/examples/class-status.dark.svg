@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="892" height="1050" viewBox="0 0 892 1050">
+<svg xmlns="http://www.w3.org/2000/svg" width="903" height="796" viewBox="0 0 903 796">
 <defs>
 <pattern id="structa-grid-dark" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#6e7681" fill-opacity="0.4"/></pattern>
 <filter id="structa-shadow-dark" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#010409" flood-opacity="0.5"/></filter>
 </defs>
-<rect width="892" height="1050" fill="#0d1117"/>
-<rect width="892" height="1050" fill="url(#structa-grid-dark)"/>
+<rect width="903" height="796" fill="#0d1117"/>
+<rect width="903" height="796" fill="url(#structa-grid-dark)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#e6edf3">Seed library: loans with due dates</text>
 </g>
@@ -14,350 +14,350 @@
 </g>
 <g class="card" data-id="member" data-kind="class" data-status="changed">
 <title>Member</title>
-<rect class="outline" x="92" y="128" width="360" height="314" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="92.75" y1="172" x2="451.25" y2="172" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="92.75" y1="262" x2="451.25" y2="262" stroke="#30363d" stroke-width="1"/>
-<text x="272" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Member</text>
+<rect class="outline" x="32" y="128" width="360" height="314" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="32.75" y1="172" x2="391.25" y2="172" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="32.75" y1="262" x2="391.25" y2="262" stroke="#30363d" stroke-width="1"/>
+<text x="212" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Member</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="unchanged">
 <title>+ name: string</title>
-<rect x="98" y="179" width="348" height="24" rx="4" fill="#6e7681" fill-opacity="0.12"/>
+<rect x="38" y="179" width="348" height="24" rx="4" fill="#6e7681" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="106" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="120.4" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">name: string</text>
+<text x="60.4" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">name: string</text>
 <g class="badge">
-<rect x="360" y="183" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="360" y="183" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="399" y="194.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="300" y="183" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="300" y="183" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="339" y="194.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property" data-status="new">
 <title>+ email: string</title>
-<rect x="98" y="205" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="38" y="205" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="106" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="120.4" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">email: string</text>
+<text x="60.4" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">email: string</text>
 <g class="badge">
-<rect x="401" y="209" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="401" y="209" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="419.5" y="220.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="341" y="209" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="341" y="209" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="359.5" y="220.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="card-number" data-kind="property" data-status="removed">
 <title>- cardNumber: string</title>
 <g class="faded" opacity="0.5">
-<rect x="98" y="231" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
+<rect x="38" y="231" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="106" y="247.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="46" y="247.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="120.4" y="247.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">cardNumber: string</text>
-<line class="strike" x1="120.4" y1="243.72" x2="250" y2="243.72" stroke="#e6edf3" stroke-width="1.25"/>
+<text x="60.4" y="247.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">cardNumber: string</text>
+<line class="strike" x1="60.4" y1="243.72" x2="190" y2="243.72" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="375" y="235" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="375" y="235" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="406.5" y="246.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="315" y="235" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="315" y="235" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="346.5" y="246.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="row" data-id="borrow" data-kind="method" data-status="changed">
 <title>+ borrow(packet: SeedPacket, dueOn: Date): Loan</title>
-<rect x="98" y="269" width="348" height="78" rx="4" fill="#d29922" fill-opacity="0.12"/>
+<rect x="38" y="269" width="348" height="78" rx="4" fill="#d29922" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="106" y="285.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="285.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="120.4" y="285.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">borrow(</text>
-<text x="134.8" y="303.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">packet: SeedPacket,</text>
-<text x="134.8" y="321.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">dueOn: Date</text>
-<text x="120.4" y="339.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): Loan</text>
+<text x="60.4" y="285.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">borrow(</text>
+<text x="74.8" y="303.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">packet: SeedPacket,</text>
+<text x="74.8" y="321.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">dueOn: Date</text>
+<text x="60.4" y="339.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): Loan</text>
 <g class="badge">
-<rect x="375" y="273" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="375" y="273" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="406.5" y="284.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="315" y="273" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="315" y="273" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="346.5" y="284.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method">
 <title>+ loans(): Loan[]</title>
 <g class="symbol">
-<text x="106" y="365.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="365.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="120.4" y="365.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">loans(): Loan[]</text>
+<text x="60.4" y="365.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">loans(): Loan[]</text>
 </g>
 <g class="row" data-id="methods[2]" data-kind="method" data-status="removed">
 <title>- stampCard(packet: SeedPacket): void</title>
 <g class="faded" opacity="0.5">
-<rect x="98" y="375" width="348" height="60" rx="4" fill="#f85149" fill-opacity="0.12"/>
+<rect x="38" y="375" width="348" height="60" rx="4" fill="#f85149" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="106" y="391.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="46" y="391.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="120.4" y="391.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">stampCard(</text>
-<line class="strike" x1="120.4" y1="387.72" x2="192.4" y2="387.72" stroke="#e6edf3" stroke-width="1.25"/>
-<text x="134.8" y="409.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">packet: SeedPacket</text>
-<line class="strike" x1="134.8" y1="405.72" x2="264.4" y2="405.72" stroke="#e6edf3" stroke-width="1.25"/>
-<text x="120.4" y="427.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): void</text>
-<line class="strike" x1="120.4" y1="423.72" x2="170.8" y2="423.72" stroke="#e6edf3" stroke-width="1.25"/>
-</g>
-<g class="badge">
-<rect x="375" y="379" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="375" y="379" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="406.5" y="390.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
-</g>
+<text x="60.4" y="391.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">stampCard(</text>
+<line class="strike" x1="60.4" y1="387.72" x2="132.4" y2="387.72" stroke="#e6edf3" stroke-width="1.25"/>
+<text x="74.8" y="409.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">packet: SeedPacket</text>
+<line class="strike" x1="74.8" y1="405.72" x2="204.4" y2="405.72" stroke="#e6edf3" stroke-width="1.25"/>
+<text x="60.4" y="427.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">): void</text>
+<line class="strike" x1="60.4" y1="423.72" x2="110.8" y2="423.72" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="377" y="120" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="377" y="120" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="408.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="315" y="379" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="315" y="379" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="346.5" y="390.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+</g>
+</g>
+<g class="badge">
+<rect x="317" y="120" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="317" y="120" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="348.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="loan" data-kind="class" data-status="new">
 <title>Loan: One packet lent to one member until a due date.</title>
-<rect class="outline" x="440" y="582" width="360" height="190" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="440.75" y1="644" x2="799.25" y2="644" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="440.75" y1="708" x2="799.25" y2="708" stroke="#30363d" stroke-width="1"/>
-<text x="620" y="609.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Loan</text>
-<text x="620" y="628.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">One packet lent to one member until a due date.</text>
+<rect class="outline" x="511" y="330" width="360" height="190" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="511.75" y1="392" x2="870.25" y2="392" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="511.75" y1="456" x2="870.25" y2="456" stroke="#30363d" stroke-width="1"/>
+<text x="691" y="357.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">Loan</text>
+<text x="691" y="376.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">One packet lent to one member until a due date.</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="new">
 <title>+ startedOn: Date</title>
-<rect x="446" y="651" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="517" y="399" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="454" y="667.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="525" y="415.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="468.4" y="667.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">startedOn: Date</text>
+<text x="539.4" y="415.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">startedOn: Date</text>
 <g class="badge">
-<rect x="749" y="655" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="749" y="655" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="767.5" y="666.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="820" y="403" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="820" y="403" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="838.5" y="414.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property" data-status="new">
 <title>+ dueOn: Date</title>
-<rect x="446" y="677" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="517" y="425" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="454" y="693.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="525" y="441.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="468.4" y="693.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">dueOn: Date</text>
+<text x="539.4" y="441.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">dueOn: Date</text>
 <g class="badge">
-<rect x="749" y="681" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="749" y="681" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="767.5" y="692.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="820" y="429" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="820" y="429" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="838.5" y="440.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ isOverdue(today: Date): bool</title>
-<rect x="446" y="715" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="517" y="463" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="454" y="731.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="525" y="479.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="468.4" y="731.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">isOverdue(today: Date): bool</text>
+<text x="539.4" y="479.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">isOverdue(today: Date): bool</text>
 <g class="badge">
-<rect x="749" y="719" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="749" y="719" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="767.5" y="730.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="820" y="467" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="820" y="467" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="838.5" y="478.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>+ extend(days: int): void</title>
-<rect x="446" y="741" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="517" y="489" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="454" y="757.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="525" y="505.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="468.4" y="757.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">extend(days: int): void</text>
+<text x="539.4" y="505.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">extend(days: int): void</text>
 <g class="badge">
-<rect x="749" y="745" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="749" y="745" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="767.5" y="756.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="820" y="493" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="820" y="493" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="838.5" y="504.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="751" y="574" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="751" y="574" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="769.5" y="585.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="822" y="322" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="822" y="322" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="840.5" y="333.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="packet" data-kind="class" data-status="unchanged">
 <title>SeedPacket</title>
-<rect class="outline" x="440" y="844" width="360" height="134" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="440.75" y1="888" x2="799.25" y2="888" stroke="#30363d" stroke-width="1"/>
-<text x="620" y="871.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">SeedPacket</text>
+<rect class="outline" x="32" y="506" width="360" height="134" rx="10" fill="#161b22" stroke="#6e7681" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="32.75" y1="550" x2="391.25" y2="550" stroke="#30363d" stroke-width="1"/>
+<text x="212" y="533.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">SeedPacket</text>
 <g class="more">
-<text x="468.4" y="963.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#8b949e">… 5 more</text>
+<text x="60.4" y="625.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#8b949e">… 5 more</text>
 </g>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ variety: string</title>
 <g class="symbol">
-<text x="454" y="911.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="46" y="573.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="468.4" y="911.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">variety: string</text>
+<text x="60.4" y="573.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">variety: string</text>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property">
 <title>- seedCount: int</title>
 <g class="symbol">
-<text x="454" y="937.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="46" y="599.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="468.4" y="937.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">seedCount: int</text>
+<text x="60.4" y="599.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">seedCount: int</text>
 </g>
 <g class="badge">
-<rect x="710" y="836" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="710" y="836" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="749" y="847.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="302" y="498" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="302" y="498" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="341" y="509.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="card" data-id="paper-card" data-kind="class" data-status="removed">
 <title>PaperCard: The card members carried, stamped at every loan.</title>
 <g class="faded" opacity="0.5">
-<rect class="outline" x="32" y="598" width="360" height="138" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="32.75" y1="660" x2="391.25" y2="660" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="32.75" y1="698" x2="391.25" y2="698" stroke="#30363d" stroke-width="1"/>
-<text x="212" y="625.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">PaperCard</text>
-<line class="strike" x1="173.27" y1="620.96" x2="250.73" y2="620.96" stroke="#e6edf3" stroke-width="1.25"/>
-<text x="212" y="644.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">The card members carried, stamped at every loan.</text>
+<rect class="outline" x="503" y="128" width="360" height="138" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="503.75" y1="190" x2="862.25" y2="190" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="503.75" y1="228" x2="862.25" y2="228" stroke="#30363d" stroke-width="1"/>
+<text x="683" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">PaperCard</text>
+<line class="strike" x1="644.27" y1="150.96" x2="721.73" y2="150.96" stroke="#e6edf3" stroke-width="1.25"/>
+<text x="683" y="174.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">The card members carried, stamped at every loan.</text>
 </g>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="removed">
 <title>- stamps: Stamp[]</title>
 <g class="faded" opacity="0.5">
-<rect x="38" y="667" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
+<rect x="509" y="197" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="46" y="683.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
+<text x="517" y="213.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">-</text>
 </g>
-<text x="60.4" y="683.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">stamps: Stamp[]</text>
-<line class="strike" x1="60.4" y1="679.72" x2="168.4" y2="679.72" stroke="#e6edf3" stroke-width="1.25"/>
+<text x="531.4" y="213.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">stamps: Stamp[]</text>
+<line class="strike" x1="531.4" y1="209.72" x2="639.4" y2="209.72" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="315" y="671" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="315" y="671" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="346.5" y="682.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="786" y="201" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="786" y="201" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="817.5" y="212.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="removed">
 <title>+ stamp(packet: SeedPacket): void</title>
 <g class="faded" opacity="0.5">
-<rect x="38" y="705" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
+<rect x="509" y="235" width="348" height="24" rx="4" fill="#f85149" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="46" y="721.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="517" y="251.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="60.4" y="721.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">stamp(packet: SeedPacket): void</text>
-<line class="strike" x1="60.4" y1="717.72" x2="283.6" y2="717.72" stroke="#e6edf3" stroke-width="1.25"/>
-</g>
-<g class="badge">
-<rect x="315" y="709" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="315" y="709" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="346.5" y="720.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
-</g>
+<text x="531.4" y="251.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">stamp(packet: SeedPacket): void</text>
+<line class="strike" x1="531.4" y1="247.72" x2="754.6" y2="247.72" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="317" y="590" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="317" y="590" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="348.5" y="601.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="786" y="239" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="786" y="239" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="817.5" y="250.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+</g>
+</g>
+<g class="badge">
+<rect x="788" y="120" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="788" y="120" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="819.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="card" data-id="reminders" data-kind="class" data-status="new">
 <title>ReminderService</title>
-<rect class="outline" x="500" y="306" width="360" height="120" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
-<line class="divider" x1="500.75" y1="350" x2="859.25" y2="350" stroke="#30363d" stroke-width="1"/>
-<line class="divider" x1="500.75" y1="362" x2="859.25" y2="362" stroke="#30363d" stroke-width="1"/>
-<text x="680" y="333.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">ReminderService</text>
+<rect class="outline" x="448" y="604" width="360" height="120" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1.5" filter="url(#structa-shadow-dark)"/>
+<line class="divider" x1="448.75" y1="648" x2="807.25" y2="648" stroke="#30363d" stroke-width="1"/>
+<line class="divider" x1="448.75" y1="660" x2="807.25" y2="660" stroke="#30363d" stroke-width="1"/>
+<text x="628" y="631.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#e6edf3" text-anchor="middle">ReminderService</text>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ sendDueSoon(loan: Loan): void</title>
-<rect x="506" y="369" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="454" y="667" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="514" y="385.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="462" y="683.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="528.4" y="385.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">sendDueSoon(loan: Loan): void</text>
+<text x="476.4" y="683.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">sendDueSoon(loan: Loan): void</text>
 <g class="badge">
-<rect x="809" y="373" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="809" y="373" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="827.5" y="384.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="757" y="671" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="757" y="671" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="775.5" y="682.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>+ sendOverdue(loan: Loan): void</title>
-<rect x="506" y="395" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
+<rect x="454" y="693" width="348" height="24" rx="4" fill="#3fb950" fill-opacity="0.12"/>
 <g class="symbol">
-<text x="514" y="411.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
+<text x="462" y="709.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">+</text>
 </g>
-<text x="528.4" y="411.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">sendOverdue(loan: Loan): void</text>
+<text x="476.4" y="709.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#e6edf3">sendOverdue(loan: Loan): void</text>
 <g class="badge">
-<rect x="809" y="399" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="809" y="399" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="827.5" y="410.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="757" y="697" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="757" y="697" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="775.5" y="708.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="811" y="298" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="811" y="298" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="829.5" y="309.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="759" y="596" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="759" y="596" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="777.5" y="607.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="member" data-to="loan" data-status="new">
 <title>Member – Loan: borrows</title>
-<path d="M332 442 L332 542 Q332 550 340 550 L572 550 Q580 550 580 558 L580 582" fill="none" stroke="#3fb950" stroke-width="3" stroke-linejoin="round"/>
+<path d="M392 344 L511 344" fill="none" stroke="#3fb950" stroke-width="3" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="association" data-from="loan" data-to="packet" data-status="new">
 <title>Loan – SeedPacket</title>
-<path d="M620 772 L620 844" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M528 520 L528 536 Q528 544 520 544 L392 544" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="association" data-from="member" data-to="paper-card" data-status="removed">
 <title>Member – PaperCard: carries</title>
 <g class="faded" opacity="0.5">
-<path d="M212 442 L212 598" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M392 240 L503 240" fill="none" stroke="#f85149" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 </g>
 <g class="line" data-id="edges[3]" data-kind="association" data-from="reminders" data-to="loan" data-status="new">
 <title>ReminderService – Loan: checks daily</title>
-<path d="M680 426 L680 442 Q680 450 672 450 L668 450 Q660 450 660 458 L660 582" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M680 604 L680 520" fill="none" stroke="#3fb950" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Member – Loan: borrows</title>
-<rect x="300" y="506" width="63" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="331.5" y="520.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">borrows</text>
+<rect x="420" y="334" width="63" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="451.5" y="348.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">borrows</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Member – PaperCard: carries</title>
-<rect x="184" y="506" width="55" height="20" rx="10" fill="#0d1117"/>
+<rect x="420" y="230" width="55" height="20" rx="10" fill="#0d1117"/>
 <g class="faded" opacity="0.5">
-<rect x="184" y="506" width="55" height="20" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1"/>
-<text x="211.5" y="520.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">carries</text>
-<line class="strike" x1="192.07" y1="516.77" x2="230.93" y2="516.77" stroke="#e6edf3" stroke-width="1.25"/>
+<rect x="420" y="230" width="55" height="20" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1"/>
+<text x="447.5" y="244.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">carries</text>
+<line class="strike" x1="428.07" y1="240.77" x2="466.93" y2="240.77" stroke="#e6edf3" stroke-width="1.25"/>
 </g>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>ReminderService – Loan: checks daily</title>
-<rect x="616" y="490" width="87" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
-<text x="659.5" y="504.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">checks daily</text>
+<rect x="636.5" y="548" width="87" height="20" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="1"/>
+<text x="680" y="562.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="middle">checks daily</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="1010" x2="52" y2="1010" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="756" x2="52" y2="756" stroke="#3fb950" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="1002" width="37" height="16" rx="8" fill="#161b22"/>
-<rect x="58" y="1002" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
-<text x="76.5" y="1013.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
+<rect x="58" y="748" width="37" height="16" rx="8" fill="#161b22"/>
+<rect x="58" y="748" width="37" height="16" rx="8" fill="#3fb950" fill-opacity="0.25" stroke="#3fb950" stroke-width="1"/>
+<text x="76.5" y="759.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#56d364" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="legend-item" data-status="changed">
-<line class="swatch" x1="115" y1="1010" x2="135" y2="1010" stroke="#d29922" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="115" y1="756" x2="135" y2="756" stroke="#d29922" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="141" y="1002" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="141" y="1002" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
-<text x="172.5" y="1013.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
+<rect x="141" y="748" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="141" y="748" width="63" height="16" rx="8" fill="#d29922" fill-opacity="0.25" stroke="#d29922" stroke-width="1"/>
+<text x="172.5" y="759.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-status="removed">
-<line class="swatch" x1="224" y1="1010" x2="244" y2="1010" stroke="#f85149" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="224" y1="756" x2="244" y2="756" stroke="#f85149" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="250" y="1002" width="63" height="16" rx="8" fill="#161b22"/>
-<rect x="250" y="1002" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
-<text x="281.5" y="1013.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
+<rect x="250" y="748" width="63" height="16" rx="8" fill="#161b22"/>
+<rect x="250" y="748" width="63" height="16" rx="8" fill="#f85149" fill-opacity="0.25" stroke="#f85149" stroke-width="1"/>
+<text x="281.5" y="759.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#ff7b72" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="legend-item" data-status="unchanged">
-<line class="swatch" x1="333" y1="1010" x2="353" y2="1010" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="333" y1="756" x2="353" y2="756" stroke="#6e7681" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="359" y="1002" width="78" height="16" rx="8" fill="#161b22"/>
-<rect x="359" y="1002" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
-<text x="398" y="1013.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
+<rect x="359" y="748" width="78" height="16" rx="8" fill="#161b22"/>
+<rect x="359" y="748" width="78" height="16" rx="8" fill="#6e7681" fill-opacity="0.25" stroke="#6e7681" stroke-width="1"/>
+<text x="398" y="759.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#8b949e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 </g>

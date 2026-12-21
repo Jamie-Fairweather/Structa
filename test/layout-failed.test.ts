@@ -2,6 +2,8 @@ import type { ELK, ElkNode } from "elkjs/lib/elk-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, type StructaError } from "../src/index";
 import { rejection } from "./helpers/errors";
+import { placeBreaches } from "./helpers/places";
+import { svgDoc } from "./helpers/svg";
 
 // ELK is the one outside library in the pipeline. These tests wrap the real
 // engine at its loader and damage what it returns, to check that render()
@@ -9,7 +11,23 @@ import { rejection } from "./helpers/errors";
 const engine = vi.hoisted(() => ({
   damage: undefined as ((graph: ElkNode) => void) | undefined,
   failure: undefined as Error | undefined,
+  /** Thrown only for a graph that asks for a card in its first or last layer. */
+  layeredFailure: undefined as Error | undefined,
+  /** How many layouts have thrown `layeredFailure`. */
+  layeredThrows: 0,
+  /** Thrown only for a layout that compacts the picture once it's done, as ELK may with links from a card to itself. */
+  compactionFailure: undefined as Error | undefined,
+  /** Done only to the result of a layout that compacts the picture once it's done. */
+  compactedDamage: undefined as ((graph: ElkNode) => void) | undefined,
 }));
+
+/** ELK's option for compacting its layout once it's done. */
+const POST_COMPACTION = "elk.layered.compaction.postCompaction.strategy";
+
+/** Whether any card in an ELK graph, at any depth, is asked to go in its first or last layer. */
+function layered(node: ElkNode): boolean {
+  return (node.children ?? []).some((child) => child.layoutOptions?.["elk.layered.layering.layerConstraint"] !== undefined || layered(child));
+}
 
 vi.mock("../src/layout/elk", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/layout/elk")>();
@@ -20,8 +38,14 @@ vi.mock("../src/layout/elk", async (importOriginal) => {
         ...elk,
         layout: async (graph, args) => {
           if (engine.failure) throw engine.failure;
+          if (engine.compactionFailure && (args?.layoutOptions?.[POST_COMPACTION] ?? "NONE") !== "NONE") throw engine.compactionFailure;
+          if (engine.layeredFailure && layered(graph)) {
+            engine.layeredThrows++;
+            throw engine.layeredFailure;
+          }
           const result = await elk.layout(graph, args);
           engine.damage?.(result);
+          if ((args?.layoutOptions?.[POST_COMPACTION] ?? "NONE") !== "NONE") engine.compactedDamage?.(result);
           return result;
         },
       } as ELK;
@@ -32,6 +56,10 @@ vi.mock("../src/layout/elk", async (importOriginal) => {
 afterEach(() => {
   engine.damage = undefined;
   engine.failure = undefined;
+  engine.layeredFailure = undefined;
+  engine.layeredThrows = 0;
+  engine.compactionFailure = undefined;
+  engine.compactedDamage = undefined;
 });
 
 const compost = {
@@ -182,6 +210,16 @@ describe("render() when the layout engine misbehaves", () => {
       expect(error.code).toBe("LAYOUT_FAILED");
       expect(error.problems).toEqual([{ path: "edges[1]", message: 'the layout engine returned an unexpected label "s1"', hint }]);
     });
+
+    it("fails with LAYOUT_FAILED, rather than laying out again, when ELK's compacted result is mangled", async () => {
+      // Only ELK failing gets a second go without its compaction: a mangled result is a bug to report, even where the second go would draw.
+      engine.compactedDamage = (g) => g.children!.splice(1, 1);
+
+      const error = await rejection(render(bin("aggregation")));
+
+      expect(error.code).toBe("LAYOUT_FAILED");
+      expect(error.problems).toEqual([{ path: "nodes[1]", message: "the layout engine dropped this card", hint }]);
+    });
   });
 
   it.each<[string, (graph: ElkNode) => void]>([
@@ -211,5 +249,66 @@ describe("render() when the layout engine misbehaves", () => {
     const error = await layoutFailure();
 
     expect(error.problems).toEqual([{ path: "$", message: "the layout engine failed: out of cheese", hint }]);
+  });
+
+  describe("with a card placed at an end of the flow", () => {
+    // Sieving comes straight after collecting, so ELK would put it beside the layering, above the turning; it's placed at the bottom.
+    const sieved = {
+      ...compost,
+      nodes: [
+        ...compost.nodes,
+        { id: "turn", label: "Turn the heap", shape: "step" },
+        { id: "sieve", label: "Sieve the compost", shape: "step", place: "bottom" },
+      ],
+      edges: [...compost.edges, { from: "layer", to: "turn" }, { from: "collect", to: "sieve" }],
+    };
+
+    it("lays out again without the layers when ELK throws on them, and still puts the card at its edge", async () => {
+      engine.layeredFailure = new Error("out of cheese");
+
+      const doc = await svgDoc(sieved);
+
+      expect(engine.layeredThrows).toBeGreaterThan(0);
+      expect(placeBreaches(doc, "sieve", "bottom")).toEqual([]);
+    });
+
+    it("fails with LAYOUT_FAILED when ELK throws without the layers too", async () => {
+      engine.failure = new Error("out of cheese");
+
+      const error = await rejection(render(sieved));
+
+      expect(error.code).toBe("LAYOUT_FAILED");
+      expect(error.problems).toEqual([{ path: "$", message: "the layout engine failed: out of cheese", hint }]);
+    });
+  });
+
+  describe("with links from a class to itself and a card placed next to another", () => {
+    // The keeper's many labelled links to itself leave no room to keep it left of the hive.
+    const apiary = {
+      type: "class",
+      direction: "down",
+      nodes: [
+        { id: "hive", label: "Beehive", properties: [{ text: "frames: int" }], methods: [] },
+        { id: "keeper", label: "Beekeeper", properties: [{ text: "frames: int" }, { text: "veils: int" }], methods: [{ text: "smoke(): Hive" }], place: { left: "hive" } },
+      ],
+      edges: [
+        { from: "hive", to: "hive", kind: "dependency", label: "is", fromLabel: "1", toLabel: "*" },
+        { from: "keeper", to: "keeper", kind: "association", label: "trains the apprentice of", fromLabel: "0..*", toLabel: "1" },
+        { from: "hive", to: "hive", kind: "dependency", label: "swarms into" },
+        { from: "keeper", to: "keeper", kind: "aggregation", label: "mentors", fromLabel: "0..*", toLabel: "0..1" },
+        { from: "keeper", to: "hive", kind: "composition", label: "tends", fromLabel: "many", toLabel: "1" },
+        { from: "keeper", to: "keeper", kind: "aggregation", label: "relieves", fromLabel: "many", toLabel: "0..1" },
+        { from: "keeper", to: "keeper", kind: "association", label: "mentors", fromLabel: "1", toLabel: "1" },
+      ],
+    };
+
+    it("refuses the hint it can't keep, not ELK's failure, when ELK fails compacting and the layout without that can't keep the hint", async () => {
+      engine.compactionFailure = new Error("Invalid hitboxes for scanline constraint calculation.");
+
+      const error = await rejection(render(apiary));
+
+      expect(error.code).toBe("INVALID_INPUT");
+      expect(error.problems.map(({ path }) => path)).toEqual(["nodes[1].place"]);
+    });
   });
 });

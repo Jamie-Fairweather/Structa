@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { Document, Element } from "@xmldom/xmldom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "../src/index";
+import { blends, crossingsBetween, packed } from "./helpers/compact";
 import { problems } from "./helpers/errors";
+import { HARD_RULES } from "./helpers/hard-rules";
 import { colourDifference, decodePng, pixel } from "./helpers/png";
 import {
   allElements,
@@ -14,7 +16,9 @@ import {
   cardExtent,
   cards,
   distanceOutside,
+  distanceToRoute,
   drawnTextBoxes,
+  fontsDoc,
   lines,
   outlineBox,
   overlaps,
@@ -28,6 +32,9 @@ import {
   type Box,
   type Point,
 } from "./helpers/svg";
+
+// ELK is watched at its loader, so `packed` can check each picture against ELK's own arrangement.
+vi.mock("../src/layout/elk", async (importOriginal) => (await import("./helpers/elk")).watchedElk(await importOriginal()));
 
 /** A JSON object a test builds and changes freely. */
 type Json = { [key: string]: any };
@@ -456,7 +463,7 @@ describe("ER input", () => {
       {
         path: "nodes[0].properties",
         message: 'unknown field "properties"',
-        hint: "allowed fields: id, label, description, area, status, columns, more",
+        hint: "allowed fields: id, label, description, area, place, status, columns, more",
       },
     ]);
   });
@@ -558,29 +565,24 @@ function relationshipEnds(doc: Document) {
 
 /**
  * The spec's side rule, checked on the drawing: for each line, how its two
- * tables lie, the sides its ends are on, and the sides the rule wants. With
- * direction right, a line runs from the right of the earlier table to the left
- * of the later one. With direction down, each end faces the other table's
- * centre, or both use one side (either) when the tables overlap across the
- * flow. A table's link to itself uses its right side at both ends.
+ * tables lie, the sides its ends are on, and the sides the rule wants.
+ *
+ * In the compact layout, which every ER diagram gets, with area boxes or
+ * without, the rule doesn't depend on the direction: each end faces the
+ * other table when the two are apart across, and both use one side
+ * (either) when the tables overlap across, one above the other. A table's
+ * link to itself uses one side (either) at both ends.
  */
-function sideRule(doc: Document, direction: "right" | "down") {
+function sideRule(doc: Document) {
   return relationshipEnds(doc).map(({ id, from, to, start, end }) => {
     const [a, b] = [outlineBox(from), outlineBox(to)];
     const sides = [sideOf(start, from), sideOf(end, to)];
-    const [lo, hi] = direction === "right" ? [a.x, b.x] : [a.y, b.y];
-    const [loSize, hiSize] = direction === "right" ? [a.width, b.width] : [a.height, b.height];
     const across = a.x < b.x + b.width && b.x < a.x + a.width;
+    const oneSide = [sides[0] ?? "a side", sides[0] ?? "a side"];
     let order: string;
     let expected: readonly (string | undefined)[];
-    if (from === to) [order, expected] = ["self", ["right", "right"]];
-    else if (direction === "down" && across) [order, expected] = ["overlapping", [sides[0] ?? "a side", sides[0] ?? "a side"]];
-    else if (direction === "down") {
-      const [centreA, centreB] = [a.x + a.width / 2, b.x + b.width / 2];
-      [order, expected] = ["apart", [centreB > centreA ? "right" : "left", centreA > centreB ? "right" : "left"]];
-    } else if (lo + loSize <= hi) [order, expected] = ["with", ["right", "left"]];
-    else if (hi + hiSize <= lo) [order, expected] = ["against", ["left", "right"]];
-    else [order, expected] = ["same layer", ["right", "right"]];
+    if (from === to) [order, expected] = ["self", oneSide];
+    else [order, expected] = across ? ["overlapping", oneSide] : ["apart", a.x < b.x ? ["right", "left"] : ["left", "right"]];
     return { id, order, sides, expected };
   });
 }
@@ -687,48 +689,30 @@ describe("where relationships attach", () => {
     }
   });
 
-  it("leaves a table on the right and enters the next on the left when it runs with the flow, direction right", async () => {
-    const doc = await svgDoc(allotments());
-
-    const [{ from, to, start, end }] = relationshipEnds(doc) as [ReturnType<typeof relationshipEnds>[number]];
-    expect([sideOf(start, from), sideOf(end, to)]).toEqual(["right", "left"]);
-  });
-
   it.each([
+    ["two tables", allotments()],
+    ["two tables, direction down", allotments({ direction: "down" })],
     ["a loop of links and a link to itself", rota()],
-    ["the town library example", EXAMPLE("er")],
-    ["the loan reminders example", EXAMPLE("er-status")],
-  ])("follows the side rule for every line, direction right: %s", async (_name, input) => {
-    const rule = sideRule(await svgDoc(input), "right");
-
-    for (const { id, order, sides, expected } of rule) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
-    expect(new Set(rule.map(({ order }) => order)).has("with")).toBe(true);
-  });
-
-  it("follows the side rule both with and against the flow, and for a table's link to itself, direction right", async () => {
-    const rule = sideRule(await svgDoc(rota()), "right");
-
-    expect(new Set(rule.map(({ order }) => order))).toEqual(new Set(["with", "against", "self"]));
-  });
-
-  it.each([
+    ["a loop of links and a link to itself, direction down", rota("down")],
     ["a fan into one table, and its link to itself", toolStore()],
-    ["a loop of links and a link to itself", rota("down")],
     ["a tree", schema([["plots", "sites"], ["sheds", "sites"], ["beds", "plots"], ["paths", "plots"]], { direction: "down" })],
     ["a diamond", schema([["plots", "sites"], ["sheds", "sites"], ["keys", "plots"], ["keys", "sheds"]], { direction: "down" })],
     ["a chain with a shortcut", schema([["crops", "beds"], ["beds", "plots"], ["plots", "sites"], ["crops", "sites"], ["sheds", "sites"]], { direction: "down" })],
-    ["the town library example", { ...EXAMPLE("er"), direction: "down" }],
-    ["the loan reminders example", { ...EXAMPLE("er-status"), direction: "down" }],
-  ])("follows the side rule for every line, direction down: %s", async (_name, input) => {
-    const rule = sideRule(await svgDoc(input), "down");
+    ["the town library example", EXAMPLE("er")],
+    ["the town library example, direction down", { ...EXAMPLE("er"), direction: "down" }],
+    ["the loan reminders example", EXAMPLE("er-status")],
+    ["the loan reminders example, direction down", { ...EXAMPLE("er-status"), direction: "down" }],
+  ])("follows the side rule for every line: %s", async (_name, input) => {
+    const rule = sideRule(await svgDoc(input));
 
     for (const { id, order, sides, expected } of rule) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
   });
 
-  it("covers tables apart, tables that overlap across the flow, and a table's link to itself, direction down", async () => {
-    const rule = sideRule(await svgDoc(toolStore()), "down");
+  it("covers tables apart, tables one above the other, and a table's link to itself", async () => {
+    const orders = new Set<string>();
+    for (const input of [rota(), rota("down"), toolStore()]) for (const { order } of sideRule(await svgDoc(input))) orders.add(order);
 
-    expect(new Set(rule.map(({ order }) => order))).toEqual(new Set(["apart", "overlapping", "self"]));
+    expect(orders).toEqual(new Set(["apart", "overlapping", "self"]));
   });
 
   it.each([
@@ -974,7 +958,7 @@ describe("lines that name columns", () => {
       );
       const doc = parseSvg((await render(input)).svg);
 
-      for (const { id, order, sides, expected } of sideRule(doc, direction)) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
+      for (const { id, order, sides, expected } of sideRule(doc)) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
       const ends = columnEnds(doc, input);
       expect(ends.map(({ id, end, table, column }) => [id, end, table, column])).toEqual([
         ["edges[0]", "from", "plots", "site_id"],
@@ -987,9 +971,9 @@ describe("lines that name columns", () => {
   );
 
   it.each(["right", "down"] as const)(
-    "brings every end on one side of a column's row to one point at its middle, each with its marks full size, direction %s",
+    "brings every end of one status on one side of a column's row to one point, with its marks full size, and each status to its own, direction %s",
     async (direction) => {
-      // A museum caption's object_id points at a painting, a vase or a clock: three lines from one column, nothing to enforce them.
+      // A museum caption's object_id points at a painting, a vase, a clock or a coin: four lines from one column, nothing to enforce them.
       const table = (id: string, ...columns: object[]) => ({ id, label: id, columns: [{ name: "id", type: "uuid", pk: true }, ...columns] });
       const item = (to: string, fromCardinality: string, status: string) => ({
         from: "captions",
@@ -1004,29 +988,57 @@ describe("lines that name columns", () => {
       const input = {
         type: "er",
         direction,
-        nodes: [table("captions", { name: "object_id", type: "uuid" }, { name: "wording", type: "text" }), table("paintings"), table("vases"), table("clocks")],
-        edges: [item("paintings", "zero-or-many", "unchanged"), item("vases", "many", "new"), item("clocks", "one-or-many", "removed")],
+        nodes: [table("captions", { name: "object_id", type: "uuid" }, { name: "wording", type: "text" }), table("paintings"), table("vases"), table("clocks"), table("coins")],
+        edges: [
+          item("paintings", "zero-or-many", "unchanged"),
+          item("vases", "many", "unchanged"),
+          item("clocks", "one-or-many", "new"),
+          item("coins", "zero-or-many", "removed"),
+        ],
       };
       const doc = parseSvg((await render(input)).svg);
 
       const captions = cardById(doc, "captions");
+      const status = new Map(lines(doc).map((line) => [line.getAttribute("data-id")!, line.getAttribute("data-status")!]));
       const ends = columnEnds(doc, input).filter(({ table }) => table === "captions");
-      expect(ends).toHaveLength(3);
-      const sides = new Map<string | undefined, Point[]>();
-      for (const { at } of ends) sides.set(sideOf(at, captions), [...(sides.get(sideOf(at, captions)) ?? []), at]);
-      // Laid out to the right, the three lines all leave the same side.
-      if (direction === "right") expect([...sides.values()].map((shared) => shared.length)).toEqual([3]);
-      const middle = rowSpans(doc).get("captions")!.get("object_id")!.middle;
-      for (const [side, [first, ...others]] of sides) {
-        expect([side, first!.y]).toEqual([expect.stringMatching(/^(left|right)$/), expect.closeTo(middle, 1)]);
-        for (const at of others) expect([side, at.x, at.y]).toEqual([side, expect.closeTo(first!.x, 2), expect.closeTo(first!.y, 2)]);
+      expect(ends).toHaveLength(4);
+      const row = rowSpans(doc).get("captions")!.get("object_id")!;
+      const points = new Map<string, Point[]>();
+      for (const { id, at } of ends) {
+        const side = sideOf(at, captions);
+        expect([id, side, at.y >= row.top && at.y <= row.bottom]).toEqual([id, expect.stringMatching(/^(left|right)$/), true]);
+        const key = `${side} ${status.get(id)}`;
+        points.set(key, [...(points.get(key) ?? []), at]);
       }
-      // Ends that share a point aren't crowded: each crow's foot is as wide across its line as the lone bars at the line's other end.
-      for (const { id, line } of relationshipEnds(doc)) {
-        expect([id, marksBox(line, "from").height]).toEqual([id, expect.closeTo(marksBox(line, "to").height, 1)]);
+      // One point for each status on each side: the two unchanged lines' ends share one, when they leave the same side.
+      const firsts = [...points.values()].map(([first]) => first!);
+      for (const [key, [first, ...others]] of points) {
+        for (const at of others) expect([key, at.x, at.y]).toEqual([key, expect.closeTo(first!.x, 2), expect.closeTo(first!.y, 2)]);
       }
+      for (const [k, a] of firsts.entries()) for (const b of firsts.slice(k + 1)) expect(a.x !== b.x || Math.abs(a.y - b.y) >= 8).toBe(true);
+      // Ends that share a point draw their marks there one over the other, as wide as each other.
+      const [painting, vase] = relationshipEnds(doc).filter(({ id }) => status.get(id) === "unchanged");
+      if (painting!.start.x === vase!.start.x) expect(marksBox(painting!.line, "from").height).toBeCloseTo(marksBox(vase!.line, "from").height, 1);
     },
   );
+
+  it.each(["right", "down"] as const)("draws the marks of ends that share a point at a column's row full size, direction %s", async (direction) => {
+    // A caption's object_id points at a painting, a vase or a clock, all unchanged.
+    const table = (id: string, ...columns: object[]) => ({ id, label: id, columns: [{ name: "id", type: "uuid", pk: true }, ...columns] });
+    const item = (to: string) => ({ from: "captions", to, fromColumn: "object_id", toColumn: "id", fromCardinality: "zero-or-many", toCardinality: "one" });
+    const input = {
+      type: "er",
+      direction,
+      nodes: [table("captions", { name: "object_id", type: "uuid" }), table("paintings"), table("vases"), table("clocks")],
+      edges: [item("paintings"), item("vases"), item("clocks")],
+    };
+    const doc = await svgDoc(input);
+
+    // Each crow's foot is as wide across its line as the lone bars at the line's other end.
+    for (const { id, line } of relationshipEnds(doc)) {
+      expect([id, marksBox(line, "from").height]).toEqual([id, expect.closeTo(marksBox(line, "to").height, 1)]);
+    }
+  });
 
   it.each(["right", "down"] as const)(
     "spreads the two ends of a loop from a column back to itself apart about its row's middle, marks and all within the row, direction %s",
@@ -1067,7 +1079,7 @@ describe("lines that name columns", () => {
     const input = EXAMPLE(name);
     const doc = parseSvg((await render(input)).svg);
 
-    const rule = new Map(sideRule(doc, input.direction ?? "right").map((line) => [line.id, line]));
+    const rule = new Map(sideRule(doc).map((line) => [line.id, line]));
     const ends = columnEnds(doc, input);
     expect(ends.length).toBeGreaterThan(0);
     for (const { id, end, table, column, at, row } of ends) {
@@ -1239,9 +1251,69 @@ describe("ER tables in areas", () => {
         expect([id, table, placed]).toEqual([id, table, true]);
       }
     }
-    for (const { id, order, sides, expected } of sideRule(doc, direction)) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
+    for (const { id, order, sides, expected } of sideRule(doc)) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
   });
+
+  it.each(["right", "down"] as const)(
+    "packs a library's tables in their boxes, each end at its column's row on the side facing the other table, direction %s",
+    async (direction) => {
+      const input = lendingLibrary(direction);
+      // Going right, the tables stand in ELK's columns, each box just round its own, so packing saves little: the picture is just no bigger than ELK's.
+      const doc = await packed(input, fontsDoc, direction === "right" ? 1 : 0.9);
+
+      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc, input), hardRule.name).toEqual([]);
+      const rule = new Map(sideRule(doc).map((line) => [line.id, line]));
+      const ends = columnEnds(doc, input);
+      expect(ends).toHaveLength(2 * input.edges.length);
+      for (const { id, end, table, column, at, row } of ends) {
+        const { sides, expected } = rule.get(id)!;
+        const i = end === "from" ? 0 : 1;
+        expect([id, end, table, column, sides[i], at.y >= row.top && at.y <= row.bottom]).toEqual([id, end, table, column, expected[i], true]);
+      }
+    },
+  );
 });
+
+/**
+ * A lending library's tables in three boxes: members and their cards, the
+ * books and their copies on the shelves, and the loans and holds at the
+ * desk. Every line names the columns it joins.
+ */
+function lendingLibrary(direction: "right" | "down") {
+  const table = (id: string, area: string, ...keys: string[]) => ({
+    id,
+    label: id,
+    area,
+    columns: [{ name: "id", type: "uuid", pk: true }, ...keys.map((key) => ({ name: key, type: "uuid", fk: true })), { name: "added_on", type: "date" }],
+  });
+  const link = (from: string, column: string, to: string) => ({ from, to, fromColumn: column, toColumn: "id", fromCardinality: "zero-or-many", toCardinality: "one" });
+  return {
+    type: "er",
+    direction,
+    groupAreas: true,
+    areas: [
+      { id: "people", label: "Members" },
+      { id: "shelves", label: "Shelves" },
+      { id: "desk", label: "Desk" },
+    ],
+    nodes: [
+      table("members", "people"),
+      table("cards", "people", "member_id"),
+      table("books", "shelves"),
+      table("copies", "shelves", "book_id"),
+      table("loans", "desk", "copy_id", "card_id"),
+      table("holds", "desk", "book_id", "member_id"),
+    ],
+    edges: [
+      link("cards", "member_id", "members"),
+      link("copies", "book_id", "books"),
+      link("loans", "copy_id", "copies"),
+      link("loans", "card_id", "cards"),
+      link("holds", "book_id", "books"),
+      link("holds", "member_id", "members"),
+    ],
+  };
+}
 
 /**
  * The marks at one end of a relationship, measured from where the line meets
@@ -1295,40 +1367,40 @@ const MARKS = new Map<string, readonly ["bar" | "foot", "bar" | "circle" | "none
   ["zero-or-many", ["foot", "circle"]],
 ]);
 
-describe("crow's-foot ends", () => {
-  /** Checks one end's marks against its cardinality, and returns how far out they reach. */
-  function expectMarks(marks: ReturnType<typeof endMarks>, cardinality: string): number {
-    const { bars, prongs, circles } = marks;
-    expect(marks.cardinality).toBe(cardinality);
-    // Every bar crosses the line; every circle sits on it.
-    for (const bar of bars) expect([bar.from < -3, bar.to > 3]).toEqual([true, true]);
-    for (const circle of circles) expect([Math.abs(circle.across) < 0.01, circle.r > 2]).toEqual([true, true]);
-    // A foot: two prongs from the table's side, one either side of the line, meeting on it further out.
-    const foot = prongs.length > 0 ? Math.max(...prongs.map((p) => p.far.along)) : 0;
-    if (cardinality.endsWith("many")) {
-      expect(prongs).toHaveLength(2);
-      for (const prong of prongs) {
-        expect(prong.near.along).toBeCloseTo(0, 5);
-        expect(prong.far.across).toBeCloseTo(0, 5);
-        expect(prong.far.along).toBeCloseTo(foot, 5);
-        expect(Math.abs(prong.near.across)).toBeGreaterThan(4);
-      }
-      expect(Math.sign(prongs[0]!.near.across)).toBe(-Math.sign(prongs[1]!.near.across));
-      expect(foot).toBeGreaterThan(8);
-    } else {
-      expect(prongs).toEqual([]);
+/** Checks one end's marks against its cardinality, and returns how far out they reach. */
+function expectMarks(marks: ReturnType<typeof endMarks>, cardinality: string): number {
+  const { bars, prongs, circles } = marks;
+  expect(marks.cardinality).toBe(cardinality);
+  // Every bar crosses the line; every circle sits on it.
+  for (const bar of bars) expect([bar.from < -3, bar.to > 3]).toEqual([true, true]);
+  for (const circle of circles) expect([Math.abs(circle.across) < 0.01, circle.r > 2]).toEqual([true, true]);
+  // A foot: two prongs from the table's side, one either side of the line, meeting on it further out.
+  const foot = prongs.length > 0 ? Math.max(...prongs.map((p) => p.far.along)) : 0;
+  if (cardinality.endsWith("many")) {
+    expect(prongs).toHaveLength(2);
+    for (const prong of prongs) {
+      expect(prong.near.along).toBeCloseTo(0, 5);
+      expect(prong.far.across).toBeCloseTo(0, 5);
+      expect(prong.far.along).toBeCloseTo(foot, 5);
+      expect(Math.abs(prong.near.across)).toBeGreaterThan(4);
     }
-    // Nearest the table, the most there can be: a bar for one, a foot for many. Beyond it, the fewest:
-    // a bar for one, a circle for zero, nothing when "many" says nothing about it.
-    const [inner, outer] = MARKS.get(cardinality)!;
-    expect([bars.length, circles.length]).toEqual([(inner === "bar" ? 1 : 0) + (outer === "bar" ? 1 : 0), outer === "circle" ? 1 : 0]);
-    const innerReach = inner === "foot" ? foot : Math.min(...bars.map((b) => b.along));
-    expect(innerReach).toBeGreaterThan(3);
-    if (outer === "bar") expect(Math.max(...bars.map((b) => b.along))).toBeGreaterThan(innerReach + 3);
-    if (outer === "circle") expect(circles[0]!.along - circles[0]!.r).toBeGreaterThan(innerReach + 2);
-    return Math.max(foot, ...bars.map((b) => b.along), ...circles.map((c) => c.along + c.r));
+    expect(Math.sign(prongs[0]!.near.across)).toBe(-Math.sign(prongs[1]!.near.across));
+    expect(foot).toBeGreaterThan(8);
+  } else {
+    expect(prongs).toEqual([]);
   }
+  // Nearest the table, the most there can be: a bar for one, a foot for many. Beyond it, the fewest:
+  // a bar for one, a circle for zero, nothing when "many" says nothing about it.
+  const [inner, outer] = MARKS.get(cardinality)!;
+  expect([bars.length, circles.length]).toEqual([(inner === "bar" ? 1 : 0) + (outer === "bar" ? 1 : 0), outer === "circle" ? 1 : 0]);
+  const innerReach = inner === "foot" ? foot : Math.min(...bars.map((b) => b.along));
+  expect(innerReach).toBeGreaterThan(3);
+  if (outer === "bar") expect(Math.max(...bars.map((b) => b.along))).toBeGreaterThan(innerReach + 3);
+  if (outer === "circle") expect(circles[0]!.along - circles[0]!.r).toBeGreaterThan(innerReach + 2);
+  return Math.max(foot, ...bars.map((b) => b.along), ...circles.map((c) => c.along + c.r));
+}
 
+describe("crow's-foot ends", () => {
   it.each(["one", "zero-or-one", "many", "one-or-many", "zero-or-many"])("draws %s as its crow's-foot marks at either end", async (cardinality) => {
     const fromEnd = await svgDoc(allotments({}, { fromCardinality: cardinality, toCardinality: "one" }));
     const toEnd = await svgDoc(allotments({}, { fromCardinality: "many", toCardinality: cardinality }));
@@ -1478,5 +1550,236 @@ describe("ER lines in PNG", () => {
     expect(dots.filter((c) => near(c, ink, 40)).length).toBeGreaterThan(dots.length / 4);
     expect(dots.filter((c) => near(c, page, 10)).length).toBeGreaterThan(dots.length / 4);
     expect(along(solid).every((c) => near(c, ink, 40))).toBe(true);
+  });
+});
+
+/**
+ * A seed library's tables: gardeners borrow packets of seed, bring back what
+ * they saved from them, and can be mentored by another gardener; a swap note
+ * points at a packet, unenforced. Every line names its columns. With
+ * `statuses`, it's a change map: wishlists are new, reminders are going and
+ * workshops changed, all pointing at a gardener, and the lines into one
+ * packet or one gardener are of every status.
+ */
+function seedLibrary(direction?: "right" | "down", statuses = false) {
+  const table = (id: string, ...columns: object[]) => ({ id, label: id, columns: [{ name: "id", type: "uuid", pk: true }, ...columns] });
+  const fk = (name: string, nullable = false) => ({ name, type: "uuid", fk: true, ...(nullable ? { nullable } : {}) });
+  const link = (from: string, fromColumn: string, to: string, fromCardinality: string, toCardinality: string, more: object = {}) => ({
+    from,
+    to,
+    fromColumn,
+    toColumn: "id",
+    fromCardinality,
+    toCardinality,
+    ...more,
+  });
+  const status = (value: string) => (statuses ? { status: value } : {});
+  const changes = statuses
+    ? {
+        nodes: [table("wishlists", fk("gardener_id"), { name: "variety", type: "text" }), table("reminders", fk("gardener_id")), table("workshops", fk("host_id"))],
+        edges: [
+          link("wishlists", "gardener_id", "gardeners", "zero-or-many", "one", { status: "new" }),
+          link("reminders", "gardener_id", "gardeners", "zero-or-many", "one", { status: "removed" }),
+          link("workshops", "host_id", "gardeners", "zero-or-many", "zero-or-one", { status: "changed" }),
+        ],
+      }
+    : { nodes: [], edges: [] };
+  return {
+    type: "er",
+    ...(direction ? { direction } : {}),
+    nodes: [
+      table("gardeners", { name: "name", type: "text" }, { name: "email", type: "text", unique: true }, fk("mentor_id", true)),
+      table("varieties", { name: "name", type: "text" }, { name: "sow_from", type: "date" }),
+      table("packets", fk("variety_id"), fk("saved_from", true), { name: "grams", type: "int" }),
+      table("borrowings", fk("packet_id"), fk("gardener_id"), { name: "due_on", type: "date" }),
+      table("returns", fk("borrowing_id"), { name: "grams", type: "int" }),
+      table("swap_notes", { name: "packet_ref", type: "text" }, { name: "note", type: "text" }),
+      ...changes.nodes,
+    ],
+    edges: [
+      link("gardeners", "mentor_id", "gardeners", "zero-or-many", "zero-or-one", { label: "mentored by" }),
+      link("packets", "variety_id", "varieties", "zero-or-many", "one"),
+      link("packets", "saved_from", "returns", "zero-or-one", "one", status("new")),
+      link("borrowings", "packet_id", "packets", "many", "one", { label: "lends", ...status("changed") }),
+      link("borrowings", "gardener_id", "gardeners", "one-or-many", "one", { label: "borrowed by" }),
+      link("returns", "borrowing_id", "borrowings", "zero-or-one", "one"),
+      link("swap_notes", "packet_ref", "packets", "zero-or-many", "one", { enforced: false, ...status("removed") }),
+      ...changes.edges,
+    ],
+  };
+}
+
+/**
+ * The seed library, its gardeners each pointing at other gardeners: a
+ * mentor, a buddy and someone they cover for, the first `count` of them,
+ * all ending at the gardener's id. With `labelled`, each link to itself is
+ * labelled; with `statuses`, each is of a different status.
+ */
+function gardenersLinked(count: number, labelled: boolean, statuses: boolean): Json & { nodes: Json[]; edges: Json[] } {
+  const { nodes, edges, ...rest } = seedLibrary() as Json;
+  const loops = [
+    ["mentor_id", "mentored by", "new"],
+    ["buddy_id", "buddied with", "removed"],
+    ["covers_for", "covers for", "changed"],
+  ].slice(0, count);
+  const [gardeners, ...others] = nodes as Json[];
+  const columns = [...gardeners!.columns.filter(({ name }: Json) => name !== "mentor_id"), ...loops.map(([name]) => ({ name, type: "uuid", fk: true, nullable: true }))];
+  const links = loops.map(([column, label, status]) => ({
+    from: "gardeners",
+    to: "gardeners",
+    fromColumn: column,
+    toColumn: "id",
+    fromCardinality: "zero-or-many",
+    toCardinality: "zero-or-one",
+    ...(labelled ? { label } : {}),
+    ...(statuses ? { status } : {}),
+  }));
+  return { ...rest, nodes: [{ ...gardeners, columns }, ...others], edges: [...links, ...(edges as Json[]).filter(({ from, to }) => from !== to)] };
+}
+
+describe("the compact layout of tables", () => {
+  it.each(["right", "down"] as const)(
+    "ends every line that names a column at that column's row, on the side facing the other table, or one side for both when the tables sit one above the other, direction %s",
+    async (direction) => {
+      const input = seedLibrary(direction);
+      const doc = await packed(input, fontsDoc);
+
+      for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc, input), hardRule.name).toEqual([]);
+      const rule = sideRule(doc);
+      for (const { id, order, sides, expected } of rule) expect([id, order, ...sides]).toEqual([id, order, ...expected]);
+      const ends = columnEnds(doc, input);
+      expect(ends).toHaveLength(2 * input.edges.length);
+      // Each end meets its row within a grid step of its middle: at it, unless a line runs straight across to a row a few px off level.
+      for (const { id, end, column, at, row } of ends) {
+        expect([id, end, column, at.y >= row.top && at.y <= row.bottom, Math.abs(at.y - row.middle) < 8]).toEqual([id, end, column, true, true]);
+      }
+    },
+  );
+
+  it.each(["right", "down"] as const)(
+    "draws every crow's foot whole, on its line's straight run out of its table, and an unenforced line dotted with solid ends, direction %s",
+    async (direction) => {
+      const input = seedLibrary(direction);
+      const doc = await packed(input);
+
+      const edges = new Map(input.edges.map((edge, i) => [`edges[${i}]`, edge]));
+      for (const line of lines(doc)) {
+        const edge = edges.get(line.getAttribute("data-id")!)!;
+        for (const end of ["from", "to"] as const) {
+          const marks = endMarks(line, end);
+          const reach = expectMarks(marks, end === "from" ? edge.fromCardinality : edge.toCardinality);
+          expect([edge.from, edge.to, end, reach <= marks.run]).toEqual([edge.from, edge.to, end, true]);
+        }
+      }
+      const unenforced = lines(doc).find((line) => line.getAttribute("data-from") === "swap_notes")!;
+      const stroke = Array.from(unenforced.getElementsByTagName("path")).find((p) => p.getAttribute("fill") === "none")!;
+      expect(stroke.hasAttribute("stroke-dasharray")).toBe(true);
+      for (const end of ["from", "to"] as const) {
+        const { group } = endMarks(unenforced, end);
+        for (const el of [...Array.from(group.getElementsByTagName("path")), ...Array.from(group.getElementsByTagName("circle"))]) {
+          expect(el.hasAttribute("stroke-dasharray")).toBe(false);
+        }
+      }
+    },
+  );
+
+  it.each(["right", "down"] as const)(
+    "loops a table's link to itself out of one side and back in, clear of the table, each end at its own row, its label on it, direction %s",
+    async (direction) => {
+      const input = seedLibrary(direction);
+      const doc = await packed(input, fontsDoc);
+
+      const [self] = relationshipEnds(doc).filter(({ from, to }) => from === to);
+      const card = self!.from;
+      const box = outlineBox(card);
+      const side = sideOf(self!.start, card);
+      expect([side, sideOf(self!.end, card)]).toEqual([expect.stringMatching(/^(left|right)$/), side]);
+      for (const { end, column, at, row } of columnEnds(doc, input).filter(({ id }) => id === self!.id)) {
+        expect([end, column, at.y]).toEqual([end, column, expect.closeTo(row.middle, 1)]);
+      }
+      // Out and back, clear of its table all the way round, far enough out to be seen, with whole crow's feet.
+      const along = alongRuns(route(self!.line));
+      expect(along.filter((p) => p.x > box.x + 0.5 && p.x < box.x + box.width - 0.5 && p.y > box.y && p.y < box.y + box.height)).toEqual([]);
+      expect(Math.max(...along.map((p) => distanceOutside(p, box)))).toBeGreaterThanOrEqual(24);
+      for (const end of ["from", "to"] as const) {
+        const marks = endMarks(self!.line, end);
+        expect(expectMarks(marks, end === "from" ? "zero-or-many" : "zero-or-one")).toBeLessThanOrEqual(marks.run);
+      }
+      const label = labelBox(doc, self!.id);
+      expect(distanceToRoute({ x: label.x + label.width / 2, y: label.y + label.height / 2 }, route(self!.line))).toBeLessThanOrEqual(1);
+    },
+  );
+
+  it("keeps each table below the tables that point at it, packed, direction down", async () => {
+    // Plots, sheds, gates, ponds and huts belong to a site, and beds to a plot: ELK lays them out in a wide row.
+    const input = schema(
+      [
+        ["beds", "plots"],
+        ["plots", "sites"],
+        ["sheds", "sites"],
+        ["gates", "sites"],
+        ["ponds", "sites"],
+        ["huts", "sites"],
+      ],
+      { direction: "down" },
+    );
+    const doc = await packed(input);
+
+    for (const { from, to } of input.edges) {
+      const [a, b] = [outlineBox(cardById(doc, from)), outlineBox(cardById(doc, to))];
+      expect([from, to, b.y >= a.y + a.height]).toEqual([from, to, true]);
+    }
+  });
+
+  it.each([
+    ["two labelled links", 2, true, false],
+    ["two labelled links of different statuses", 2, true, true],
+    ["three links", 3, false, false],
+    ["three labelled links", 3, true, false],
+    ["three labelled links of different statuses", 3, true, true],
+  ] as const)("loops each of a table's links to itself out and back clear of the others: %s", async (_name, count, labelled, statuses) => {
+    const input = gardenersLinked(count, labelled, statuses);
+    const doc = await packed(input, fontsDoc);
+
+    for (const hardRule of HARD_RULES) expect(hardRule.breaches(doc, input), hardRule.name).toEqual([]);
+    expect(blends(doc)).toEqual([]);
+    const loops = relationshipEnds(doc).filter(({ from, to }) => from === to);
+    expect(loops).toHaveLength(count);
+    const box = outlineBox(loops[0]!.from);
+    for (const { id, start, end, line } of loops) {
+      // Out of one side and back into it, each end at its own row, clear of the table all the way round.
+      const side = sideOf(start, loops[0]!.from);
+      expect([id, side, sideOf(end, loops[0]!.from)]).toEqual([id, expect.stringMatching(/^(left|right)$/), side]);
+      const along = alongRuns(route(line));
+      expect(along.filter((p) => p.x > box.x + 0.5 && p.x < box.x + box.width - 0.5 && p.y > box.y && p.y < box.y + box.height)).toEqual([]);
+      if (labelled) {
+        const label = labelBox(doc, id);
+        expect(distanceToRoute({ x: label.x + label.width / 2, y: label.y + label.height / 2 }, route(line)), id).toBeLessThanOrEqual(1);
+      }
+    }
+    for (const { id, end, column, at, row } of columnEnds(doc, input).filter(({ table }) => table === "gardeners")) {
+      expect([id, end, column, at.y >= row.top && at.y <= row.bottom]).toEqual([id, end, column, true]);
+    }
+    // No two of the table's loops cross: each runs inside or outside the others, or on another side.
+    for (const [k, a] of loops.entries()) {
+      for (const b of loops.slice(k + 1)) expect(crossingsBetween(route(a.line), route(b.line)), `${a.id} and ${b.id}`).toBe(0);
+    }
+  });
+
+  it.each(["right", "down"] as const)("never runs lines of different statuses along one stretch, even into one column's row, direction %s", async (direction) => {
+    const input = seedLibrary(direction, true);
+    const doc = await packed(input, fontsDoc);
+
+    expect(blends(doc)).toEqual([]);
+    // Lines of four statuses end at the gardeners' id, each status at a point of its own within the row.
+    const status = new Map(lines(doc).map((line) => [line.getAttribute("data-id")!, line.getAttribute("data-status") ?? "unchanged"]));
+    const atId = columnEnds(doc, input).filter(({ table, column }) => table === "gardeners" && column === "id");
+    expect(new Set(atId.map(({ id }) => status.get(id))).size).toBe(4);
+    for (const { id, at, row } of atId) expect([id, at.y >= row.top && at.y <= row.bottom]).toEqual([id, true]);
+    for (const [k, a] of atId.entries()) {
+      for (const b of atId.slice(k + 1)) {
+        if (status.get(a.id) !== status.get(b.id)) expect(a.at.x !== b.at.x || a.at.y !== b.at.y, `${a.id} and ${b.id} apart`).toBe(true);
+      }
+    }
   });
 });

@@ -98,6 +98,12 @@ export function baseline(face: FaceId, size: number, lineHeight: number): number
   return (lineHeight - ascent - descent) / 2 + ascent;
 }
 
+/** Height of a face's ascender-to-descender box in px, as its text is drawn: what `baseline` centres in a line. */
+export function textHeight(face: FaceId, size: number): number {
+  const t = table(face);
+  return ((t.ascender - t.descender) * size) / t.unitsPerEm;
+}
+
 const EPSILON = 1e-6;
 const BREAK_AFTER = new Set([" ", ",", ";", ")", "]", "}"]);
 

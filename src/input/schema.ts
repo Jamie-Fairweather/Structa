@@ -72,6 +72,8 @@ function objectSchema(def: ObjectDef): JsonSchema {
     ...(conditional.length === 0
       ? {}
       : { dependentSchemas: Object.fromEntries(conditional.map((field) => [field.name, conditionSchema(field.onlyWhen!)])) }),
+    // Its fields are all optional, and exactly one of them is given.
+    ...(def.exactlyOne ? { minProperties: 1, maxProperties: 1 } : {}),
     additionalProperties: def.otherFields === "allowed",
   };
 }
@@ -106,6 +108,8 @@ function defSchema(def: Def): JsonSchema {
       return { $ref: "#/$defs/id" };
     case "choice":
       return { enum: [...def.values] };
+    case "either":
+      return { oneOf: [defSchema(def.word), defSchema(def.object)] };
     case "boolean":
       return { type: "boolean" };
     case "count":

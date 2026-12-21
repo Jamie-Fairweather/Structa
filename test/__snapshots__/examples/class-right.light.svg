@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2413" height="633" viewBox="0 0 2413 633">
+<svg xmlns="http://www.w3.org/2000/svg" width="1364" height="778" viewBox="0 0 1364 778">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="2413" height="633" fill="#f4f5f7"/>
-<rect width="2413" height="633" fill="url(#structa-grid-light)"/>
+<rect width="1364" height="778" fill="#f4f5f7"/>
+<rect width="1364" height="778" fill="url(#structa-grid-light)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Music school lessons</text>
 </g>
@@ -14,265 +14,265 @@
 </g>
 <g class="card" data-id="pupil" data-kind="class">
 <title>Pupil</title>
-<rect class="outline" x="159" y="167" width="360" height="120" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="159.5" y1="211" x2="518.5" y2="211" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="159.5" y1="249" x2="518.5" y2="249" stroke="#d1d9e0" stroke-width="1"/>
-<text x="339" y="194.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Pupil</text>
+<rect class="outline" x="508" y="128" width="360" height="120" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="508.5" y1="172" x2="867.5" y2="172" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="508.5" y1="210" x2="867.5" y2="210" stroke="#d1d9e0" stroke-width="1"/>
+<text x="688" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Pupil</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>- grade: int</title>
 <g class="symbol">
-<text x="173" y="234.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
+<text x="522" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
 </g>
-<text x="187.4" y="234.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">grade: int</text>
+<text x="536.4" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">grade: int</text>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ startLesson(room: Room): Lesson</title>
 <g class="symbol">
-<text x="173" y="272.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="522" y="233.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="187.4" y="272.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">startLesson(room: Room): Lesson</text>
+<text x="536.4" y="233.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">startLesson(room: Room): Lesson</text>
 </g>
 </g>
 <g class="card" data-id="lesson" data-kind="class">
 <title>Lesson</title>
-<rect class="outline" x="1123" y="154" width="360" height="146" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="1123.5" y1="198" x2="1482.5" y2="198" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="1123.5" y1="262" x2="1482.5" y2="262" stroke="#d1d9e0" stroke-width="1"/>
-<text x="1303" y="181.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Lesson</text>
+<rect class="outline" x="32" y="128" width="360" height="146" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="32.5" y1="172" x2="391.5" y2="172" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="32.5" y1="236" x2="391.5" y2="236" stroke="#d1d9e0" stroke-width="1"/>
+<text x="212" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Lesson</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ startedAt: DateTime</title>
 <g class="symbol">
-<text x="1137" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1151.4" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">startedAt: DateTime</text>
+<text x="60.4" y="195.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">startedAt: DateTime</text>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property">
 <title>+ endedAt: DateTime?</title>
 <g class="symbol">
-<text x="1137" y="247.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1151.4" y="247.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">endedAt: DateTime?</text>
+<text x="60.4" y="221.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">endedAt: DateTime?</text>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ fee(): Money</title>
 <g class="symbol">
-<text x="1137" y="285.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="259.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1151.4" y="285.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">fee(): Money</text>
+<text x="60.4" y="259.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">fee(): Money</text>
 </g>
 </g>
 <g class="card" data-id="fees" data-kind="class">
 <title>FeeList</title>
-<rect class="outline" x="1717" y="128" width="360" height="148" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="1717.5" y1="172" x2="2076.5" y2="172" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="1717.5" y1="184" x2="2076.5" y2="184" stroke="#d1d9e0" stroke-width="1"/>
-<text x="1897" y="155.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">FeeList</text>
+<rect class="outline" x="32" y="358" width="360" height="148" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="32.5" y1="402" x2="391.5" y2="402" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="32.5" y1="414" x2="391.5" y2="414" stroke="#d1d9e0" stroke-width="1"/>
+<text x="212" y="385.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">FeeList</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ forMinutes(minutes: int, instrument: Instrument): Money</title>
 <g class="symbol">
-<text x="1731" y="207.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="437.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1745.4" y="207.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">forMinutes(</text>
-<text x="1759.8" y="225.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">minutes: int,</text>
-<text x="1759.8" y="243.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">instrument: Instrument</text>
-<text x="1745.4" y="261.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): Money</text>
+<text x="60.4" y="437.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">forMinutes(</text>
+<text x="74.8" y="455.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">minutes: int,</text>
+<text x="74.8" y="473.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">instrument: Instrument</text>
+<text x="60.4" y="491.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): Money</text>
 </g>
 </g>
 <g class="card" data-id="school" data-kind="class">
 <title>MusicSchool</title>
-<rect class="outline" x="32" y="312" width="360" height="94" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.5" y1="356" x2="391.5" y2="356" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="32.5" y1="368" x2="391.5" y2="368" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="339.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">MusicSchool</text>
+<rect class="outline" x="972" y="496" width="360" height="94" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="972.5" y1="540" x2="1331.5" y2="540" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="972.5" y1="552" x2="1331.5" y2="552" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1152" y="523.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">MusicSchool</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ freeRoom(at: DateTime): Room</title>
 <g class="symbol">
-<text x="46" y="391.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="986" y="575.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="60.4" y="391.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">freeRoom(at: DateTime): Room</text>
+<text x="1000.4" y="575.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">freeRoom(at: DateTime): Room</text>
 </g>
 </g>
 <g class="card" data-id="room" data-kind="class">
 <title>Room</title>
-<rect class="outline" x="617" y="299" width="360" height="120" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="617.5" y1="343" x2="976.5" y2="343" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="617.5" y1="381" x2="976.5" y2="381" stroke="#d1d9e0" stroke-width="1"/>
-<text x="797" y="326.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Room</text>
+<rect class="outline" x="448" y="493" width="360" height="120" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="448.5" y1="537" x2="807.5" y2="537" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="448.5" y1="575" x2="807.5" y2="575" stroke="#d1d9e0" stroke-width="1"/>
+<text x="628" y="520.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Room</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ floor: int</title>
 <g class="symbol">
-<text x="631" y="366.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="462" y="560.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="645.4" y="366.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">floor: int</text>
+<text x="476.4" y="560.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">floor: int</text>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ lend(instrument: Instrument): void</title>
 <g class="symbol">
-<text x="631" y="404.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="462" y="598.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="645.4" y="404.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">lend(instrument: Instrument): void</text>
+<text x="476.4" y="598.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">lend(instrument: Instrument): void</text>
 </g>
 </g>
 <g class="card" data-id="instrument" data-kind="class">
 <title>Instrument</title>
-<rect class="outline" x="1597" y="318" width="360" height="82" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="1597.5" y1="362" x2="1956.5" y2="362" stroke="#d1d9e0" stroke-width="1"/>
-<text x="1777" y="345.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Instrument</text>
+<rect class="outline" x="448" y="312" width="360" height="82" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="448.5" y1="356" x2="807.5" y2="356" stroke="#d1d9e0" stroke-width="1"/>
+<text x="628" y="339.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Instrument</text>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>+ serialNumber: string</title>
 <g class="symbol">
-<text x="1611" y="385.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="462" y="379.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1625.4" y="385.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">serialNumber: string</text>
+<text x="476.4" y="379.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">serialNumber: string</text>
 </g>
 </g>
 <g class="card" data-id="guitar" data-kind="class" data-status="new">
 <title>ElectricGuitar</title>
-<rect class="outline" x="2021" y="332" width="360" height="120" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="2021.75" y1="376" x2="2380.25" y2="376" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="2021.75" y1="414" x2="2380.25" y2="414" stroke="#d1d9e0" stroke-width="1"/>
-<text x="2201" y="359.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">ElectricGuitar</text>
+<rect class="outline" x="922" y="312" width="360" height="120" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="922.75" y1="356" x2="1281.25" y2="356" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="922.75" y1="394" x2="1281.25" y2="394" stroke="#d1d9e0" stroke-width="1"/>
+<text x="1102" y="339.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">ElectricGuitar</text>
 <g class="row" data-id="properties[0]" data-kind="property" data-status="new">
 <title>+ pickups: int</title>
-<rect x="2027" y="383" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="928" y="363" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="2035" y="399.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="936" y="379.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="2049.4" y="399.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">pickups: int</text>
+<text x="950.4" y="379.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">pickups: int</text>
 <g class="badge">
-<rect x="2330" y="387" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="2330" y="387" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="2348.5" y="398.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="1231" y="367" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="1231" y="367" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="1249.5" y="378.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="new">
 <title>+ needsAmp(): bool</title>
-<rect x="2027" y="421" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="928" y="401" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="2035" y="437.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="936" y="417.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="2049.4" y="437.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">needsAmp(): bool</text>
+<text x="950.4" y="417.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">needsAmp(): bool</text>
 <g class="badge">
-<rect x="2330" y="425" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="2330" y="425" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="2348.5" y="436.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="1231" y="405" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="1231" y="405" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="1249.5" y="416.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="2332" y="324" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="2332" y="324" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="2350.5" y="335.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="1233" y="304" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="1233" y="304" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="1251.5" y="315.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="tunable" data-kind="class">
 <title>«interface» Tunable</title>
-<rect class="outline" x="1164" y="425" width="360" height="136" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="1164.5" y1="485" x2="1523.5" y2="485" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="1164.5" y1="497" x2="1523.5" y2="497" stroke="#d1d9e0" stroke-width="1"/>
-<text x="1344" y="449.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«interface»</text>
-<text x="1344" y="468.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Tunable</text>
+<rect class="outline" x="32" y="570" width="360" height="136" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="32.5" y1="630" x2="391.5" y2="630" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="32.5" y1="642" x2="391.5" y2="642" stroke="#d1d9e0" stroke-width="1"/>
+<text x="212" y="594.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«interface»</text>
+<text x="212" y="613.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Tunable</text>
 <g class="row" data-id="methods[0]" data-kind="method">
 <title>+ tune(): void</title>
 <g class="symbol">
-<text x="1178" y="520.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="665.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1192.4" y="520.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">tune(): void</text>
+<text x="60.4" y="665.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">tune(): void</text>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method">
 <title>+ inTune(pitch: Hertz): bool</title>
 <g class="symbol">
-<text x="1178" y="546.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="46" y="691.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="1192.4" y="546.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">inTune(pitch: Hertz): bool</text>
+<text x="60.4" y="691.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" font-style="italic" fill="#1f2328">inTune(pitch: Hertz): bool</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="association" data-from="pupil" data-to="lesson">
 <title>Pupil (1) → Lesson (0..*): takes</title>
-<path d="M519 227 L1123 227" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M1114 231.5 L1123 227 L1114 222.5" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M508 192 L392 192" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M401 187.5 L392 192 L401 196.5" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="525.5" y="241.5" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
+<text x="501.5" y="185" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="1097.5" y="241.5" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
+<text x="417.5" y="207" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[1]" data-kind="association" data-from="lesson" data-to="instrument">
 <title>Lesson (0..*) – Instrument (1)</title>
-<path d="M1483 251 L1540 251 Q1548 251 1548 259 L1548 330 Q1548 338 1556 338 L1597 338" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M376 274 L376 312 Q376 320 384 320 L448.2 320" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="1496.5" y="266" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
+<text x="361.5" y="288" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="1590.5" y="352.75" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
+<text x="441.5" y="335" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
 </g>
 </g>
 <g class="line" data-id="edges[2]" data-kind="dependency" data-from="lesson" data-to="fees">
 <title>Lesson depends on FeeList: charged by</title>
-<path d="M1483 202 L1717 202" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M1708 206.5 L1717 202 L1708 197.5" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M216 274 L216 358" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M211.5 349 L216 358 L220.5 349" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="composition" data-from="school" data-to="room">
 <title>MusicSchool (1) owns Room (1..*): runs</title>
-<path d="M410 359 L617 359" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M392 359 L401 354 L410 359 L401 364 Z" fill="#8c959f" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M954 544 L808 544" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M972 544 L963 549 L954 544 L963 539 Z" fill="#8c959f" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="419.5" y="373.5" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
+<text x="944.5" y="537" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="604.5" y="373.5" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1..*</text>
+<text x="820.5" y="559" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">1..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[4]" data-kind="aggregation" data-from="room" data-to="instrument">
 <title>Room (0..1) has Instrument (0..*): holds</title>
-<path d="M995 359 L1597 359" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M977 359 L986 354 L995 359 L986 364 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M624 475 L624 394" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M624 493 L619 484 L624 475 L629 484 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 <g class="end-label" data-end="from">
-<text x="1011" y="373.5" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..1</text>
+<text x="638" y="458" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..1</text>
 </g>
 <g class="end-label" data-end="to">
-<text x="1583.5" y="373.5" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
+<text x="609.5" y="408" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#1f2328" text-anchor="middle">0..*</text>
 </g>
 </g>
 <g class="line" data-id="edges[5]" data-kind="inherits" data-from="guitar" data-to="instrument" data-status="new">
 <title>ElectricGuitar inherits from Instrument</title>
-<path d="M2021 392 L1989 392 Q1981 392 1981 384 L1981 367 Q1981 359 1973 359 L1971 359" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M1957 359 L1971 352 L1971 366 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M922 360 L822 360" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M808 360 L822 353 L822 367 Z" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="implements" data-from="instrument" data-to="tunable">
 <title>Instrument implements Tunable</title>
-<path d="M1597 379 L1556 379 Q1548 379 1548 387 L1548 485 Q1548 493 1540 493 L1538 493" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="9.03"/>
-<path d="M1524 493 L1538 486 L1538 500 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M448 376 L424 376 Q416 376 416 384 L416 576 Q416 584 408 584 L406 584" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4" stroke-dashoffset="2.03"/>
+<path d="M392 584 L406 577 L406 591 Z" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Pupil (1) → Lesson (0..*): takes</title>
-<rect x="594" y="216" width="47" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="617.5" y="230.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">takes</text>
+<rect x="436.5" y="182" width="47" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="460" y="196.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">takes</text>
 </g>
 <g class="line-label" data-line="edges[2]">
 <title>Lesson depends on FeeList: charged by</title>
-<rect x="1572" y="191" width="81" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="1612.5" y="205.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">charged by</text>
+<rect x="175.5" y="302" width="81" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="216" y="316.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">charged by</text>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>MusicSchool (1) owns Room (1..*): runs</title>
-<rect x="488" y="348" width="42" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="509" y="362.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">runs</text>
+<rect x="869" y="534" width="42" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="890" y="548.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">runs</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>Room (0..1) has Instrument (0..*): holds</title>
-<rect x="1086" y="348" width="47" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="1109.5" y="362.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">holds</text>
+<rect x="600.5" y="419" width="47" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="624" y="433.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">holds</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="593" x2="52" y2="593" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="738" x2="52" y2="738" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="585" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="58" y="585" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="76.5" y="596.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="58" y="730" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="58" y="730" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="76.5" y="741.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 </g>

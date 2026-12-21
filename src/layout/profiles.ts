@@ -15,6 +15,12 @@ export interface LayoutProfile {
    * the lines need.
    */
   readonly keepArrangement?: LayoutOptions;
+  /**
+   * Whether, in the compact layout, lines that run back against the flow
+   * would rather meet their cards on the sides across it, so they run
+   * round the side, as a flowchart's loops do.
+   */
+  readonly backBeside?: boolean;
 }
 
 /** What every profile shares. Each one sets its own spacing between cards. */
@@ -49,7 +55,7 @@ const SHORT_LINES: LayoutOptions = {
 };
 
 export const CLASS_PROFILE: LayoutProfile = {
-  version: 2,
+  version: 3,
   options: {
     ...LAYERED,
     ...SHORT_LINES,
@@ -80,6 +86,7 @@ export const ER_PROFILE: LayoutProfile = {
 
 export const FLOW_PROFILE: LayoutProfile = {
   version: 4,
+  backBeside: true,
   options: {
     ...LAYERED,
     // A loop runs back against the flow from the line that closes it, walking
@@ -94,7 +101,7 @@ export const FLOW_PROFILE: LayoutProfile = {
 };
 
 export const ARCHITECTURE_PROFILE: LayoutProfile = {
-  version: 2,
+  version: 3,
   options: {
     ...LAYERED,
     ...SHORT_LINES,

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { Document, Element } from "@xmldom/xmldom";
+import type { Document } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
 import { render } from "../src/index";
 import { problems } from "./helpers/errors";
@@ -14,20 +14,18 @@ import {
   depthInShape,
   distanceOutside,
   distanceToShape,
-  drawnTextBoxes,
+  endLabels,
+  fontsDoc,
   lineEnds,
   lineParts,
   lines,
   outlineBox,
   overlaps,
-  parseSvg,
   pathLength,
   rectBox,
   svgDoc,
   titleOf,
-  type Box,
   type EndMark,
-  type Point,
 } from "./helpers/svg";
 
 const KINDS = ["inherits", "implements", "composition", "aggregation", "association", "dependency"] as const;
@@ -439,24 +437,6 @@ describe("loops of parents", () => {
   });
 });
 
-/** A line's end labels: each one's group, its texts and the box its text is drawn in. The SVG must embed its fonts, so text can be measured. */
-function endLabels(doc: Document, line: Element): Map<string, { group: Element; texts: Element[]; box: Box }> {
-  const boxes = drawnTextBoxes(doc);
-  return new Map(
-    byClassIn(line, "end-label").map((group) => {
-      const texts = Array.from(group.getElementsByTagName("text"));
-      return [group.getAttribute("data-end")!, { group, texts, box: boundsOf(texts.flatMap((t) => corners(boxes.get(t)!))) }];
-    }),
-  );
-}
-
-function corners(box: Box): Point[] {
-  return [
-    { x: box.x, y: box.y },
-    { x: box.x + box.width, y: box.y + box.height },
-  ];
-}
-
 /**
  * How far from its end of the line a count may be: 16px, and past the mark
  * at that end when there is one, and past the band a badge overhangs when
@@ -465,10 +445,6 @@ function corners(box: Box): Point[] {
 function reach(mark: EndMark | undefined, band = 0): number {
   const length = mark ? Math.max(...mark.corners.map((c) => Math.hypot(c.x - mark.tip.x, c.y - mark.tip.y))) : 0;
   return 16 + length + band;
-}
-
-async function fontsDoc(input: object, theme: "light" | "dark" = "light"): Promise<Document> {
-  return parseSvg((await render(input, { theme })).svg);
 }
 
 describe("end labels", () => {
@@ -845,9 +821,16 @@ describe("class line ends", () => {
   });
 
   it.each(["down", "right"] as const)(
-    "never run past the first bend of their line: on a short loop from a class to itself, the diamond shrinks to fit, direction %s",
+    "never run past the first bend of their line, and are drawn whole, on loops from a class to itself in an area box, direction %s",
     async (direction) => {
-      const doc = await svgDoc(beds(direction));
+      // In an area box, which the compact layout packs and draws lines in as it does without one.
+      const input = beds(direction);
+      const doc = await svgDoc({
+        ...input,
+        groupAreas: true,
+        areas: [{ id: "garden", label: "Kitchen garden" }],
+        nodes: input.nodes.map((node) => ({ ...node, area: "garden" })),
+      });
 
       const bed = cardById(doc, "bed");
       const sizes = lines(doc).map((line) => {
@@ -858,10 +841,41 @@ describe("class line ends", () => {
         expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
         return Math.hypot(far.x - start!.tip.x, far.y - start!.tip.y);
       });
-      // ELK puts the inner loop just 10px off the card, so its diamond is shorter than the outer one's.
-      expect(Math.min(...sizes)).toBeLessThan(Math.max(...sizes));
+      // Each loop runs out far enough for its whole diamond, so both are the same size.
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(0.5);
     },
   );
+
+  it.each(["down", "right"] as const)(
+    "never run past the first bend of their line on loops from a class to itself drawn without area boxes, direction %s",
+    async (direction) => {
+      const doc = await svgDoc(beds(direction));
+
+      const bed = cardById(doc, "bed");
+      for (const line of lines(doc)) {
+        const { route, start } = lineParts(line);
+        expect(distanceToShape(start!.tip, bed)).toBeLessThanOrEqual(1);
+        // The line starts at the diamond's far corner: had the diamond run past the bend, the line would start at the bend instead.
+        const far = start!.corners[2]!;
+        expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
+      }
+    },
+  );
+
+  it("shrink a diamond to fit a loop from a class to itself too short for it", async () => {
+    // The compact layout's loops run further out, which makes this one class's picture bigger than
+    // ELK's, so ELK's picture stays, with its inner loop just 10px off the card.
+    const doc = await svgDoc(beds("down"));
+
+    const sizes = lines(doc).map((line) => {
+      const { route, start } = lineParts(line);
+      const far = start!.corners[2]!;
+      // The line starts at the diamond's far corner, so the diamond stops at the loop's first bend.
+      expect(Math.hypot(route[0]!.x - far.x, route[0]!.y - far.y)).toBeLessThanOrEqual(1);
+      return Math.hypot(far.x - start!.tip.x, far.y - start!.tip.y);
+    });
+    expect(Math.min(...sizes)).toBeLessThan(Math.max(...sizes));
+  });
 
   it.each(["composition", "aggregation"])("put a %s line's diamond at from, the owner, its tip on the card, the line starting behind it", async (kind) => {
     const doc = await svgDoc(shed({ kind }));

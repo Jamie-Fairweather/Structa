@@ -52,9 +52,13 @@ export interface DiagramType<N extends DiagramNode, E extends DiagramEdge> {
  */
 export type UseDiagram<R> = <N extends DiagramNode, E extends DiagramEdge>(diagram: DiagramModel<string, N, E>, type: DiagramType<N, E>) => R;
 
-/** A diagram that passed its type's definitions, ready to `use`; or every problem found in the input. */
+/**
+ * A diagram that passed its type's definitions, ready to `use`, with what
+ * the stricter rules for placement hints find in it (see `strictProblems`
+ * in the input); or every problem found in the input.
+ */
 export type ParseResult =
-  | { readonly ok: true; readonly use: <R>(use: UseDiagram<R>) => R }
+  | { readonly ok: true; readonly use: <R>(use: UseDiagram<R>) => R; readonly strictProblems: () => readonly Problem[] }
   | { readonly ok: false; readonly problems: readonly Problem[] };
 
 /** One registered type: its name and definition, and how a value of it is parsed. */
@@ -73,7 +77,7 @@ function register<T extends string, N extends DiagramNode, E extends DiagramEdge
     input,
     parse: (value) => {
       const parsed = input.parse(value);
-      return parsed.ok ? { ok: true, use: (use) => use(parsed.value, type) } : parsed;
+      return parsed.ok ? { ok: true, use: (use) => use(parsed.value, type), strictProblems: () => input.strictProblems(value) } : parsed;
     },
   };
 }

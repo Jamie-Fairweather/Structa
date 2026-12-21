@@ -11,7 +11,7 @@ It is built for AI agents. The whole tool is one JavaScript file that runs on pl
 ## What it does
 
 - **Four diagram types:** class diagrams, ER (database) diagrams, flowcharts and architecture diagrams.
-- **Automatic layout:** cards are placed and lines are routed for you, using the [Eclipse Layout Kernel](https://github.com/kieler/elkjs). You never give coordinates.
+- **Automatic, compact layout:** cards are placed and lines are routed for you. The [Eclipse Layout Kernel](https://github.com/kieler/elkjs) makes a first arrangement, then Structa packs the cards closer together and draws every line again, aiming for a small picture from square to 16:9 wide (the order the lines set can still make it taller or wider). You never give coordinates, though you can ask for a card at an edge or next to another.
 - **Change at a glance:** every card, row and line can be marked `new`, `changed`, `removed` or `unchanged`. Each gets its own colour and a badge, and removed parts stay in the picture, faded and struck through.
 - **Areas:** group cards into areas such as "Admin portal", "API" and "Database". They show as a tag on each card, or as nested boxes.
 - **Light and dark themes**, or **your own colours** in a theme file, with the fonts embedded, so diagrams look the same everywhere.
@@ -186,7 +186,8 @@ Every diagram is one JSON file with a `type` (`class`, `er`, `flow` or `architec
 - **`status`**, optional, on cards, rows and lines: `new`, `changed`, `removed` or `unchanged`. A diagram with no statuses is drawn in plain neutral colours.
 - **`areas`**, declared once, with `"area": "<id>"` on each card. Areas can nest by naming a `parent`. Set `"groupAreas": true` to draw them as boxes.
 - **`title` and `description`**, drawn at the top-left.
-- **`direction`**, `down` or `right`. This is the only layout setting; the order you list nodes in gently guides the rest.
+- **`direction`**, `down` or `right`. With `place` below, the only layout settings; the order you list nodes in gently guides where the layout starts, though the layout may move loosely linked cards to keep the picture compact, inside their area boxes when they have them. Use `right` for a long chain of steps, which going `down` comes out as a tall strip.
+- **`place`**, optional, on any node: `top`, `bottom`, `left` or `right` keeps the card at that edge of the picture, or of its own area's box when areas are drawn as boxes. Lines along the flow still keep their order, so Structa refuses a hint they rule out, such as `top` on a card a line comes into going down. An object such as `{"below": "store"}` instead keeps the card on that side of another card, overlapping it with nothing between them. Hints that contradict each other are refused too. In rare cases the layout can't find room for a hint the rules allow: then Structa refuses that hint at its card's `place` and suggests removing it. It never draws a picture that breaks a hint.
 
 The best way to learn the rest is to start from `node structa.mjs example <type>` and check your file against the schema from `node structa.mjs schema`. A diagram can have up to 500 cards, 1,000 lines and 100 rows per card. Text is plain, in Latin-script letters and common symbols.
 

@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="949" height="1226" viewBox="0 0 949 1226">
+<svg xmlns="http://www.w3.org/2000/svg" width="957" height="1132" viewBox="0 0 957 1132">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="949" height="1226" fill="#f4f5f7"/>
-<rect width="949" height="1226" fill="url(#structa-grid-light)"/>
+<rect width="957" height="1132" fill="#f4f5f7"/>
+<rect width="957" height="1132" fill="url(#structa-grid-light)"/>
 <g class="title">
 <text x="32" y="50.55" font-family="Structa Inter, Inter, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Recipe app: choosing how many it serves</text>
 </g>
@@ -14,300 +14,300 @@
 </g>
 <g class="card" data-id="app" data-kind="ui" data-status="changed">
 <title>Recipe app (ui): Adds a servings picker</title>
-<rect class="outline" x="389" y="128" width="162" height="80" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M458.54 143.19 L467.29 143.19 Q468.6 143.19 468.6 144.5 L468.6 151.5 Q468.6 152.81 467.29 152.81 L458.54 152.81 Q457.23 152.81 457.23 151.5 L457.23 144.5 Q457.23 143.19 458.54 143.19 Z M457.23 145.81 L468.6 145.81" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="474.92" y="152" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">ui</text>
-<text x="470" y="173.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe app</text>
-<text x="470" y="192.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Adds a servings picker</text>
+<rect class="outline" x="532" y="128" width="162" height="80" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M601.54 143.19 L610.29 143.19 Q611.6 143.19 611.6 144.5 L611.6 151.5 Q611.6 152.81 610.29 152.81 L601.54 152.81 Q600.23 152.81 600.23 151.5 L600.23 144.5 Q600.23 143.19 601.54 143.19 Z M600.23 145.81 L611.6 145.81" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="617.92" y="152" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">ui</text>
+<text x="613" y="173.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe app</text>
+<text x="613" y="192.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Adds a servings picker</text>
 <g class="badge">
-<rect x="476" y="120" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="476" y="120" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="507.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="619" y="120" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="619" y="120" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="650.5" y="131.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="api" data-kind="api" data-status="unchanged">
 <title>Recipe API (api)</title>
-<rect class="outline" x="445" y="364" width="150" height="62" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M507.96 378.75 Q506.21 378.75 506.21 380.5 L506.21 382.69 Q506.21 384 504.9 384 Q506.21 384 506.21 385.31 L506.21 387.5 Q506.21 389.25 507.96 389.25 M511.46 378.75 Q513.21 378.75 513.21 380.5 L513.21 382.69 Q513.21 384 514.52 384 Q513.21 384 513.21 385.31 L513.21 387.5 Q513.21 389.25 511.46 389.25" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="521.71" y="388" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">api</text>
-<text x="520" y="409.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe API</text>
+<rect class="outline" x="532" y="292" width="150" height="62" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M594.96 306.75 Q593.21 306.75 593.21 308.5 L593.21 310.69 Q593.21 312 591.9 312 Q593.21 312 593.21 313.31 L593.21 315.5 Q593.21 317.25 594.96 317.25 M598.46 306.75 Q600.21 306.75 600.21 308.5 L600.21 310.69 Q600.21 312 601.52 312 Q600.21 312 600.21 313.31 L600.21 315.5 Q600.21 317.25 598.46 317.25" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="608.71" y="316" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">api</text>
+<text x="607" y="337.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe API</text>
 <g class="badge">
-<rect x="505" y="356" width="78" height="16" rx="8" fill="#ffffff"/>
-<rect x="505" y="356" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
-<text x="544" y="367.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
+<rect x="592" y="284" width="78" height="16" rx="8" fill="#ffffff"/>
+<rect x="592" y="284" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
+<text x="631" y="295.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 <g class="card" data-id="recipe" data-kind="class" data-status="changed">
 <title>Recipe</title>
-<rect class="outline" x="281" y="632" width="360" height="286" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="281.75" y1="676" x2="640.25" y2="676" stroke="#d1d9e0" stroke-width="1"/>
-<line class="divider" x1="281.75" y1="766" x2="640.25" y2="766" stroke="#d1d9e0" stroke-width="1"/>
-<text x="461" y="659.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe</text>
+<rect class="outline" x="281" y="552" width="360" height="286" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="281.75" y1="596" x2="640.25" y2="596" stroke="#d1d9e0" stroke-width="1"/>
+<line class="divider" x1="281.75" y1="686" x2="640.25" y2="686" stroke="#d1d9e0" stroke-width="1"/>
+<text x="461" y="579.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe</text>
 <g class="more">
-<text x="309.4" y="903.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">… 3 more</text>
+<text x="309.4" y="823.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#59636e">… 3 more</text>
 </g>
 <g class="row" data-id="properties[0]" data-kind="property">
 <title>- title: string</title>
 <g class="symbol">
-<text x="295" y="699.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
+<text x="295" y="619.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
 </g>
-<text x="309.4" y="699.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">title: string</text>
+<text x="309.4" y="619.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">title: string</text>
 </g>
 <g class="row" data-id="properties[1]" data-kind="property" data-status="new">
 <title>- serves: Servings</title>
-<rect x="287" y="709" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="287" y="629" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="295" y="725.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
+<text x="295" y="645.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
 </g>
-<text x="309.4" y="725.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">serves: Servings</text>
+<text x="309.4" y="645.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">serves: Servings</text>
 <g class="badge">
-<rect x="590" y="713" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="590" y="713" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="608.5" y="724.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="590" y="633" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="590" y="633" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="608.5" y="644.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="properties[2]" data-kind="property" data-status="removed">
 <title>- halved: bool</title>
 <g class="faded" opacity="0.55">
-<rect x="287" y="735" width="348" height="24" rx="4" fill="#ffcecb" fill-opacity="0.45"/>
+<rect x="287" y="655" width="348" height="24" rx="4" fill="#ffcecb" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="295" y="751.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
+<text x="295" y="671.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">-</text>
 </g>
-<text x="309.4" y="751.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">halved: bool</text>
-<line class="strike" x1="309.4" y1="747.72" x2="395.8" y2="747.72" stroke="#1f2328" stroke-width="1.25"/>
+<text x="309.4" y="671.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">halved: bool</text>
+<line class="strike" x1="309.4" y1="667.72" x2="395.8" y2="667.72" stroke="#1f2328" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="564" y="739" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="564" y="739" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
-<text x="595.5" y="750.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
+<rect x="564" y="659" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="564" y="659" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
+<text x="595.5" y="670.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="row" data-id="methods[0]" data-kind="method" data-status="changed">
 <title>+ ingredients(serves: Servings): Ingredient[]</title>
-<rect x="287" y="773" width="348" height="60" rx="4" fill="#fae17d" fill-opacity="0.45"/>
+<rect x="287" y="693" width="348" height="60" rx="4" fill="#fae17d" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="295" y="789.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="295" y="709.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="309.4" y="789.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">ingredients(</text>
-<text x="323.8" y="807.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">serves: Servings</text>
-<text x="309.4" y="825.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): Ingredient[]</text>
+<text x="309.4" y="709.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">ingredients(</text>
+<text x="323.8" y="727.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">serves: Servings</text>
+<text x="309.4" y="745.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">): Ingredient[]</text>
 <g class="badge">
-<rect x="564" y="777" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="564" y="777" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="595.5" y="788.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="564" y="697" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="564" y="697" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="595.5" y="708.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="row" data-id="methods[1]" data-kind="method" data-status="new">
 <title>+ scale(by: float): Recipe</title>
-<rect x="287" y="835" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<rect x="287" y="755" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
 <g class="symbol">
-<text x="295" y="851.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="295" y="771.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="309.4" y="851.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">scale(by: float): Recipe</text>
+<text x="309.4" y="771.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">scale(by: float): Recipe</text>
 <g class="badge">
-<rect x="590" y="839" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="590" y="839" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="608.5" y="850.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="590" y="759" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="590" y="759" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="608.5" y="770.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="methods[2]" data-kind="method">
 <title>+ print(): void</title>
 <g class="symbol">
-<text x="295" y="877.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
+<text x="295" y="797.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">+</text>
 </g>
-<text x="309.4" y="877.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">print(): void</text>
+<text x="309.4" y="797.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">print(): void</text>
 </g>
 <g class="badge">
-<rect x="566" y="624" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="566" y="624" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="597.5" y="635.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="566" y="544" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="566" y="544" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="597.5" y="555.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="servings" data-kind="class" data-status="new">
 <title>«enum» Servings</title>
-<rect class="outline" x="32" y="990" width="360" height="150" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<line class="divider" x1="32.75" y1="1050" x2="391.25" y2="1050" stroke="#d1d9e0" stroke-width="1"/>
-<text x="212" y="1014.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«enum»</text>
-<text x="212" y="1033.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Servings</text>
+<rect class="outline" x="32" y="910" width="360" height="150" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<line class="divider" x1="32.75" y1="970" x2="391.25" y2="970" stroke="#d1d9e0" stroke-width="1"/>
+<text x="212" y="934.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">«enum»</text>
+<text x="212" y="953.46" font-family="Structa Inter, Inter, sans-serif" font-size="15" font-weight="600" fill="#1f2328" text-anchor="middle">Servings</text>
 <g class="row" data-id="values[0]" data-kind="value" data-status="new">
 <title>TWO</title>
-<rect x="38" y="1057" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
-<text x="46" y="1073.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">TWO</text>
+<rect x="38" y="977" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<text x="46" y="993.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">TWO</text>
 <g class="badge">
-<rect x="341" y="1061" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="341" y="1061" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="359.5" y="1072.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="341" y="981" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="341" y="981" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="359.5" y="992.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="values[1]" data-kind="value" data-status="new">
 <title>FOUR</title>
-<rect x="38" y="1083" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
-<text x="46" y="1099.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">FOUR</text>
+<rect x="38" y="1003" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<text x="46" y="1019.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">FOUR</text>
 <g class="badge">
-<rect x="341" y="1087" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="341" y="1087" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="359.5" y="1098.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="341" y="1007" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="341" y="1007" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="359.5" y="1018.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="row" data-id="values[2]" data-kind="value" data-status="new">
 <title>SIX</title>
-<rect x="38" y="1109" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
-<text x="46" y="1125.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">SIX</text>
+<rect x="38" y="1029" width="348" height="24" rx="4" fill="#b9f0c4" fill-opacity="0.45"/>
+<text x="46" y="1045.32" font-family="Structa JetBrains Mono, JetBrains Mono, monospace" font-size="12" font-weight="400" fill="#1f2328">SIX</text>
 <g class="badge">
-<rect x="341" y="1113" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="341" y="1113" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="359.5" y="1124.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="341" y="1033" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="341" y="1033" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="359.5" y="1044.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="badge">
-<rect x="343" y="982" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="343" y="982" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="361.5" y="993.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="343" y="902" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="343" y="902" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="361.5" y="913.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="store" data-kind="database" data-status="changed">
 <title>Recipes (database): Adds a servings column</title>
-<rect class="outline" x="419" y="1074" width="169" height="80" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M472.28 1090.5 A4.81 1.75 0 1 1 481.9 1090.5 A4.81 1.75 0 1 1 472.28 1090.5 M472.28 1090.5 L472.28 1097.5 A4.81 1.75 0 0 0 481.9 1097.5 L481.9 1090.5 M472.28 1094 A4.81 1.75 0 0 0 481.9 1094" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="489.09" y="1098" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">database</text>
-<text x="503.5" y="1119.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipes</text>
-<text x="503.5" y="1138.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Adds a servings column</text>
+<rect class="outline" x="472" y="922" width="169" height="80" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M525.28 938.5 A4.81 1.75 0 1 1 534.9 938.5 A4.81 1.75 0 1 1 525.28 938.5 M525.28 938.5 L525.28 945.5 A4.81 1.75 0 0 0 534.9 945.5 L534.9 938.5 M525.28 942 A4.81 1.75 0 0 0 534.9 942" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="542.09" y="946" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">database</text>
+<text x="556.5" y="967.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipes</text>
+<text x="556.5" y="986.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Adds a servings column</text>
 <g class="badge">
-<rect x="513" y="1066" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="513" y="1066" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="544.5" y="1077.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="566" y="914" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="566" y="914" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="597.5" y="925.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="card" data-id="events" data-kind="queue">
 <title>Recipe events (queue)</title>
-<rect class="outline" x="710" y="1058" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M756.84 1074.5 L765.59 1074.5 Q766.9 1074.5 766.9 1075.81 L766.9 1080.19 Q766.9 1081.5 765.59 1081.5 L756.84 1081.5 Q755.53 1081.5 755.53 1080.19 L755.53 1075.81 Q755.53 1074.5 756.84 1074.5 Z M759.32 1074.5 L759.32 1081.5 M763.11 1074.5 L763.11 1081.5" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="773.21" y="1082" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">queue</text>
-<text x="780" y="1103.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe events</text>
+<rect class="outline" x="697" y="922" width="140" height="62" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M743.84 938.5 L752.59 938.5 Q753.9 938.5 753.9 939.81 L753.9 944.19 Q753.9 945.5 752.59 945.5 L743.84 945.5 Q742.53 945.5 742.53 944.19 L742.53 939.81 Q742.53 938.5 743.84 938.5 Z M746.32 938.5 L746.32 945.5 M750.11 938.5 L750.11 945.5" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="760.21" y="946" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">queue</text>
+<text x="767" y="967.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Recipe events</text>
 </g>
 <g class="card" data-id="stats" data-kind="job" data-status="new">
 <title>Servings report (job): Weekly count of each size cooked</title>
-<rect class="outline" x="689" y="822" width="228" height="80" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M787.03 842 A5.47 5.47 0 1 1 797.97 842 A5.47 5.47 0 1 1 787.03 842 M792.5 838.94 L792.5 842 L794.91 843.53" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="804.5" y="846" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">job</text>
-<text x="803" y="867.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Servings report</text>
-<text x="803" y="886.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Weekly count of each size cooked</text>
+<rect class="outline" x="697" y="758" width="228" height="80" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M795.03 778 A5.47 5.47 0 1 1 805.97 778 A5.47 5.47 0 1 1 795.03 778 M800.5 774.94 L800.5 778 L802.91 779.53" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="812.5" y="782" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">job</text>
+<text x="811" y="803.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Servings report</text>
+<text x="811" y="822.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Weekly count of each size cooked</text>
 <g class="badge">
-<rect x="868" y="814" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="868" y="814" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="886.5" y="825.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="876" y="750" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="876" y="750" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="894.5" y="761.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="card" data-id="legacy" data-kind="service" data-status="removed">
 <title>Half-recipe maker (service)</title>
 <g class="faded" opacity="0.55">
-<rect class="outline" x="532" y="498" width="155" height="62" rx="10" fill="#ffffff" stroke="#cf222e" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
-<path class="icon" d="M588.05 512.31 L592.95 515.16 L592.95 520.84 L588.05 523.69 L583.15 520.84 L583.15 515.16 Z M585.86 518 A2.19 2.19 0 1 1 590.24 518 A2.19 2.19 0 1 1 585.86 518" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="600.05" y="522" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">service</text>
-<text x="609.5" y="543.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Half-recipe maker</text>
-<line class="strike" x1="548.13" y1="538.89" x2="670.87" y2="538.89" stroke="#1f2328" stroke-width="1.25"/>
+<rect class="outline" x="532" y="418" width="155" height="62" rx="10" fill="#ffffff" stroke="#cf222e" stroke-width="1.5" filter="url(#structa-shadow-light)"/>
+<path class="icon" d="M588.05 432.31 L592.95 435.16 L592.95 440.84 L588.05 443.69 L583.15 440.84 L583.15 435.16 Z M585.86 438 A2.19 2.19 0 1 1 590.24 438 A2.19 2.19 0 1 1 585.86 438" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="600.05" y="442" font-family="Structa Inter, Inter, sans-serif" font-size="11" font-weight="400" fill="#59636e">service</text>
+<text x="609.5" y="463.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Half-recipe maker</text>
+<line class="strike" x1="548.13" y1="458.89" x2="670.87" y2="458.89" stroke="#1f2328" stroke-width="1.25"/>
 </g>
 <g class="badge">
-<rect x="612" y="490" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="612" y="490" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
-<text x="643.5" y="501.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
+<rect x="612" y="410" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="612" y="410" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
+<text x="643.5" y="421.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="line" data-id="edges[0]" data-kind="call" data-from="app" data-to="api" data-status="changed">
 <title>Recipe app → Recipe API: GET /recipes/{id}</title>
-<path d="M470 208 L470 355" fill="none" stroke="#bf8700" stroke-width="3" stroke-linejoin="round"/>
-<path d="M470 364 L465.5 355 L474.5 355 Z" fill="#bf8700"/>
+<path d="M576 208 L576 283" fill="none" stroke="#bf8700" stroke-width="3" stroke-linejoin="round"/>
+<path d="M576 292 L571.5 283 L580.5 283 Z" fill="#bf8700"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="call" data-from="api" data-to="recipe">
 <title>Recipe API → Recipe: scale</title>
-<path d="M461 426 L461 623" fill="none" stroke="#8c959f" stroke-width="3" stroke-linejoin="round"/>
-<path d="M461 632 L456.5 623 L465.5 623 Z" fill="#8c959f"/>
+<path d="M552 354 L552 376 Q552 384 544 384 L512 384 Q504 384 504 392 L504 543" fill="none" stroke="#8c959f" stroke-width="3" stroke-linejoin="round"/>
+<path d="M504 552 L499.5 543 L508.5 543 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="call" data-from="recipe" data-to="servings" data-status="new">
 <title>Recipe → Servings</title>
-<path d="M414 918 L414 950 Q414 958 406 958 L220 958 Q212 958 212 966 L212 981" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M212 990 L207.5 981 L216.5 981 Z" fill="#1f883d"/>
+<path d="M328 838 L328 901" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M328 910 L323.5 901 L332.5 901 Z" fill="#1f883d"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="call" data-from="recipe" data-to="store" data-status="changed">
 <title>Recipe → Recipes: load</title>
-<path d="M461 918 L461 1065" fill="none" stroke="#bf8700" stroke-width="3" stroke-linejoin="round"/>
-<path d="M461 1074 L456.5 1065 L465.5 1065 Z" fill="#bf8700"/>
+<path d="M544 838 L544 913" fill="none" stroke="#bf8700" stroke-width="3" stroke-linejoin="round"/>
+<path d="M544 922 L539.5 913 L548.5 913 Z" fill="#bf8700"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="async" data-from="recipe" data-to="events">
 <title>Recipe → Recipe events (async): cooked</title>
-<path d="M508 918 L508 934 Q508 942 516 942 L709 942 Q717 942 717 950 L717 1002 Q717 1010 725 1010 L749 1010 Q757 1010 757 1018 L757 1058" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M752.5 1049 L757 1058 L761.5 1049" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M624 838 L624 880 Q624 888 632 888 L712 888 Q720 888 720 896 L720 922" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M715.5 913 L720 922 L724.5 913" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="async" data-from="stats" data-to="events" data-status="new">
 <title>Servings report → Recipe events (async): count sizes</title>
-<path d="M803 902 L803 1058" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
-<path d="M798.5 1049 L803 1058 L807.5 1049" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M792 838 L792 922" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M787.5 913 L792 922 L796.5 913" fill="none" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="call" data-from="api" data-to="legacy" data-status="removed">
 <title>Recipe API → Half-recipe maker</title>
 <g class="faded" opacity="0.55">
-<path d="M478 426 L478 458 Q478 466 486 466 L559 466 Q567 466 567 474 L567 489" fill="none" stroke="#cf222e" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M567 498 L562.5 489 L571.5 489 Z" fill="#cf222e"/>
+<path d="M600 354 L600 409" fill="none" stroke="#cf222e" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M600 418 L595.5 409 L604.5 409 Z" fill="#cf222e"/>
 </g>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[0]">
 <title>Recipe app → Recipe API: GET /recipes/{id}</title>
-<rect x="412" y="272" width="115" height="20" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1"/>
-<text x="469.5" y="286.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">GET /recipes/{id}</text>
+<rect x="518.5" y="236" width="115" height="20" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1"/>
+<text x="576" y="250.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">GET /recipes/{id}</text>
 </g>
 <g class="line-label" data-line="edges[1]">
 <title>Recipe API → Recipe: scale</title>
-<rect x="438" y="490" width="46" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="461" y="504.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">scale</text>
+<rect x="481" y="414" width="46" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="504" y="428.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">scale</text>
 </g>
 <g class="line-label" data-line="edges[3]">
 <title>Recipe → Recipes: load</title>
-<rect x="440" y="982" width="41" height="20" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1"/>
-<text x="460.5" y="996.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">load</text>
+<rect x="523.5" y="866" width="41" height="20" rx="10" fill="#ffffff" stroke="#bf8700" stroke-width="1"/>
+<text x="544" y="880.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">load</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>Recipe → Recipe events (async): cooked</title>
-<rect x="687" y="966" width="59" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="716.5" y="980.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">cooked</text>
+<rect x="630.5" y="878" width="59" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="660" y="892.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">cooked</text>
 </g>
 <g class="line-label" data-line="edges[5]">
 <title>Servings report → Recipe events (async): count sizes</title>
-<rect x="762" y="966" width="81" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
-<text x="802.5" y="980.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">count sizes</text>
+<rect x="751.5" y="866" width="81" height="20" rx="10" fill="#ffffff" stroke="#1f883d" stroke-width="1"/>
+<text x="792" y="880.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">count sizes</text>
 </g>
 </g>
 <g class="legend">
 <g class="legend-item" data-status="new">
-<line class="swatch" x1="32" y1="1186" x2="52" y2="1186" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="32" y1="1092" x2="52" y2="1092" stroke="#1f883d" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="58" y="1178" width="37" height="16" rx="8" fill="#ffffff"/>
-<rect x="58" y="1178" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
-<text x="76.5" y="1189.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
+<rect x="58" y="1084" width="37" height="16" rx="8" fill="#ffffff"/>
+<rect x="58" y="1084" width="37" height="16" rx="8" fill="#b9f0c4" stroke="#1f883d" stroke-width="1"/>
+<text x="76.5" y="1095.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#116329" text-anchor="middle">NEW</text>
 </g>
 </g>
 <g class="legend-item" data-status="changed">
-<line class="swatch" x1="115" y1="1186" x2="135" y2="1186" stroke="#bf8700" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="115" y1="1092" x2="135" y2="1092" stroke="#bf8700" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="141" y="1178" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="141" y="1178" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
-<text x="172.5" y="1189.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
+<rect x="141" y="1084" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="141" y="1084" width="63" height="16" rx="8" fill="#fae17d" stroke="#bf8700" stroke-width="1"/>
+<text x="172.5" y="1095.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#7d4e00" text-anchor="middle">CHANGED</text>
 </g>
 </g>
 <g class="legend-item" data-status="removed">
-<line class="swatch" x1="224" y1="1186" x2="244" y2="1186" stroke="#cf222e" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="224" y1="1092" x2="244" y2="1092" stroke="#cf222e" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="250" y="1178" width="63" height="16" rx="8" fill="#ffffff"/>
-<rect x="250" y="1178" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
-<text x="281.5" y="1189.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
+<rect x="250" y="1084" width="63" height="16" rx="8" fill="#ffffff"/>
+<rect x="250" y="1084" width="63" height="16" rx="8" fill="#ffcecb" stroke="#cf222e" stroke-width="1"/>
+<text x="281.5" y="1095.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#a40e26" text-anchor="middle">REMOVED</text>
 </g>
 </g>
 <g class="legend-item" data-status="unchanged">
-<line class="swatch" x1="333" y1="1186" x2="353" y2="1186" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round"/>
+<line class="swatch" x1="333" y1="1092" x2="353" y2="1092" stroke="#8c959f" stroke-width="1.5" stroke-linecap="round"/>
 <g class="badge">
-<rect x="359" y="1178" width="78" height="16" rx="8" fill="#ffffff"/>
-<rect x="359" y="1178" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
-<text x="398" y="1189.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
+<rect x="359" y="1084" width="78" height="16" rx="8" fill="#ffffff"/>
+<rect x="359" y="1084" width="78" height="16" rx="8" fill="#eaeef2" stroke="#8c959f" stroke-width="1"/>
+<text x="398" y="1095.64" font-family="Structa Inter, Inter, sans-serif" font-size="10" font-weight="700" fill="#59636e" text-anchor="middle">UNCHANGED</text>
 </g>
 </g>
 </g>

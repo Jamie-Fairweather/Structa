@@ -16,11 +16,10 @@ import {
   type ErEdge,
   type FlowEdge,
   type FlowNode,
-  type Status,
   type TableNode,
 } from "../input";
 import type { LayoutLine, PortSpan } from "../layout";
-import { baseline, measure, wrap, type FaceId } from "../text";
+import { baseline, measure, textHeight, wrap, type FaceId } from "../text";
 import type { Sizes } from "../theme";
 import { described, frameCards, strikeThrough, type Card, type CardBody, type LineEnds, type Span, type TextLine } from "./frame";
 
@@ -115,7 +114,7 @@ export type EndMark = keyof typeof LINE_ENDS;
  * `to` end where it reaches the card its `to` names; which cards those are
  * is given alongside, by their indexes.
  */
-export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys"> {
+export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys" | "endMarks" | "status"> {
   readonly id: string;
   /** A flowchart's line, the relationship a class line shows, how one part of a system talks to another, or a relationship between tables. */
   readonly kind: LineKind;
@@ -129,7 +128,6 @@ export interface Line extends Pick<LayoutLine, "toFirst" | "free" | "shareKeys">
   readonly marks: { readonly from?: EndMark; readonly to?: EndMark };
   /** A relationship's crow's-foot ends: how many rows at each end go with one at the other. */
   readonly ends?: { readonly from: Cardinality; readonly to: Cardinality };
-  readonly status?: Status;
   readonly emphasis: boolean;
   /** Sized here; ELK places it. */
   readonly label?: LineLabel;
@@ -155,6 +153,8 @@ export interface LineLabel {
 export interface EndLabel extends LineLabel {
   /** How far along the line from the card it must start, to be past the mark at its end: 0 at an end with none. */
   readonly clear: number;
+  /** How far in from its box's sides, `x`, and its top and bottom, `y`, its text is drawn: its padding, and a little more. */
+  readonly inset: { readonly x: number; readonly y: number };
 }
 
 /** The diagram's title and description, relative to the header's top-left corner. */
@@ -404,6 +404,19 @@ export function relationshipLine(edge: ErEdge, from: TableNode, to: TableNode, s
   });
 }
 
+/**
+ * How big a crow's-foot end of `cardinality` is, as the painter draws it:
+ * `length` out along the line from the table to the far side of its
+ * furthest mark, and `width` across it, its widest mark's.
+ */
+function crowsFootSize(cardinality: Cardinality, sizes: Sizes): { length: number; width: number } {
+  const s = sizes.crowsFoot;
+  const inner = cardinality.endsWith("many") ? s.footLength : s.bar;
+  const beyond = inner + s.gap;
+  const length = cardinality.startsWith("zero") ? beyond + 2 * s.circle : cardinality === "many" ? inner : beyond;
+  return { length, width: Math.max(s.footWidth, s.barLength) };
+}
+
 /** What only some lines have: counts beside their ends, crow's feet, the columns their ends attach at, and their `to` card first. */
 interface LineExtras extends Pick<Line, "ends" | "columns" | "toFirst" | "free"> {
   readonly counts?: { readonly from?: string; readonly to?: string };
@@ -425,6 +438,13 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
     return { [end]: JSON.stringify([kind, edge.status ?? null, edge.emphasis, counts[end] ?? null]) };
   };
   const shareKeys = { ...share("from"), ...share("to") };
+  // How big the mark or crow's foot at each end is, for layout to keep labels clear of it.
+  const markSize = (end: "from" | "to") => {
+    const mark = look.marks[end];
+    if (ends) return { [end]: crowsFootSize(ends[end], sizes) };
+    return mark === undefined ? {} : { [end]: LINE_ENDS[mark].size(sizes) };
+  };
+  const endMarks = { ...markSize("from"), ...markSize("to") };
   return {
     id: edge.id,
     kind,
@@ -441,13 +461,15 @@ function buildLine(edge: DiagramEdge, kind: LineKind, look: Pick<Line, "pattern"
     ...(toFirst ? { toFirst } : {}),
     ...(free ? { free } : {}),
     ...(Object.keys(shareKeys).length > 0 ? { shareKeys } : {}),
+    ...(Object.keys(endMarks).length > 0 ? { endMarks } : {}),
   };
 }
 
 /** A count beside one end of a line: one line of text centred in its padded box, struck through when the line is removed. */
 function endLabel(count: string, removed: boolean, mark: EndMark | undefined, sizes: Sizes): EndLabel {
   const e = sizes.endLabel;
-  const width = Math.ceil(measure(count, END_LABEL_FACE, e.fontSize) + 2 * e.paddingX);
+  const textWidth = measure(count, END_LABEL_FACE, e.fontSize);
+  const width = Math.ceil(textWidth + 2 * e.paddingX);
   const line: TextLine = {
     text: count,
     x: width / 2,
@@ -462,6 +484,8 @@ function endLabel(count: string, removed: boolean, mark: EndMark | undefined, si
     height: e.lineHeight + 2 * e.paddingY,
     texts: [removed ? { ...line, strike: strikeThrough(line, sizes) } : line],
     clear: mark === undefined ? 0 : LINE_ENDS[mark].size(sizes).length + e.markGap,
+    // Its text is centred across its box, and its ascender-to-descender box centred in its line (see `baseline`).
+    inset: { x: (width - textWidth) / 2, y: e.paddingY + (e.lineHeight - textHeight(END_LABEL_FACE, e.fontSize)) / 2 },
   };
 }
 

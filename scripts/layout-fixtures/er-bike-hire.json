@@ -1,0 +1,286 @@
+{
+  "type": "er",
+  "title": "City bike hire: database",
+  "description": "Riders, their plans and payments; stations, docks and bikes; trips; and the faults, repair jobs and parts that keep the fleet running. Battery swaps are new, and the old paper job sheets are going.",
+  "areas": [
+    { "id": "people", "label": "Riders" },
+    { "id": "money", "label": "Billing" },
+    { "id": "network", "label": "Stations" },
+    { "id": "fleet", "label": "Fleet" },
+    { "id": "power", "label": "Batteries", "parent": "fleet" },
+    { "id": "hire", "label": "Trips" },
+    { "id": "upkeep", "label": "Maintenance" },
+    { "id": "staff", "label": "Staff", "parent": "upkeep" }
+  ],
+  "nodes": [
+    {
+      "id": "riders", "label": "riders", "area": "people", "status": "changed",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "name", "type": "text" },
+        { "name": "email", "type": "text", "unique": true },
+        { "name": "phone", "type": "text", "nullable": true },
+        { "name": "referred_by", "type": "uuid", "fk": true, "nullable": true, "status": "new" },
+        { "name": "joined_on", "type": "date" }
+      ]
+    },
+    {
+      "id": "plans", "label": "plans", "area": "people",
+      "columns": [
+        { "name": "code", "type": "text", "pk": true },
+        { "name": "name", "type": "text" },
+        { "name": "monthly_fee", "type": "numeric(6,2)" },
+        { "name": "free_minutes", "type": "int" }
+      ]
+    },
+    {
+      "id": "memberships", "label": "memberships", "area": "people",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "rider_id", "type": "uuid", "fk": true },
+        { "name": "plan_code", "type": "text", "fk": true },
+        { "name": "starts_on", "type": "date" },
+        { "name": "ends_on", "type": "date", "nullable": true }
+      ]
+    },
+    {
+      "id": "accounts", "label": "accounts", "area": "money",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "rider_id", "type": "uuid", "fk": true, "unique": true },
+        { "name": "balance", "type": "numeric(8,2)" }
+      ]
+    },
+    {
+      "id": "cards", "label": "payment_cards", "area": "money",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "account_id", "type": "uuid", "fk": true },
+        { "name": "last_four", "type": "char(4)" },
+        { "name": "expires", "type": "date" }
+      ]
+    },
+    {
+      "id": "payments", "label": "payments", "area": "money",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "account_id", "type": "uuid", "fk": true },
+        { "name": "card_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "trip_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "amount", "type": "numeric(8,2)" },
+        { "name": "paid_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "refunds", "label": "refunds", "area": "money",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "payment_id", "type": "uuid", "fk": true },
+        { "name": "reason", "type": "text" },
+        { "name": "amount", "type": "numeric(8,2)" }
+      ]
+    },
+    {
+      "id": "promos", "label": "promo_codes", "area": "money", "status": "unchanged",
+      "columns": [
+        { "name": "code", "type": "text", "pk": true },
+        { "name": "percent_off", "type": "int" },
+        { "name": "valid_until", "type": "date" }
+      ]
+    },
+    {
+      "id": "stations", "label": "stations", "area": "network",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "name", "type": "text" },
+        { "name": "lat", "type": "numeric(9,6)" },
+        { "name": "lng", "type": "numeric(9,6)" }
+      ],
+      "more": 3
+    },
+    {
+      "id": "docks", "label": "docks", "area": "network", "status": "changed",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "station_id", "type": "uuid", "fk": true },
+        { "name": "number", "type": "int" },
+        { "name": "can_charge", "type": "boolean", "status": "new" },
+        { "name": "out_of_order", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "bikes", "label": "bikes", "area": "fleet",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "frame_number", "type": "text", "unique": true },
+        { "name": "model_code", "type": "text", "fk": true },
+        { "name": "dock_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "odometer_km", "type": "int" }
+      ]
+    },
+    {
+      "id": "models", "label": "bike_models", "area": "fleet",
+      "columns": [
+        { "name": "code", "type": "text", "pk": true },
+        { "name": "maker", "type": "text" },
+        { "name": "electric", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "batteries", "label": "batteries", "area": "power", "status": "new",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "serial", "type": "text", "unique": true },
+        { "name": "bike_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "dock_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "charge_percent", "type": "int" }
+      ]
+    },
+    {
+      "id": "swaps", "label": "battery_swaps", "area": "power", "status": "new",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "trip_id", "type": "uuid", "fk": true },
+        { "name": "taken_out", "type": "uuid", "fk": true },
+        { "name": "put_in", "type": "uuid", "fk": true },
+        { "name": "swapped_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "trips", "label": "trips", "area": "hire",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "rider_id", "type": "uuid", "fk": true },
+        { "name": "bike_id", "type": "uuid", "fk": true },
+        { "name": "from_dock", "type": "uuid", "fk": true },
+        { "name": "to_dock", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "promo_code", "type": "text", "fk": true, "nullable": true },
+        { "name": "started_at", "type": "timestamptz" },
+        { "name": "ended_at", "type": "timestamptz", "nullable": true }
+      ]
+    },
+    {
+      "id": "ratings", "label": "trip_ratings", "area": "hire",
+      "columns": [
+        { "name": "trip_id", "type": "uuid", "pk": true, "fk": true },
+        { "name": "stars", "type": "int" },
+        { "name": "comment", "type": "text", "nullable": true }
+      ]
+    },
+    {
+      "id": "faults", "label": "fault_reports", "area": "upkeep",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "bike_id", "type": "uuid", "fk": true },
+        { "name": "rider_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "kind_code", "type": "text", "fk": true },
+        { "name": "reported_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "kinds", "label": "fault_kinds", "area": "upkeep",
+      "columns": [
+        { "name": "code", "type": "text", "pk": true },
+        { "name": "description", "type": "text" },
+        { "name": "safety", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "jobs", "label": "repair_jobs", "area": "upkeep", "status": "changed",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "fault_id", "type": "uuid", "fk": true },
+        { "name": "mechanic_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "sheet_number", "type": "int", "status": "removed" },
+        { "name": "done_at", "type": "timestamptz", "nullable": true }
+      ]
+    },
+    {
+      "id": "parts", "label": "parts", "area": "upkeep",
+      "columns": [
+        { "name": "sku", "type": "text", "pk": true },
+        { "name": "name", "type": "text" },
+        { "name": "in_stock", "type": "int" }
+      ]
+    },
+    {
+      "id": "jobparts", "label": "job_parts", "area": "upkeep",
+      "columns": [
+        { "name": "job_id", "type": "uuid", "pk": true, "fk": true },
+        { "name": "part_sku", "type": "text", "pk": true, "fk": true },
+        { "name": "quantity", "type": "int" }
+      ]
+    },
+    {
+      "id": "sheets", "label": "paper_job_sheets", "area": "upkeep", "status": "removed",
+      "columns": [
+        { "name": "number", "type": "int", "pk": true },
+        { "name": "printed_on", "type": "date" }
+      ]
+    },
+    {
+      "id": "mechanics", "label": "mechanics", "area": "staff",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "name", "type": "text" },
+        { "name": "lead_id", "type": "uuid", "fk": true, "nullable": true },
+        { "name": "van_id", "type": "uuid", "fk": true, "nullable": true }
+      ]
+    },
+    {
+      "id": "vans", "label": "vans", "area": "staff",
+      "columns": [
+        { "name": "id", "type": "uuid", "pk": true },
+        { "name": "registration", "type": "text", "unique": true },
+        { "name": "home_station", "type": "uuid", "fk": true }
+      ]
+    },
+    {
+      "id": "notices", "label": "notifications",
+      "columns": [
+        { "name": "id", "type": "bigint", "pk": true },
+        { "name": "rider_id", "type": "uuid", "fk": true },
+        { "name": "channel", "type": "text" },
+        { "name": "sent_at", "type": "timestamptz" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "riders", "to": "riders", "fromColumn": "referred_by", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "referred by" },
+    { "from": "memberships", "to": "riders", "fromColumn": "rider_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "memberships", "to": "plans", "fromColumn": "plan_code", "toColumn": "code", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "on plan" },
+    { "from": "accounts", "to": "riders", "fromColumn": "rider_id", "toColumn": "id", "fromCardinality": "zero-or-one", "toCardinality": "one" },
+    { "from": "cards", "to": "accounts", "fromColumn": "account_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "payments", "to": "accounts", "fromColumn": "account_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "charged to" },
+    { "from": "payments", "to": "cards", "fromColumn": "card_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one" },
+    { "from": "payments", "to": "trips", "fromColumn": "trip_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "pays for" },
+    { "from": "refunds", "to": "payments", "fromColumn": "payment_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "docks", "to": "stations", "fromColumn": "station_id", "toColumn": "id", "fromCardinality": "one-or-many", "toCardinality": "one" },
+    { "from": "bikes", "to": "models", "fromColumn": "model_code", "toColumn": "code", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "bikes", "to": "docks", "fromColumn": "dock_id", "toColumn": "id", "fromCardinality": "zero-or-one", "toCardinality": "zero-or-one", "label": "parked at" },
+    { "from": "batteries", "to": "bikes", "fromColumn": "bike_id", "toColumn": "id", "fromCardinality": "zero-or-one", "toCardinality": "zero-or-one", "status": "new" },
+    { "from": "batteries", "to": "docks", "fromColumn": "dock_id", "toColumn": "id", "fromCardinality": "zero-or-one", "toCardinality": "zero-or-one", "label": "charging in", "status": "new" },
+    { "from": "swaps", "to": "trips", "fromColumn": "trip_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "status": "new", "emphasis": true },
+    { "from": "swaps", "to": "batteries", "fromColumn": "taken_out", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "took out", "status": "new" },
+    { "from": "swaps", "to": "batteries", "fromColumn": "put_in", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "put in", "status": "new" },
+    { "from": "trips", "to": "riders", "fromColumn": "rider_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "ridden by" },
+    { "from": "trips", "to": "bikes", "fromColumn": "bike_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "trips", "to": "docks", "fromColumn": "from_dock", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "starts at" },
+    { "from": "trips", "to": "docks", "fromColumn": "to_dock", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "ends at" },
+    { "from": "trips", "to": "promos", "fromColumn": "promo_code", "toColumn": "code", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "enforced": false },
+    { "from": "ratings", "to": "trips", "fromColumn": "trip_id", "toColumn": "id", "fromCardinality": "zero-or-one", "toCardinality": "one" },
+    { "from": "faults", "to": "bikes", "fromColumn": "bike_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "faults", "to": "riders", "fromColumn": "rider_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "reported by" },
+    { "from": "faults", "to": "kinds", "fromColumn": "kind_code", "toColumn": "code", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "jobs", "to": "faults", "fromColumn": "fault_id", "toColumn": "id", "fromCardinality": "zero-or-one", "toCardinality": "one" },
+    { "from": "jobs", "to": "mechanics", "fromColumn": "mechanic_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "assigned to" },
+    { "from": "jobs", "to": "sheets", "fromColumn": "sheet_number", "toColumn": "number", "fromCardinality": "zero-or-one", "toCardinality": "zero-or-one", "status": "removed" },
+    { "from": "jobparts", "to": "jobs", "fromColumn": "job_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "jobparts", "to": "parts", "fromColumn": "part_sku", "toColumn": "sku", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "mechanics", "to": "mechanics", "fromColumn": "lead_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "led by" },
+    { "from": "mechanics", "to": "vans", "fromColumn": "van_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "zero-or-one", "label": "drives" },
+    { "from": "vans", "to": "stations", "fromColumn": "home_station", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one", "label": "based at" },
+    { "from": "notices", "to": "riders", "fromColumn": "rider_id", "toColumn": "id", "fromCardinality": "zero-or-many", "toCardinality": "one" },
+    { "from": "trips", "to": "notices", "fromCardinality": "one", "toCardinality": "zero-or-many", "label": "ends with", "enforced": false }
+  ]
+}

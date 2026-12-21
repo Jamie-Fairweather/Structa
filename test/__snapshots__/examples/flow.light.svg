@@ -1,136 +1,136 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="459" height="1048" viewBox="0 0 459 1048">
+<svg xmlns="http://www.w3.org/2000/svg" width="459" height="1044" viewBox="0 0 459 1044">
 <defs>
 <pattern id="structa-grid-light" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#8c959f" fill-opacity="0.5"/></pattern>
 <filter id="structa-shadow-light" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#1f2328" flood-opacity="0.1"/></filter>
 </defs>
-<rect width="459" height="1048" fill="#f4f5f7"/>
-<rect width="459" height="1048" fill="url(#structa-grid-light)"/>
+<rect width="459" height="1044" fill="#f4f5f7"/>
+<rect width="459" height="1044" fill="url(#structa-grid-light)"/>
 <g class="card" data-id="flat" data-kind="start">
 <title>String sounds flat</title>
-<rect class="outline" x="81.67" y="32" width="160" height="44" rx="22" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<text x="161.67" y="59.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">String sounds flat</text>
+<rect class="outline" x="119.5" y="32" width="160" height="44" rx="22" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<text x="199.5" y="59.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">String sounds flat</text>
 </g>
 <g class="card" data-id="tuner" data-kind="step">
 <title>Clip on the tuner</title>
-<rect class="outline" x="89.67" y="124" width="144" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<text x="161.67" y="151.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Clip on the tuner</text>
+<rect class="outline" x="129.17" y="122" width="144" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<text x="201.17" y="149.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Clip on the tuner</text>
 </g>
 <g class="card" data-id="pluck" data-kind="step">
 <title>Pluck the string</title>
-<rect class="outline" x="92.67" y="216" width="138" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<text x="161.67" y="243.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pluck the string</text>
+<rect class="outline" x="71.5" y="246" width="138" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<text x="140.5" y="273.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pluck the string</text>
 </g>
 <g class="card" data-id="worn" data-kind="decision">
 <title>String worn out?</title>
-<path class="outline" d="M138.67 308 L230.67 354 L138.67 400 L46.67 354 Z" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)" stroke-linejoin="round"/>
-<text x="138.67" y="359.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">String worn out?</text>
+<path class="outline" d="M167.5 344 L259.5 390 L167.5 436 L75.5 390 Z" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)" stroke-linejoin="round"/>
+<text x="167.5" y="395.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">String worn out?</text>
 </g>
 <g class="card" data-id="restring" data-kind="subprocess">
 <title>Fit a new string</title>
-<rect class="outline" x="32" y="516" width="152" height="44" rx="4" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<path class="marks" d="M42 516 L42 560 M174 516 L174 560" fill="none" stroke="#d1d9e0" stroke-width="1"/>
-<text x="108" y="543.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Fit a new string</text>
+<rect class="outline" x="71.5" y="514" width="152" height="44" rx="4" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<path class="marks" d="M81.5 514 L81.5 558 M213.5 514 L213.5 558" fill="none" stroke="#d1d9e0" stroke-width="1"/>
+<text x="147.5" y="541.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Fit a new string</text>
 </g>
 <g class="card" data-id="peg" data-kind="step">
 <title>Turn the peg a little</title>
-<rect class="outline" x="224" y="516" width="163" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<text x="305.5" y="543.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Turn the peg a little</text>
+<rect class="outline" x="263.5" y="514" width="163" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<text x="345" y="541.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Turn the peg a little</text>
 </g>
 <g class="card" data-id="again" data-kind="step">
 <title>Pluck it again</title>
-<rect class="outline" x="67" y="608" width="123" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<text x="128.5" y="635.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pluck it again</text>
+<rect class="outline" x="106.5" y="606" width="123" height="44" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<text x="168" y="633.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Pluck it again</text>
 </g>
 <g class="card" data-id="tuned" data-kind="decision">
 <title>In tune?</title>
-<path class="outline" d="M149.5 700 L212.5 732 L149.5 764 L86.5 732 Z" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)" stroke-linejoin="round"/>
-<text x="149.5" y="737.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">In tune?</text>
+<path class="outline" d="M143.5 734 L206.5 766 L143.5 798 L80.5 766 Z" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)" stroke-linejoin="round"/>
+<text x="143.5" y="771.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">In tune?</text>
 </g>
 <g class="card" data-id="log" data-kind="io">
 <title>Note it in the practice log</title>
-<path class="outline" d="M55.5 880 L257.5 880 L243.5 924 L41.5 924 Z" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)" stroke-linejoin="round"/>
-<text x="149.5" y="907.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Note it in the practice log</text>
+<path class="outline" d="M97.5 880 L299.5 880 L285.5 924 L83.5 924 Z" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)" stroke-linejoin="round"/>
+<text x="191.5" y="907.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Note it in the practice log</text>
 </g>
 <g class="card" data-id="play" data-kind="end">
 <title>Play on</title>
-<rect class="outline" x="99.5" y="972" width="100" height="44" rx="22" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
-<text x="149.5" y="999.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Play on</text>
+<rect class="outline" x="141.5" y="968" width="100" height="44" rx="22" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" filter="url(#structa-shadow-light)"/>
+<text x="191.5" y="995.09" font-family="Structa Inter, Inter, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Play on</text>
 </g>
 <g class="line" data-id="edges[0]" data-kind="flow" data-from="flat" data-to="tuner">
 <title>String sounds flat → Clip on the tuner</title>
-<path d="M161.67 76 L161.67 115" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M161.67 124 L157.17 115 L166.17 115 Z" fill="#8c959f"/>
+<path d="M199.5 76 L199.5 113" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M199.5 122 L195 113 L204 113 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[1]" data-kind="flow" data-from="tuner" data-to="pluck">
 <title>Clip on the tuner → Pluck the string</title>
-<path d="M161.67 168 L161.67 207" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M161.67 216 L157.17 207 L166.17 207 Z" fill="#8c959f"/>
+<path d="M167.5 166 L167.5 237" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M167.5 246 L163 237 L172 237 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[2]" data-kind="flow" data-from="pluck" data-to="worn">
 <title>Pluck the string → String worn out?</title>
-<path d="M138.67 260 L138.67 299" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M138.67 308 L134.17 299 L143.17 299 Z" fill="#8c959f"/>
+<path d="M167.5 290 L167.5 335" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M167.5 344 L163 335 L172 335 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[3]" data-kind="flow" data-from="worn" data-to="restring">
 <title>String worn out? → Fit a new string: yes</title>
-<path d="M108 384.67 L108 507" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M108 516 L103.5 507 L112.5 507 Z" fill="#8c959f"/>
+<path d="M167.5 436 L167.5 505" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M167.5 514 L163 505 L172 505 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[4]" data-kind="flow" data-from="worn" data-to="peg">
 <title>String worn out? → Turn the peg a little: no</title>
-<path d="M169.33 384.67 L169.33 416 Q169.33 424 177.33 424 L297.5 424 Q305.5 424 305.5 432 L305.5 507" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M305.5 516 L301 507 L310 507 Z" fill="#8c959f"/>
+<path d="M259.5 390 L279.5 390 Q287.5 390 287.5 398 L287.5 505" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M287.5 514 L283 505 L292 505 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[5]" data-kind="flow" data-from="restring" data-to="again">
 <title>Fit a new string → Pluck it again</title>
-<path d="M108 560 L108 599" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M108 608 L103.5 599 L112.5 599 Z" fill="#8c959f"/>
+<path d="M151.5 558 L151.5 597" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M151.5 606 L147 597 L156 597 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[6]" data-kind="flow" data-from="peg" data-to="again">
 <title>Turn the peg a little → Pluck it again</title>
-<path d="M305.5 560 L305.5 576 Q305.5 584 297.5 584 L157 584 Q149 584 149 592 L149 599" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M149 608 L144.5 599 L153.5 599 Z" fill="#8c959f"/>
+<path d="M279.5 558 L279.5 574 Q279.5 582 271.5 582 L215.5 582 Q207.5 582 207.5 590 L207.5 597" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M207.5 606 L203 597 L212 597 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[7]" data-kind="flow" data-from="again" data-to="tuned">
 <title>Pluck it again → In tune?</title>
-<path d="M128.5 652 L128.5 701.67" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M128.5 710.67 L124 701.67 L133 701.67 Z" fill="#8c959f"/>
+<path d="M143.5 650 L143.5 725" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M143.5 734 L139 725 L148 725 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[8]" data-kind="flow" data-from="tuned" data-to="log">
 <title>In tune? → Note it in the practice log: yes</title>
-<path d="M149.5 764 L149.5 871" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M149.5 880 L145 871 L154 871 Z" fill="#8c959f"/>
+<path d="M143.5 798 L143.5 871" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M143.5 880 L139 871 L148 871 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[9]" data-kind="flow" data-from="tuned" data-to="pluck">
 <title>In tune? → Pluck the string: no</title>
-<path d="M170.5 710.67 L170.5 684 Q170.5 676 178.5 676 L403 676 Q411 676 411 668 L411 292 Q411 284 403 284 L192.67 284 Q184.67 284 184.67 276 L184.67 269" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M184.67 260 L189.17 269 L180.17 269 Z" fill="#8c959f"/>
+<path d="M80.5 766 L55.5 766 Q47.5 766 47.5 758 L47.5 278 Q47.5 270 55.5 270 L62.5 270" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M71.5 270 L62.5 274.5 L62.5 265.5 Z" fill="#8c959f"/>
 </g>
 <g class="line" data-id="edges[10]" data-kind="flow" data-from="log" data-to="play">
 <title>Note it in the practice log → Play on</title>
-<path d="M149.5 924 L149.5 963" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
-<path d="M149.5 972 L145 963 L154 963 Z" fill="#8c959f"/>
+<path d="M191.5 924 L191.5 959" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M191.5 968 L187 959 L196 959 Z" fill="#8c959f"/>
 </g>
 <g class="line-labels">
 <g class="line-label" data-line="edges[3]">
 <title>String worn out? → Fit a new string: yes</title>
-<rect x="89.5" y="448" width="37" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="108" y="462.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+<rect x="149" y="465" width="37" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="167.5" y="479.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
 </g>
 <g class="line-label" data-line="edges[4]">
 <title>String worn out? → Turn the peg a little: no</title>
-<rect x="290" y="448" width="31" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="305.5" y="462.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="272" y="428" width="31" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="287.5" y="442.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
 </g>
 <g class="line-label" data-line="edges[8]">
 <title>In tune? → Note it in the practice log: yes</title>
-<rect x="131" y="812" width="37" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="149.5" y="826.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+<rect x="125" y="829" width="37" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="143.5" y="843.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
 </g>
 <g class="line-label" data-line="edges[9]">
 <title>In tune? → Pluck the string: no</title>
-<rect x="395.5" y="448" width="31" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
-<text x="411" y="462.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="32" y="512" width="31" height="20" rx="10" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="47.5" y="526.37" font-family="Structa Inter, Inter, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
 </g>
 </g>
 </svg>
